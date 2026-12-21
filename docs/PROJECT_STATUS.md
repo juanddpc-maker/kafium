@@ -38,6 +38,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | G-1 | Assign a milk/syrup/extras group to many drinks at once: "Bebidas" picker on each group (per drink, whole category, all/none) via `PUT /catalog/modifier-groups/{id}/products`; a group on no drink shows "No sale en caja" | Done, branch `phase-1-group-products` |
 | R-2 | Reportes → Clientes (`GET /reports/customers`, needs `orders.read` + `customers.read`): Club sales and share of all sales, buyers, new vs returning, top 50 by spend or visits with avg ticket, monthly average (months active in the period), visits/month, last visit, usual order, stamps; customers away 30+ days; CSV export | Done, branch `phase-1-customer-report` |
 | O-1 | Pedidos (`GET /orders`, `GET /orders/{id}`; `orders.read` any date, `pos.access` alone = today only): search by number, amount, customer name/code or name on the cup; filters date, branch, status, payment; detail with lines (size, options, note), discount/reward, payment, received, change, who charged, status timeline with who did each step. Links from the POS done screen and the customer's last orders. Read-only | Done, branch `phase-1-order-history` |
+| R-2b | Reportes → Productos más vendidos: Gráfica/Tabla toggle (remembered per device); chart = top 10 by amount as ranked bars with units, plus best seller, units sold and top-3 share. CSV export neutralises formula-like cells (R-5) | Done, branch `phase-1-top-products-chart` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
@@ -47,7 +48,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 - ruff lint + format (API and scripts)
 - pytest: 266 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
-- Vitest: 47 passed
+- Vitest: 50 passed
 - Playwright: 38 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.

@@ -51,6 +51,16 @@ test("the owner sees sales by day, product and payment method", async ({ page })
   await expect(report.getByTestId("report-orders")).not.toHaveText("0");
   await expect(report.getByTestId("report-by-day")).toBeVisible();
   await expect(report.getByTestId("report-by-product")).toContainText("Concha");
+  // Top products: bars with quick facts, or the table; the choice is remembered.
+  const top = report.getByTestId("report-by-product");
+  await top.getByRole("radio", { name: "Gráfica" }).click();
+  await expect(top.getByTestId("report-bar").first()).toBeVisible();
+  await expect(top.getByTestId("kpi-units")).not.toHaveText("0");
+  await top.getByRole("radio", { name: "Tabla" }).click();
+  await expect(top.getByTestId("report-by-product-table")).toContainText("Concha");
+  await page.reload();
+  await expect(top.getByRole("radio", { name: "Tabla" })).toHaveAttribute("aria-checked", "true");
+  await top.getByRole("radio", { name: "Gráfica" }).click();
   await expect(report.getByTestId("report-by-method")).toContainText("Efectivo");
   await report.getByRole("radio", { name: "Hoy" }).click();
   await expect(report.getByTestId("report-by-day")).toHaveCount(0);
