@@ -386,7 +386,7 @@
     "code": "Code",
     "stamps": "Stamps",
     "stampsOf": "{balance} of {required}",
-    "rewards": "{count, plural, =0 {No rewards} one {# reward redeemed} other {# rewards redeemed}}",
+    "rewards": "{count, plural, =0 {No cards redeemed yet} one {# card redeemed} other {# cards redeemed}}",
     "blocked": "Blocked",
     "cardTitle": "Customer card",
     "cardHint": "Let the customer scan this code or send them the link. Save it: for security it is only shown now.",
@@ -450,7 +450,9 @@
     "noOrders": "No orders yet.",
     "repeat": "Repeat",
     "repeatSkipped": "{count, plural, one {# item is no longer sold and was skipped} other {# items are no longer sold and were skipped}}.",
-    "viewOrder": "Details"
+    "viewOrder": "Details",
+    "rewardsRedeemed": "Redeemed",
+    "lastReward": "Last redeemed: {date}"
   },
   "club": {
     "title": "Club",
@@ -473,7 +475,8 @@
       "EARN": "Purchase",
       "REDEEM": "Reward",
       "ADJUST": "Adjustment"
-    }
+    },
+    "rewardsRedeemed": "{count, plural, one {You've redeemed # card} other {You've redeemed # cards}}"
   },
   "modifiers": {
     "title": "Milk, syrups and extras",
@@ -737,13 +740,19 @@
         "perMonth": "Visits/month",
         "lastVisit": "Last visit",
         "favourite": "Usual order",
-        "stamps": "Stamps"
+        "stamps": "Stamps",
+        "rewards": "Redeemed",
+        "rewardsHint": "Full cards redeemed since joining",
+        "rewardsPeriod": "Redeemed in period"
       },
       "inactive": "Away 30 days or more",
       "inactiveHint": "Customers who bought before and haven't come back. Good ones to invite again.",
       "inactiveEmpty": "All your customers came in the last 30 days.",
       "away": "{days} days away (last: {date})",
-      "lifetime": "{spent} in {visits, plural, one {# visit} other {# visits}}"
+      "lifetime": "{spent} in {visits, plural, one {# visit} other {# visits}}",
+      "rewards": "Cards redeemed",
+      "rewardsHint": "Rewards given in this period",
+      "rewardsCell": "{total, plural, one {# card redeemed} other {# cards redeemed}} in total, {period} in this period"
     }
   },
   "stock": {

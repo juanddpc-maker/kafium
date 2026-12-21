@@ -14,13 +14,27 @@ from app.core.config import Settings
 from app.core.migrations import to_psycopg_url
 from app.main import create_app
 from tests.integration.test_club import enrol
-from tests.integration.test_modifiers import CASA, ORIGEN, menu_product, sell, sign_in
+from tests.integration.test_modifiers import CASA, ORIGEN, key, menu_product, sell, sign_in
 
 
 @pytest.fixture
 def client(app_engine: Engine) -> Iterator[TestClient]:
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def quiet_period(settings: Settings, prepared_db: str) -> None:
+    """Test-only (superuser connection to the test DB, which outlives runs):
+    move Club sales of earlier runs two years back, so each test's customer
+    ranks in the report's top 50 however many customers earlier runs left."""
+    with psycopg.connect(
+        to_psycopg_url(settings.admin_database_url(prepared_db)), autocommit=True
+    ) as conn:
+        conn.execute(
+            "UPDATE kafium.orders SET business_date = business_date - 730 "
+            "WHERE customer_id IS NOT NULL AND business_date > current_date - 400"
+        )
 
 
 def find(rows: list[dict], cid: str) -> dict | None:
@@ -67,8 +81,10 @@ def test_customers_away_30_days_are_listed(
     concha = menu_product(client, CASA, "Concha")
     h = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
     customer = enrol(client, h, f"Ausente {uuid.uuid4().hex[:6]}")["customer"]
+    # A big spender (99 conchas), so customers of earlier runs that now look
+    # inactive too can't push this one out of the 20 listed.
     order = sell(
-        client, h, [{"product_id": concha["id"], "quantity": 1}], customer_id=customer["id"]
+        client, h, [{"product_id": concha["id"], "quantity": 99}], customer_id=customer["id"]
     )
     # Test-only (superuser connection to the test DB): move that sale 120 days
     # back, past the report's default 90-day window, and block the absent
@@ -102,3 +118,40 @@ def test_customer_report_is_private_and_per_cafeteria(client: TestClient) -> Non
     assert find(report["inactive"], customer["id"]) is None
     r = client.get(f"{ORIGEN}/reports/customers", params={"from": "2026-12-10", "to": "2026-12-01"})
     assert r.json()["code"] == "reports.range_invalid"
+
+
+def test_redeemed_cards_are_counted_per_customer(client: TestClient) -> None:
+    americano = menu_product(client, CASA, "Americano")
+    h = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
+    customer = enrol(client, h, f"Canjea {uuid.uuid4().hex[:6]}")["customer"]
+
+    act = client.get(f"{CASA}/pos/customers/{customer['id']}/activity").json()
+    assert act["rewards_redeemed"] == 0 and act["last_reward_at"] is None
+
+    def sell_otay(quantity: int, redeem: bool = False) -> dict:
+        # Otay sees few test sales, so this customer stays in its top list.
+        r = client.post(
+            f"{CASA}/pos/orders",
+            json={
+                "branch_code": "otay",
+                "items": [{"product_id": americano["id"], "quantity": quantity}],
+                "payment": {"method": "CASH"},
+                "customer_id": customer["id"],
+                "redeem_reward": redeem,
+            },
+            headers={**h, **key()},
+        )
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    sell_otay(20)  # well past a full card
+    assert sell_otay(1, redeem=True)["reward_redeemed"]
+
+    act = client.get(f"{CASA}/pos/customers/{customer['id']}/activity").json()
+    assert act["rewards_redeemed"] == 1 and act["last_reward_at"]
+
+    report = client.get(f"{CASA}/reports/customers", params={"branch": "otay"}).json()
+    row = find(report["top"], customer["id"])
+    assert row is not None
+    assert row["rewards_in_period"] == 1 and row["rewards_redeemed"] == 1
+    assert report["summary"]["rewards_redeemed"] >= 1

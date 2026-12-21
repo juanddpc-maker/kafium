@@ -638,6 +638,14 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
             ),
             {"id": cid},
         ).one()
+        rewards = s.execute(
+            text(
+                "SELECT COALESCE(max(a.rewards_redeemed), 0) AS n, max(t.created_at) AS last_at "
+                "FROM kafium.loyalty_accounts a LEFT JOIN kafium.loyalty_transactions t "
+                "ON t.account_id = a.id AND t.type = 'REDEEM' WHERE a.customer_id = :id"
+            ),
+            {"id": cid},
+        ).one()
         favourites = [
             FavouriteProduct(product_id=str(r.product_id), name=r.name, quantity=int(r.qty))
             for r in s.execute(
@@ -704,6 +712,8 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
         spent_minor=spent,
         avg_ticket_minor=spent // visits if visits else 0,
         last_visit_at=agg.last_at.isoformat() if agg.last_at else None,
+        rewards_redeemed=int(rewards.n),
+        last_reward_at=rewards.last_at.isoformat() if rewards.last_at else None,
         favourites=favourites,
         recent=[
             RecentOrder(
