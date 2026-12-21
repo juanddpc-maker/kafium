@@ -8,7 +8,6 @@ export default async function AdminPage() {
   const nav = await getTranslations("tenant.nav");
   const t = await getTranslations("tenant");
   const admin = await getTranslations("admin");
-  const pending = await getTranslations("pending");
   const stats = ["salesToday", "orders", "clubMembers", "avgTicket"] as const;
   return (
     <>
@@ -22,12 +21,6 @@ export default async function AdminPage() {
           forbidden: admin("forbidden"),
           error: admin("error"),
           stats: Object.fromEntries(stats.map((s) => [s, t(`stats.${s}`)])),
-          hints: Object.fromEntries(
-            stats.map((s) => [
-              s,
-              s === "clubMembers" ? `${pending("status")} · ${pending("statsHintClub")}` : "",
-            ]),
-          ),
           roles: {
             owner: admin("roles.owner"),
             administrator: admin("roles.administrator"),

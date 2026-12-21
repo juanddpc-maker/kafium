@@ -53,6 +53,8 @@ python3 scripts/kafium_dev.py setup     # then: start | stop | status | test | s
 | Casa Café · http://localhost:3000/t/casacafe/login | `admin` (propietario) | `CasaCafe-Demo-2026` |
 | Casa Café | `cajero` (punto de venta; ve productos sin poder cambiarlos) | `Cajero-Demo-2026` |
 | Casa Café | `barista` (cocina) | `Barista-Demo-2026` |
+
+Tarjetas demo del Club (Casa Café): http://localhost:3000/t/casacafe/club/tarjeta#demo-casacafe-ana-tarjeta-2026 (Ana, 9 sellos, código `ANA7-K3QM`) y http://localhost:3000/t/casacafe/club/tarjeta#demo-casacafe-luis-tarjeta-2026 (Luis, código `LPZ4-H8WX`).
 | Café Origen · http://localhost:3000/t/cafeorigen/login | `admin` (otra cuenta, mismo nombre) | `CafeOrigen-Demo-2026` |
 | Kafium Control · http://localhost:3000/control/login | `superadmin` | `Control-Demo-2026` |
 

@@ -21,9 +21,11 @@ from sqlalchemy.orm import Session
 
 from app.core.db import tenant_tx
 from app.core.errors import ProblemError
+from app.modules.club.service import loyalty_settings_in, post_ledger
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.orders.schemas import (
     MethodTotal,
+    OrderCustomer,
     OrderItemOut,
     OrderOut,
     PaymentOut,
@@ -73,9 +75,12 @@ def parse_idempotency_key(value: str | None) -> uuid.UUID:
 
 _ORDER_SELECT = (
     "SELECT o.*, b.code AS branch_code, b.name AS branch_name, "
-    "p.method_code, p.amount_minor, p.tendered_minor, p.change_minor "
+    "p.method_code, p.amount_minor, p.tendered_minor, p.change_minor, "
+    "c.display_name AS customer_name, c.customer_code, la.balance_stamps "
     "FROM kafium.orders o JOIN kafium.branches b ON b.id = o.branch_id "
     "LEFT JOIN kafium.payments p ON p.order_id = o.id "
+    "LEFT JOIN kafium.customers c ON c.id = o.customer_id "
+    "LEFT JOIN kafium.loyalty_accounts la ON la.customer_id = o.customer_id "
 )
 
 
@@ -100,6 +105,16 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
                 line_total_minor=it.line_total_minor,
             )
         )
+    earned: dict[uuid.UUID, int] = {
+        r.order_id: r.stamps
+        for r in s.execute(
+            text(
+                "SELECT order_id, stamps FROM kafium.loyalty_transactions "
+                "WHERE order_id = ANY(:ids) AND type = 'EARN'"
+            ),
+            {"ids": [r.id for r in rows]},
+        )
+    }
     return [
         OrderOut(
             id=str(r.id),
@@ -113,6 +128,19 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
             notes=r.notes,
             currency=r.currency,
             subtotal_minor=r.subtotal_minor,
+            discount_minor=r.discount_minor,
+            customer=(
+                OrderCustomer(
+                    id=str(r.customer_id),
+                    display_name=r.customer_name,
+                    customer_code=r.customer_code,
+                    balance_stamps=r.balance_stamps,
+                )
+                if r.customer_id
+                else None
+            ),
+            stamps_earned=earned.get(r.id, 0),
+            reward_redeemed=r.loyalty_reward_applied,
             tax_minor=r.tax_minor,
             total_minor=r.total_minor,
             items=items[r.id],
@@ -209,7 +237,40 @@ def _insert_sale(
         for pid, line in zip(ids, body.items, strict=True)
     ]
     subtotal = sum(total for _, _, total in lines)
-    total = subtotal  # no discounts yet
+
+    # Club: stamps for each eligible unit; a reward makes the dearest one free.
+    customer = None
+    if body.customer_id:
+        bad_customer = _problem(422, "orders.customer_invalid", "Unknown or blocked customer")
+        customer = s.execute(
+            text(
+                "SELECT c.id, c.status, a.id AS account_id, a.balance_stamps "
+                "FROM kafium.customers c JOIN kafium.loyalty_accounts a ON a.customer_id = c.id "
+                "WHERE c.id = :id FOR UPDATE OF a"
+            ),
+            {"id": _uuid_or(body.customer_id, bad_customer)},
+        ).one_or_none()
+        if customer is None or customer.status != "ACTIVE":
+            raise bad_customer
+    if body.redeem_reward and customer is None:
+        raise _problem(422, "loyalty.reward_needs_customer", "Choose the Club customer first")
+    club = loyalty_settings_in(s, user.tenant_id) if customer else None  # type: ignore[arg-type]
+    club_active = bool(club and club.is_active)
+    eligible = [
+        p.base_price_minor for p, qty, _ in lines if p.is_loyalty_eligible for _ in range(qty)
+    ]
+    discount = 0
+    if body.redeem_reward:
+        if not club_active:
+            raise _problem(422, "loyalty.inactive", "The Club is not active")
+        if customer.balance_stamps < club.stamps_required:  # type: ignore[union-attr]
+            raise _problem(422, "loyalty.not_enough_stamps", "Not enough stamps for a reward")
+        if not eligible:
+            raise _problem(422, "loyalty.no_eligible_item", "No item in the order earns stamps")
+        discount = max(eligible)
+    stamps_earned = max(0, len(eligible) - (1 if body.redeem_reward else 0)) if club_active else 0
+
+    total = subtotal - discount
     settings = s.execute(
         text("SELECT currency, prices_include_tax FROM kafium.tenant_settings")
     ).one()
@@ -242,9 +303,9 @@ def _insert_sale(
             "INSERT INTO kafium.orders (tenant_id, branch_id, order_number, business_date, "
             "fulfillment_type, customer_label, notes, created_by_user_id, currency, "
             "prices_include_tax, subtotal_minor, discount_minor, tax_minor, total_minor, "
-            "idempotency_key, request_hash, payment_status) "
-            "VALUES (:tid, :bid, :num, :d, :ft, :label, :notes, :uid, :cur, :pit, :sub, 0, "
-            ":tax, :total, :key, :hash, 'PAID') RETURNING id"
+            "idempotency_key, request_hash, payment_status, customer_id, loyalty_reward_applied) "
+            "VALUES (:tid, :bid, :num, :d, :ft, :label, :notes, :uid, :cur, :pit, :sub, :disc, "
+            ":tax, :total, :key, :hash, 'PAID', :cid, :redeem) RETURNING id"
         ),
         {
             "tid": user.tenant_id,
@@ -258,6 +319,9 @@ def _insert_sale(
             "cur": settings.currency,
             "pit": settings.prices_include_tax,
             "sub": subtotal,
+            "disc": discount,
+            "cid": customer.id if customer else None,
+            "redeem": body.redeem_reward,
             "tax": tax,
             "total": total,
             "key": key,
@@ -307,6 +371,26 @@ def _insert_sale(
                 "uid": user.id,
             },
         )
+    if customer is not None:
+        ledger = {"tenant_id": user.tenant_id, "account_id": customer.account_id, "actor": user.id}
+        if body.redeem_reward:
+            post_ledger(
+                s,
+                **ledger,
+                kind="REDEEM",
+                stamps=-club.stamps_required,  # type: ignore[union-attr]
+                key=uuid.uuid5(key, "REDEEM"),
+                order_id=order_id,
+            )
+        if stamps_earned:
+            post_ledger(
+                s,
+                **ledger,
+                kind="EARN",
+                stamps=stamps_earned,
+                key=uuid.uuid5(key, "EARN"),
+                order_id=order_id,
+            )
     for machine, to in (("ORDER", "PLACED"), ("PAYMENT", "PAID"), ("FULFILLMENT", "PENDING")):
         _history(s, user, order_id, machine, None, to)
     return order_id
@@ -393,6 +477,9 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
             ),
             params,
         ).one()
+        members = s.execute(
+            text("SELECT count(*) FROM kafium.customers WHERE status = 'ACTIVE'")
+        ).scalar_one()
         recent = _load_orders(
             s, "WHERE o.business_date = :d ORDER BY o.placed_at DESC LIMIT 10", params
         )
@@ -407,5 +494,6 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
             MethodTotal(method=r.method_code, orders=r.n, total_minor=int(r.total))
             for r in by_method
         ],
+        club_members=members,
         recent=recent,
     )

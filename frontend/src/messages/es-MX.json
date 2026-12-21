@@ -208,18 +208,7 @@
     "arrives": "Llega en la entrega {n}.",
     "later": "Todavía sin fecha: va después de las 3 entregas.",
     "whatTitle": "Qué va a hacer esta sección",
-    "statsHintClub": "Datos reales en la entrega 3 (clientes y Club).",
     "items": {
-      "club": [
-        "Tarjeta del cliente con código QR.",
-        "Sellos por compra en productos que suman sellos.",
-        "Recompensa al completar la tarjeta."
-      ],
-      "customers": [
-        "Registrar clientes de esta cafetería.",
-        "Buscar un cliente por nombre o teléfono.",
-        "Ver sus sellos y su historial de compras."
-      ],
       "stock": [
         "Insumos y existencias por sucursal.",
         "Entradas, mermas y ajustes con historial.",
@@ -281,7 +270,11 @@
       "idempotency_key_reused": "Este cobro ya se intentó con otros datos. Vuelve a tocar Cobrar.",
       "auth_forbidden": "Tu rol no puede cobrar.",
       "received": "Escribe cuánto te dieron, por ejemplo 100 o 100.50.",
-      "generic": "No se pudo cobrar. Revisa la conexión y vuelve a tocar Cobrar: no se cobrará dos veces."
+      "generic": "No se pudo cobrar. Revisa la conexión y vuelve a tocar Cobrar: no se cobrará dos veces.",
+      "orders_customer_invalid": "Ese cliente no existe o está bloqueado.",
+      "loyalty_not_enough_stamps": "Todavía no tiene sellos suficientes.",
+      "loyalty_no_eligible_item": "Agrega una bebida que sume sellos para canjear la recompensa.",
+      "loyalty_inactive": "El Club no está activo."
     }
   },
   "kitchen": {
@@ -330,5 +323,102 @@
       "CARD": "Tarjeta"
     },
     "noAccess": "Tu rol no puede ver las ventas."
+  },
+  "customers": {
+    "title": "Clientes",
+    "desc": "Clientes del Club de esta cafetería, sus sellos y su tarjeta.",
+    "noAccess": "Tu rol no puede ver clientes.",
+    "search": "Buscar por nombre, teléfono o código",
+    "searchButton": "Buscar",
+    "new": "Nuevo cliente",
+    "name": "Nombre",
+    "phone": "Teléfono (opcional)",
+    "phoneHint": "10 dígitos; se guarda como +52.",
+    "email": "Correo (opcional)",
+    "optIn": "Acepta recibir promociones",
+    "create": "Registrar",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "empty": "Todavía no hay clientes. Registra al primero.",
+    "noResults": "No encontramos a nadie con eso.",
+    "loading": "Cargando…",
+    "code": "Código",
+    "stamps": "Sellos",
+    "stampsOf": "{balance} de {required}",
+    "rewards": "{count, plural, =0 {Sin recompensas} one {# recompensa canjeada} other {# recompensas canjeadas}}",
+    "blocked": "Bloqueado",
+    "cardTitle": "Tarjeta del cliente",
+    "cardHint": "Que el cliente escanee este código o le mandas el enlace. Guárdalo: por seguridad solo se muestra ahora.",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "newLink": "Generar enlace nuevo",
+    "newLinkHint": "El enlace anterior deja de funcionar.",
+    "history": "Movimientos de sellos",
+    "noHistory": "Sin movimientos todavía.",
+    "types": {
+      "EARN": "Compra",
+      "REDEEM": "Recompensa",
+      "ADJUST": "Ajuste"
+    },
+    "order": "Pedido #{number}",
+    "adjustTitle": "Ajustar sellos a mano",
+    "adjustStamps": "Sellos (+ o −)",
+    "adjustReason": "Motivo",
+    "adjust": "Aplicar",
+    "close": "Cerrar",
+    "rulesTitle": "Reglas del Club",
+    "rulesActive": "Club activo",
+    "rulesRequired": "Sellos para la recompensa",
+    "rulesReward": "Recompensa (español)",
+    "rulesRewardEn": "Recompensa (inglés, opcional)",
+    "rulesSave": "Guardar reglas",
+    "saved": "Guardado.",
+    "errors": {
+      "customers_phone_taken": "Ese teléfono ya es de otro cliente.",
+      "customers_email_taken": "Ese correo ya es de otro cliente.",
+      "customers_version_conflict": "Alguien más cambió este cliente. Recargamos los datos.",
+      "loyalty_balance_negative": "La tarjeta no puede quedar con menos de 0 sellos.",
+      "loyalty_version_conflict": "Alguien más cambió las reglas. Recargamos los datos.",
+      "auth_forbidden": "Tu rol no puede hacer esto.",
+      "validation": "Revisa los datos: el teléfono debe tener 10 dígitos o empezar con +.",
+      "generic": "No se pudo guardar. Inténtalo de nuevo."
+    }
+  },
+  "posClub": {
+    "title": "Cliente del Club",
+    "search": "Código, teléfono o nombre",
+    "find": "Buscar",
+    "none": "Sin cliente",
+    "change": "Cambiar",
+    "stamps": "{balance} de {required} sellos",
+    "redeem": "Canjear: {reward}",
+    "redeemHint": "La bebida que suma sellos más cara del pedido sale gratis.",
+    "noMatch": "No encontramos a nadie. Regístralo en Clientes.",
+    "discount": "Recompensa",
+    "earned": "{name} ganó {count, plural, one {# sello} other {# sellos}} · lleva {balance}",
+    "redeemed": "Recompensa canjeada"
+  },
+  "club": {
+    "title": "Club",
+    "inactive": "Esta cafetería todavía no tiene Club.",
+    "how": "Junta {required} sellos y recibe: {reward}.",
+    "step1": "Pide tu tarjeta en caja: solo necesitamos tu nombre.",
+    "step2": "Cada bebida que suma sellos te da uno.",
+    "step3": "Con la tarjeta llena, tu recompensa es gratis.",
+    "haveCard": "¿Ya tienes tarjeta? Abre el enlace que te dimos en caja.",
+    "cardTitle": "Tu tarjeta",
+    "hello": "Hola, {name}",
+    "progress": "{balance} de {required} sellos",
+    "ready": "¡Tarjeta llena! Pide tu recompensa en caja.",
+    "showCode": "Muestra este código en caja para sumar sellos.",
+    "history": "Últimos movimientos",
+    "loading": "Abriendo tu tarjeta…",
+    "notFound": "Este enlace ya no funciona. Pide uno nuevo en caja.",
+    "noToken": "Abre el enlace completo que te dieron en caja.",
+    "types": {
+      "EARN": "Compra",
+      "REDEEM": "Recompensa",
+      "ADJUST": "Ajuste"
+    }
   }
 }

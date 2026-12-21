@@ -45,6 +45,9 @@ class PosOrderIn(BaseModel):
     notes: str | None = Field(default=None, max_length=300)
     items: list[OrderLineIn] = Field(min_length=1, max_length=50)
     payment: PaymentIn
+    # Club: the customer earns stamps; with redeem_reward one eligible item is free.
+    customer_id: str | None = None
+    redeem_reward: bool = False
 
     _label = field_validator("customer_label", "notes")(_clean)
 
@@ -70,6 +73,13 @@ class PaymentOut(BaseModel):
     change_minor: int
 
 
+class OrderCustomer(BaseModel):
+    id: str
+    display_name: str
+    customer_code: str
+    balance_stamps: int
+
+
 class OrderOut(BaseModel):
     id: str
     number: int
@@ -82,8 +92,12 @@ class OrderOut(BaseModel):
     notes: str | None
     currency: str
     subtotal_minor: int
+    discount_minor: int
     tax_minor: int
     total_minor: int
+    customer: OrderCustomer | None = None
+    stamps_earned: int = 0
+    reward_redeemed: bool = False
     items: list[OrderItemOut]
     payment: PaymentOut | None
     placed_at: str
@@ -103,4 +117,5 @@ class SalesToday(BaseModel):
     sales_minor: int
     avg_ticket_minor: int
     by_method: list[MethodTotal]
+    club_members: int
     recent: list[OrderOut]

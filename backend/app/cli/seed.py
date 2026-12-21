@@ -26,6 +26,7 @@ from sqlalchemy import Engine, text
 from app.core.config import ConfigurationError, get_settings
 from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 from app.core.local_guard import assert_local_dev_database
+from app.modules.club.service import DEFAULT_REWARD, post_ledger, token_hash
 from app.modules.identity.passwords import check_policy, hash_password
 
 # System roles every cafeteria gets (docs/DATABASE.md §4.2) and their
@@ -38,6 +39,9 @@ _MANAGER_PERMISSIONS = (
     "catalog.read",
     "catalog.write",
     "orders.read",
+    "customers.read",
+    "customers.write",
+    "loyalty.adjust",
 )
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (
@@ -48,7 +52,10 @@ SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
         {"es-MX": "Administrador", "en-US": "Administrator"},
         [*_MANAGER_PERMISSIONS],
     ),
-    "cashier": ({"es-MX": "Cajero", "en-US": "Cashier"}, ["pos.access", "catalog.read"]),
+    "cashier": (
+        {"es-MX": "Cajero", "en-US": "Cashier"},
+        ["pos.access", "catalog.read", "customers.read", "customers.write"],
+    ),
     "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access", "catalog.read"]),
 }
 
@@ -80,6 +87,16 @@ class SeedCategory:
 
 
 @dataclass(frozen=True)
+class SeedCustomer:
+    name: str
+    phone: str
+    code: str
+    # Local demo card link (#token), published in README. Dev seed only.
+    card_token: str
+    stamps: int = 0
+
+
+@dataclass(frozen=True)
 class SeedBranch:
     code: str
     name: str
@@ -97,6 +114,7 @@ class SeedTenant:
     branches: list[SeedBranch] = field(default_factory=list)
     users: list[SeedUser] = field(default_factory=list)
     catalog: list[SeedCategory] = field(default_factory=list)
+    customers: list[SeedCustomer] = field(default_factory=list)
 
 
 DEMO_TENANTS = [
@@ -124,6 +142,14 @@ DEMO_TENANTS = [
             SeedUser("admin", "Admin Casa Café", "owner", "CasaCafe-Demo-2026"),
             SeedUser("cajero", "Cajero Centro", "cashier", "Cajero-Demo-2026"),
             SeedUser("barista", "Barista Centro", "barista", "Barista-Demo-2026"),
+        ],
+        customers=[
+            SeedCustomer(
+                "Ana López", "+526641234567", "ANA7-K3QM", "demo-casacafe-ana-tarjeta-2026", 9
+            ),
+            SeedCustomer(
+                "Luis Pérez", "+526649876543", "LPZ4-H8WX", "demo-casacafe-luis-tarjeta-2026", 3
+            ),
         ],
         catalog=[
             SeedCategory(
@@ -254,6 +280,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
             for u in t.users:
                 created["users"] += _seed_tenant_user(s, tenant_id, u, role_ids[u.role])
             created["products"] += _seed_catalog(s, tenant_id, t.catalog)
+            _seed_club(s, tenant_id, t.customers)
         log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
 
     with tenant_tx(DbContext(scope=Scope.SYSTEM, actor_type=ActorType.SYSTEM), engine) as s:
@@ -299,6 +326,55 @@ def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
             )
         ids[key] = role_id
     return ids
+
+
+def _seed_club(s, tenant_id: uuid.UUID, customers: list[SeedCustomer]) -> None:
+    """Club rules for every cafeteria; demo customers only if it has none yet."""
+    s.execute(
+        text(
+            "INSERT INTO kafium.loyalty_settings (tenant_id, stamps_required, reward_i18n) "
+            "VALUES (:tid, 10, CAST(:r AS jsonb)) ON CONFLICT (tenant_id) DO NOTHING"
+        ),
+        {"tid": tenant_id, "r": json.dumps(DEFAULT_REWARD, ensure_ascii=False)},
+    )
+    if not customers or s.execute(text("SELECT 1 FROM kafium.customers LIMIT 1")).first():
+        return
+    actor = s.execute(
+        text("SELECT id FROM kafium.tenant_users ORDER BY created_at LIMIT 1")
+    ).scalar_one()
+    for c in customers:
+        cid = s.execute(
+            text(
+                "INSERT INTO kafium.customers (tenant_id, customer_code, display_name, "
+                "phone_e164, card_token_hash) VALUES (:tid, :code, :name, :phone, :hash) "
+                "RETURNING id"
+            ),
+            {
+                "tid": tenant_id,
+                "code": c.code,
+                "name": c.name,
+                "phone": c.phone,
+                "hash": token_hash(c.card_token),
+            },
+        ).scalar_one()
+        account = s.execute(
+            text(
+                "INSERT INTO kafium.loyalty_accounts (tenant_id, customer_id) "
+                "VALUES (:tid, :cid) RETURNING id"
+            ),
+            {"tid": tenant_id, "cid": cid},
+        ).scalar_one()
+        if c.stamps:
+            post_ledger(
+                s,
+                tenant_id=tenant_id,
+                account_id=account,
+                kind="ADJUST",
+                stamps=c.stamps,
+                actor=actor,
+                key=uuid.uuid4(),
+                reason="Sellos de demostración",
+            )
 
 
 def _seed_catalog(s, tenant_id: uuid.UUID, catalog: list[SeedCategory]) -> int:

@@ -215,7 +215,12 @@ def test_logout_needs_csrf_and_ends_the_session(client: TestClient) -> None:
 def test_cashier_cannot_open_the_admin_panel(client: TestClient) -> None:
     r = login(client, CASA, "cajero", "Cajero-Demo-2026")
     assert r.status_code == 200
-    assert r.json()["permissions"] == ["catalog.read", "pos.access"]
+    assert r.json()["permissions"] == [
+        "catalog.read",
+        "customers.read",
+        "customers.write",
+        "pos.access",
+    ]
     r = client.get(f"{CASA}/admin/overview")
     assert r.status_code == 403 and r.json()["code"] == "auth.forbidden"
 
