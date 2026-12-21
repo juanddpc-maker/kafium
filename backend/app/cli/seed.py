@@ -42,6 +42,7 @@ _MANAGER_PERMISSIONS = (
     "customers.read",
     "customers.write",
     "loyalty.adjust",
+    "settings.manage",
 )
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (

@@ -3,13 +3,12 @@ import { getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/page-header";
 
-export type PendingSectionKey = "stock" | "reports" | "settings";
+export type PendingSectionKey = "stock" | "reports";
 
 /** Which delivery brings each unfinished section (null = after the three deliveries). */
 export const PENDING_ENTREGA: Record<PendingSectionKey, number | null> = {
   stock: null,
   reports: null,
-  settings: null,
 };
 
 /**
