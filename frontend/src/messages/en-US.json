@@ -147,7 +147,7 @@
   },
   "products": {
     "title": "Products",
-    "desc": "Categories, products and prices. What you save here shows on the customer menu and, in delivery 2, in the point of sale.",
+    "desc": "Categories, products and prices. What you save here shows on the customer menu and in the point of sale.",
     "readOnly": "Read only: your role can see the catalog but not change it.",
     "loading": "Loading catalog…",
     "loadError": "We couldn't load the catalog.",
@@ -208,19 +208,8 @@
     "arrives": "Arrives in delivery {n}.",
     "later": "No date yet: comes after the 3 deliveries.",
     "whatTitle": "What this section will do",
-    "statsHint": "Real data in delivery 2 (point-of-sale sales).",
     "statsHintClub": "Real data in delivery 3 (customers and Club).",
     "items": {
-      "pos": [
-        "Pick products from the catalog and build the order.",
-        "Take cash or card (payment is only recorded, no terminal).",
-        "Send the order to the kitchen and save the sale with that moment's names and prices."
-      ],
-      "kitchen": [
-        "See orders coming from the point of sale.",
-        "Move them from pending to preparing to ready.",
-        "Tell the counter when an order is ready."
-      ],
       "club": [
         "Customer card with a QR code.",
         "Stamps for purchases of stamp-earning products.",
@@ -247,5 +236,99 @@
         "Staff accounts and their roles."
       ]
     }
+  },
+  "branch": {
+    "label": "Branch"
+  },
+  "pos": {
+    "title": "Point of sale",
+    "desc": "Tap products to build the order and take cash or card.",
+    "noAccess": "Your role can't take payments. Ask the café owner for access.",
+    "loading": "Loading products…",
+    "loadError": "We couldn't load the products.",
+    "retry": "Retry",
+    "noProducts": "No active products. Add them in Products.",
+    "order": "Order",
+    "empty": "Tap a product to add it.",
+    "remove": "Remove one",
+    "add": "Add one",
+    "clear": "Clear",
+    "customer": "Customer name (optional)",
+    "customerPlaceholder": "To call them when it's ready",
+    "takeaway": "Takeaway",
+    "dineIn": "Dine in",
+    "total": "Total",
+    "taxIncluded": "VAT included",
+    "cash": "Cash",
+    "card": "Card",
+    "received": "Received",
+    "exact": "Exact",
+    "change": "Change",
+    "reference": "Voucher reference (optional)",
+    "referenceHint": "Never type the card number.",
+    "charge": "Charge {total}",
+    "charging": "Charging…",
+    "paymentNote": "Payment is only recorded: no terminal is connected yet.",
+    "done": "Order #{number} paid",
+    "doneChange": "Change: {change}",
+    "sentToKitchen": "It's in the Kitchen now.",
+    "newSale": "New sale",
+    "errors": {
+      "orders_cash_insufficient": "Cash received is less than the total.",
+      "orders_product_unavailable": "A product is no longer available. We reloaded the catalog.",
+      "orders_branch_invalid": "Choose a valid branch.",
+      "orders_reference_invalid": "That looks like a card number. Type only the voucher reference.",
+      "idempotency_key_reused": "This charge was already tried with other data. Tap Charge again.",
+      "auth_forbidden": "Your role can't take payments.",
+      "received": "Enter the amount received, for example 100 or 100.50.",
+      "generic": "Couldn't charge. Check the connection and tap Charge again: it won't charge twice."
+    }
+  },
+  "kitchen": {
+    "title": "Kitchen",
+    "desc": "Orders for the branch. Refreshes by itself every 5 seconds.",
+    "noAccess": "Your role has no access to the Kitchen.",
+    "loadError": "We couldn't refresh the orders. Retrying…",
+    "empty": "No orders right now.",
+    "columns": {
+      "PENDING": "Pending",
+      "PREPARING": "Preparing",
+      "READY": "Ready"
+    },
+    "actions": {
+      "PENDING": "Start",
+      "PREPARING": "Mark ready",
+      "READY": "Handed over"
+    },
+    "minutes": "{count, plural, =0 {now} one {# min ago} other {# min ago}}",
+    "takeaway": "Takeaway",
+    "dineIn": "Dine in",
+    "conflict": "Someone else already moved this order. We refreshed the list.",
+    "error": "Couldn't change the status."
+  },
+  "sales": {
+    "recentTitle": "Today's latest orders",
+    "noOrders": "No sales yet today. Ring something up in the Point of sale.",
+    "byMethod": "{method}: {total} ({count, plural, one {# order} other {# orders}})",
+    "today": "Today, {date}",
+    "number": "#",
+    "branch": "Branch",
+    "customer": "Customer",
+    "items": "Items",
+    "status": "Status",
+    "time": "Time",
+    "total": "Total",
+    "statuses": {
+      "PENDING": "Pending",
+      "PREPARING": "Preparing",
+      "READY": "Ready",
+      "COMPLETED": "Handed over",
+      "CANCELLED": "Cancelled"
+    },
+    "methods": {
+      "CASH": "Cash",
+      "CARD": "Card"
+    },
+    "noAccess": "Your role can't see sales."
   }
 }

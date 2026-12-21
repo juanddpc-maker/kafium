@@ -37,6 +37,7 @@ _MANAGER_PERMISSIONS = (
     "staff.manage",
     "catalog.read",
     "catalog.write",
+    "orders.read",
 )
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (
@@ -122,6 +123,7 @@ DEMO_TENANTS = [
         users=[
             SeedUser("admin", "Admin Casa Café", "owner", "CasaCafe-Demo-2026"),
             SeedUser("cajero", "Cajero Centro", "cashier", "Cajero-Demo-2026"),
+            SeedUser("barista", "Barista Centro", "barista", "Barista-Demo-2026"),
         ],
         catalog=[
             SeedCategory(

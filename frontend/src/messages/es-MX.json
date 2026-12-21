@@ -147,7 +147,7 @@
   },
   "products": {
     "title": "Productos",
-    "desc": "Categorías, productos y precios. Lo que guardes aquí aparece en el menú del cliente y, en la entrega 2, en el punto de venta.",
+    "desc": "Categorías, productos y precios. Lo que guardes aquí aparece en el menú del cliente y en el punto de venta.",
     "readOnly": "Solo lectura: tu rol puede ver el catálogo pero no cambiarlo.",
     "loading": "Cargando catálogo…",
     "loadError": "No pudimos cargar el catálogo.",
@@ -208,19 +208,8 @@
     "arrives": "Llega en la entrega {n}.",
     "later": "Todavía sin fecha: va después de las 3 entregas.",
     "whatTitle": "Qué va a hacer esta sección",
-    "statsHint": "Datos reales en la entrega 2 (ventas del punto de venta).",
     "statsHintClub": "Datos reales en la entrega 3 (clientes y Club).",
     "items": {
-      "pos": [
-        "Elegir productos del catálogo y armar el pedido.",
-        "Cobrar en efectivo o tarjeta (solo se registra el pago, sin terminal).",
-        "Mandar el pedido a cocina y guardar la venta con nombres y precios del momento."
-      ],
-      "kitchen": [
-        "Ver los pedidos que llegan del punto de venta.",
-        "Moverlos de pendiente a preparando a listo.",
-        "Avisar en mostrador cuando un pedido está listo."
-      ],
       "club": [
         "Tarjeta del cliente con código QR.",
         "Sellos por compra en productos que suman sellos.",
@@ -247,5 +236,99 @@
         "Cuentas del personal y sus roles."
       ]
     }
+  },
+  "branch": {
+    "label": "Sucursal"
+  },
+  "pos": {
+    "title": "Punto de venta",
+    "desc": "Toca productos para armar el pedido y cobra en efectivo o tarjeta.",
+    "noAccess": "Tu rol no puede cobrar. Pide acceso al dueño de la cafetería.",
+    "loading": "Cargando productos…",
+    "loadError": "No pudimos cargar los productos.",
+    "retry": "Reintentar",
+    "noProducts": "No hay productos activos. Agrégalos en Productos.",
+    "order": "Pedido",
+    "empty": "Toca un producto para agregarlo.",
+    "remove": "Quitar uno",
+    "add": "Agregar uno",
+    "clear": "Vaciar",
+    "customer": "Nombre del cliente (opcional)",
+    "customerPlaceholder": "Para llamarlo cuando esté listo",
+    "takeaway": "Para llevar",
+    "dineIn": "Comer aquí",
+    "total": "Total",
+    "taxIncluded": "IVA incluido",
+    "cash": "Efectivo",
+    "card": "Tarjeta",
+    "received": "Recibido",
+    "exact": "Exacto",
+    "change": "Cambio",
+    "reference": "Referencia del voucher (opcional)",
+    "referenceHint": "Nunca escribas el número de la tarjeta.",
+    "charge": "Cobrar {total}",
+    "charging": "Cobrando…",
+    "paymentNote": "Solo se registra el pago: todavía no hay terminal conectada.",
+    "done": "Pedido #{number} cobrado",
+    "doneChange": "Cambio: {change}",
+    "sentToKitchen": "Ya está en Cocina.",
+    "newSale": "Nueva venta",
+    "errors": {
+      "orders_cash_insufficient": "El efectivo recibido es menor que el total.",
+      "orders_product_unavailable": "Un producto ya no está disponible. Recargamos el catálogo.",
+      "orders_branch_invalid": "Elige una sucursal válida.",
+      "orders_reference_invalid": "Eso parece un número de tarjeta. Escribe solo la referencia del voucher.",
+      "idempotency_key_reused": "Este cobro ya se intentó con otros datos. Vuelve a tocar Cobrar.",
+      "auth_forbidden": "Tu rol no puede cobrar.",
+      "received": "Escribe cuánto te dieron, por ejemplo 100 o 100.50.",
+      "generic": "No se pudo cobrar. Revisa la conexión y vuelve a tocar Cobrar: no se cobrará dos veces."
+    }
+  },
+  "kitchen": {
+    "title": "Cocina",
+    "desc": "Pedidos de la sucursal. Se actualiza solo cada 5 segundos.",
+    "noAccess": "Tu rol no tiene acceso a Cocina.",
+    "loadError": "No pudimos actualizar los pedidos. Reintentando…",
+    "empty": "Sin pedidos por ahora.",
+    "columns": {
+      "PENDING": "Pendientes",
+      "PREPARING": "Preparando",
+      "READY": "Listos"
+    },
+    "actions": {
+      "PENDING": "Empezar",
+      "PREPARING": "Marcar listo",
+      "READY": "Entregado"
+    },
+    "minutes": "{count, plural, =0 {ahora} one {hace # min} other {hace # min}}",
+    "takeaway": "Para llevar",
+    "dineIn": "Comer aquí",
+    "conflict": "Alguien más ya movió este pedido. Actualizamos la lista.",
+    "error": "No se pudo cambiar el estado."
+  },
+  "sales": {
+    "recentTitle": "Últimos pedidos de hoy",
+    "noOrders": "Todavía no hay ventas hoy. Cobra algo en el Punto de venta.",
+    "byMethod": "{method}: {total} ({count, plural, one {# pedido} other {# pedidos}})",
+    "today": "Hoy, {date}",
+    "number": "#",
+    "branch": "Sucursal",
+    "customer": "Cliente",
+    "items": "Productos",
+    "status": "Estado",
+    "time": "Hora",
+    "total": "Total",
+    "statuses": {
+      "PENDING": "Pendiente",
+      "PREPARING": "Preparando",
+      "READY": "Listo",
+      "COMPLETED": "Entregado",
+      "CANCELLED": "Cancelado"
+    },
+    "methods": {
+      "CASH": "Efectivo",
+      "CARD": "Tarjeta"
+    },
+    "noAccess": "Tu rol no puede ver las ventas."
   }
 }

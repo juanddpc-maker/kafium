@@ -18,11 +18,14 @@ export function LoginForm({
   apiPrefix,
   area,
   fallback,
+  homes = [],
   labels,
 }: {
   apiPrefix: string;
   area: string;
   fallback: string;
+  /** First screen after login by permission, in order; e.g. a cashier opens the POS. */
+  homes?: { permission: string; href: string }[];
   labels: LoginLabels;
 }) {
   const router = useRouter();
@@ -41,7 +44,9 @@ export function LoginForm({
       String(form.get("password") ?? ""),
     );
     if (result.ok) {
-      router.replace(safeNext(params.get("next"), area, fallback));
+      const home =
+        homes.find((h) => result.me.permissions.includes(h.permission))?.href ?? fallback;
+      router.replace(safeNext(params.get("next"), area, home));
       return;
     }
     setBusy(false);

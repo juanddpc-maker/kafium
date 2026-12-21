@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, Query, Response
+
+from app.core.tenant import CurrentTenant
+from app.modules.identity.security import CsrfProtected, require_permission
+from app.modules.identity.service import AuthenticatedUser
+from app.modules.orders import service
+from app.modules.orders.schemas import OrderOut, PosOrderIn, SalesToday, StatusChangeIn
+
+pos_router = APIRouter(prefix="/api/v1/t/{slug}/pos", tags=["orders"])
+kitchen_router = APIRouter(prefix="/api/v1/t/{slug}/kitchen", tags=["orders"])
+sales_router = APIRouter(prefix="/api/v1/t/{slug}/sales", tags=["orders"])
+
+Cashier = Annotated[AuthenticatedUser, Depends(require_permission("pos.access"))]
+Kitchen = Annotated[AuthenticatedUser, Depends(require_permission("kitchen.access"))]
+SalesReader = Annotated[AuthenticatedUser, Depends(require_permission("orders.read"))]
+
+
+@pos_router.post("/orders", response_model=OrderOut, status_code=201)
+def place_order(
+    _: CurrentTenant,
+    body: PosOrderIn,
+    user: Cashier,
+    __: CsrfProtected,
+    response: Response,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> OrderOut:
+    key = service.parse_idempotency_key(idempotency_key)
+    order, created = service.place_pos_order(user, body, key)
+    if not created:
+        response.status_code = 200
+        response.headers["Idempotent-Replayed"] = "true"
+    return order
+
+
+@kitchen_router.get("/orders", response_model=list[OrderOut])
+def kitchen_orders(
+    _: CurrentTenant, user: Kitchen, branch: Annotated[str, Query(max_length=32)]
+) -> list[OrderOut]:
+    return service.kitchen_orders(user, branch)
+
+
+@kitchen_router.post("/orders/{order_id}/status", response_model=OrderOut)
+def advance_order(
+    _: CurrentTenant, order_id: str, body: StatusChangeIn, user: Kitchen, __: CsrfProtected
+) -> OrderOut:
+    return service.advance_order(user, order_id, body)
+
+
+@sales_router.get("/today", response_model=SalesToday)
+def sales_today(_: CurrentTenant, user: SalesReader) -> SalesToday:
+    return service.sales_today(user)

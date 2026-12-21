@@ -1,0 +1,183 @@
+"use client";
+
+import { Clock } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useState } from "react";
+
+import { useSession } from "@/components/auth/session-gate";
+import { BranchPicker, useBranch, type BranchOption } from "@/components/orders/branch-picker";
+import { Button } from "@/components/ui/button";
+import { authFetch } from "@/lib/session";
+import { cn } from "@/lib/utils";
+
+type KitchenOrder = {
+  id: string;
+  number: number;
+  fulfillment_type: string;
+  fulfillment_status: "PENDING" | "PREPARING" | "READY";
+  customer_label: string | null;
+  notes: string | null;
+  items: { name: Record<string, string>; quantity: number }[];
+  placed_at: string;
+  version: number;
+};
+
+const COLUMNS = ["PENDING", "PREPARING", "READY"] as const;
+const NEXT = { PENDING: "PREPARING", PREPARING: "READY", READY: "COMPLETED" } as const;
+const POLL_MS = 5000;
+
+export function KitchenBoard({ slug, branches }: { slug: string; branches: BranchOption[] }) {
+  const t = useTranslations("kitchen");
+  const locale = useLocale();
+  const { me, apiPrefix } = useSession();
+  const allowed = me.permissions.includes("kitchen.access");
+  const [branch, setBranch] = useBranch(slug, branches);
+  const [orders, setOrders] = useState<KitchenOrder[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const fetchOrders = useCallback(async (): Promise<KitchenOrder[] | null> => {
+    if (!branch) return null;
+    try {
+      const res = await authFetch(
+        apiPrefix,
+        `/kitchen/orders?branch=${encodeURIComponent(branch)}`,
+      );
+      return res.ok ? ((await res.json()) as KitchenOrder[]) : null;
+    } catch {
+      return null;
+    }
+  }, [apiPrefix, branch]);
+
+  // Polling for now; live updates (SSE) come with online ordering.
+  useEffect(() => {
+    if (!allowed) return;
+    let cancelled = false;
+    const tick = () =>
+      fetchOrders().then((result) => {
+        if (cancelled) return;
+        if (result) setOrders(result);
+        setFailed(!result);
+        setNow(Date.now());
+      });
+    void tick();
+    const timer = window.setInterval(tick, POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [fetchOrders, allowed]);
+
+  async function advance(order: KitchenOrder) {
+    setBusyId(order.id);
+    setNotice(null);
+    try {
+      const res = await authFetch(apiPrefix, `/kitchen/orders/${order.id}/status`, {
+        method: "POST",
+        body: JSON.stringify({ to: NEXT[order.fulfillment_status], version: order.version }),
+      });
+      if (!res.ok) setNotice(res.status === 409 ? t("conflict") : t("error"));
+    } catch {
+      setNotice(t("error"));
+    } finally {
+      const fresh = await fetchOrders();
+      if (fresh) setOrders(fresh);
+      setBusyId(null);
+    }
+  }
+
+  if (!allowed) {
+    return (
+      <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 p-5 text-sm">
+        {t("noAccess")}
+      </p>
+    );
+  }
+
+  const text = (v: Record<string, string>) => v[locale] ?? v["es-MX"] ?? "";
+  const minutes = (iso: string) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <BranchPicker branches={branches} value={branch} onChange={setBranch} />
+      {failed ? (
+        <p role="status" className="text-sm text-warning">
+          {t("loadError")}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="alert" className="text-sm text-destructive">
+          {notice}
+        </p>
+      ) : null}
+      <div className="grid gap-4 md:grid-cols-3">
+        {COLUMNS.map((status) => {
+          const list = (orders ?? []).filter((o) => o.fulfillment_status === status);
+          return (
+            <section
+              key={status}
+              aria-label={t(`columns.${status}`)}
+              className="flex flex-col gap-3 rounded-2xl bg-muted/60 p-3"
+              data-testid={`kitchen-${status}`}
+            >
+              <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
+                {t(`columns.${status}`)}
+                <span className="rounded-full bg-background px-2 py-0.5 text-xs tabular-nums">
+                  {list.length}
+                </span>
+              </h2>
+              {list.length === 0 ? (
+                <p className="px-1 pb-2 text-sm text-muted-foreground">{t("empty")}</p>
+              ) : null}
+              {list.map((o) => (
+                <article
+                  key={o.id}
+                  className={cn(
+                    "rounded-xl border bg-background p-4 shadow-sm",
+                    status === "READY" ? "border-success/50" : "border-border",
+                  )}
+                  data-testid="kitchen-order"
+                >
+                  <header className="flex items-baseline justify-between gap-2">
+                    <p className="text-xl font-semibold tabular-nums">#{o.number}</p>
+                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      {t("minutes", { count: minutes(o.placed_at) })}
+                    </p>
+                  </header>
+                  <p className="text-sm text-muted-foreground">
+                    {[
+                      o.customer_label,
+                      o.fulfillment_type === "DINE_IN" ? t("dineIn") : t("takeaway"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <ul className="mt-2 space-y-0.5 text-sm">
+                    {o.items.map((it, i) => (
+                      <li key={i}>
+                        <span className="font-semibold tabular-nums">{it.quantity}×</span>{" "}
+                        {text(it.name)}
+                      </li>
+                    ))}
+                  </ul>
+                  {o.notes ? <p className="mt-2 text-sm italic">{o.notes}</p> : null}
+                  <Button
+                    className="mt-3 w-full"
+                    variant={status === "READY" ? "outline" : "default"}
+                    disabled={busyId === o.id}
+                    onClick={() => void advance(o)}
+                  >
+                    {t(`actions.${status}`)}
+                  </Button>
+                </article>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
