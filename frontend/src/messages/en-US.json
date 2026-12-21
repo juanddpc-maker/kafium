@@ -650,5 +650,74 @@
         "generic": "Couldn't save. Check the connection and try again: it won't be duplicated."
       }
     }
+  },
+  "stock": {
+    "title": "Inventory",
+    "desc": "Supplies per branch: receipts, waste and counts. It warns you when something is running low.",
+    "noAccess": "Your role can't see the inventory.",
+    "loading": "Loading inventory…",
+    "loadError": "We couldn't load the inventory.",
+    "empty": "No supplies yet. Add the first one, for example coffee beans or cups.",
+    "saved": "Saved.",
+    "newSupply": "New supply",
+    "low": "Running low",
+    "lowCount": "{count, plural, one {# supply running low} other {# supplies running low}}",
+    "min": "Minimum: {qty} {unit}",
+    "lastCost": "{cost} per {unit}",
+    "counted": "counted: {qty} {unit}",
+    "kinds": {
+      "RECEIPT": "Receipt",
+      "WASTE": "Waste",
+      "COUNT": "Count"
+    },
+    "qtyLabel": {
+      "RECEIPT": "Quantity received ({unit})",
+      "WASTE": "Quantity lost ({unit})",
+      "COUNT": "What's there now ({unit})"
+    },
+    "unitCost": "Cost per {unit} (optional)",
+    "reason": "Note (optional)",
+    "reasonRequired": "Reason",
+    "reasonPlaceholder": {
+      "RECEIPT": "E.g. supplier, invoice",
+      "WASTE": "E.g. milk went sour",
+      "COUNT": "E.g. closing count"
+    },
+    "history": "Recent movements",
+    "when": "Date",
+    "supply": "Supply",
+    "kind": "Type",
+    "change": "Change",
+    "detail": "Detail",
+    "name": "Name",
+    "namePlaceholder": "Coffee beans",
+    "unit": "Unit",
+    "minStock": "Warn below",
+    "create": "Create",
+    "save": "Save",
+    "cancel": "Cancel",
+    "units": {
+      "g": "grams (g)",
+      "kg": "kilos (kg)",
+      "ml": "millilitres (ml)",
+      "l": "litres (l)",
+      "pz": "pieces (pz)"
+    },
+    "note": "Stock is calculated from movements; nothing is deleted. A count adjusts the difference. Automatic deduction by recipe when selling comes later.",
+    "errors": {
+      "name": "Enter a name.",
+      "qty": "Enter a valid quantity, for example 500 or 2.5.",
+      "cost": "Enter a valid cost, for example 0.45.",
+      "inventory_not_found": "That supply no longer exists. Reloaded.",
+      "inventory_name_taken": "A supply with that name exists.",
+      "inventory_version_conflict": "Someone else changed it. Reloaded.",
+      "inventory_not_enough": "There isn't that much in stock. Do a count if the number is off.",
+      "inventory_reason_required": "Write the reason for the waste.",
+      "inventory_quantity_invalid": "Quantity must be above 0.",
+      "inventory_branch_invalid": "Pick a valid branch.",
+      "idempotency_key_reused": "That movement was already recorded with other data.",
+      "auth_forbidden": "Your role can't make this change.",
+      "generic": "Couldn't save. Check the connection and try again."
+    }
   }
 }
