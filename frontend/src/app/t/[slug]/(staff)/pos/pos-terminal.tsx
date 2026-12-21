@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
@@ -102,6 +104,7 @@ type Line = {
   quantity: number;
 };
 type Order = {
+  id: string;
   number: number;
   total_minor: number;
   currency: string;
@@ -383,6 +386,13 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
         <Button className="mt-2 w-full" size="default" onClick={reset} autoFocus>
           {t("newSale")}
         </Button>
+        <Link
+          href={`/t/${slug}/orders?id=${done.id}`}
+          className="text-sm font-medium text-tenant-accent underline-offset-2 hover:underline"
+          data-testid="pos-done-view"
+        >
+          {t("viewOrder")}
+        </Link>
       </div>
     );
   }
@@ -1095,6 +1105,7 @@ function CustomerPanel({
   const tc = useTranslations("posClub");
   const locale = useLocale();
   const { apiPrefix } = useSession();
+  const { slug } = useParams<{ slug: string }>();
   const [activity, setActivity] = useState<Activity | null>(null);
   const [failed, setFailed] = useState(false);
   const [skipped, setSkipped] = useState(0);
@@ -1216,7 +1227,17 @@ function CustomerPanel({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-muted-foreground">
-                        {date(o.placed_at)} · #{o.number} · {money(o.total_minor)}
+                        {date(o.placed_at)} ·{" "}
+                        <Link
+                          href={`/t/${slug}/orders?id=${o.id}`}
+                          className="underline-offset-2 hover:text-foreground hover:underline"
+                          aria-label={tc("viewOrder")}
+                          title={tc("viewOrder")}
+                          data-testid="pos-recent-view"
+                        >
+                          #{o.number}
+                        </Link>{" "}
+                        · {money(o.total_minor)}
                       </p>
                       <p className="truncate text-sm">
                         {o.lines

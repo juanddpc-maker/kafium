@@ -3,6 +3,7 @@ export type NavIcon =
   | "dashboard"
   | "pos"
   | "kitchen"
+  | "orders"
   | "menu"
   | "club"
   | "products"

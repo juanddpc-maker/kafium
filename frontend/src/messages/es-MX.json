@@ -39,7 +39,8 @@
       "reports": "Reportes",
       "settings": "Configuración",
       "customerView": "Ver como cliente",
-      "customers": "Clientes"
+      "customers": "Clientes",
+      "orders": "Pedidos"
     },
     "comingIn": "Disponible en la fase {phase}.",
     "branchesTitle": "Sucursales",
@@ -314,7 +315,8 @@
         "extraHot": "Extra caliente",
         "lightIce": "Poco hielo"
       }
-    }
+    },
+    "viewOrder": "Ver en Pedidos"
   },
   "kitchen": {
     "title": "Cocina",
@@ -447,7 +449,8 @@
     "recent": "Últimos pedidos",
     "noOrders": "Todavía no tiene pedidos.",
     "repeat": "Repetir",
-    "repeatSkipped": "{count, plural, one {# producto ya no está a la venta y no se agregó} other {# productos ya no están a la venta y no se agregaron}}."
+    "repeatSkipped": "{count, plural, one {# producto ya no está a la venta y no se agregó} other {# productos ya no están a la venta y no se agregaron}}.",
+    "viewOrder": "Ver detalle"
   },
   "club": {
     "title": "Club",
@@ -798,6 +801,101 @@
       "idempotency_key_reused": "Ese movimiento ya se registró con otros datos.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
       "generic": "No se pudo guardar. Revisa la conexión e inténtalo de nuevo."
+    }
+  },
+  "orders": {
+    "title": "Pedidos",
+    "desc": "Busca un pedido ya cobrado o entregado y revisa qué se pidió, cómo se pagó y el cambio.",
+    "noAccess": "Tu rol no puede ver pedidos.",
+    "loading": "Cargando…",
+    "loadError": "No pudimos cargar los pedidos. Revisa la conexión.",
+    "search": "Buscar pedido",
+    "searchPlaceholder": "Número de pedido, monto, cliente o código de tarjeta",
+    "find": "Buscar",
+    "when": "Cuándo",
+    "range": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "7d": "7 días",
+      "30d": "30 días",
+      "custom": "Elegir fechas"
+    },
+    "from": "Desde",
+    "to": "Hasta",
+    "todayOnly": "Como cajero ves los pedidos de hoy.",
+    "statusLabel": "Estado",
+    "statusFilter": {
+      "all": "Todos",
+      "open": "En curso",
+      "completed": "Entregados",
+      "cancelled": "Cancelados"
+    },
+    "methodLabel": "Pago",
+    "method": {
+      "all": "Todos",
+      "CASH": "Efectivo",
+      "CARD": "Tarjeta"
+    },
+    "branch": "Sucursal",
+    "allBranches": "Todas",
+    "customerFilter": "Pedidos de {name}",
+    "clearCustomer": "Ver todos",
+    "summary": "{count, plural, =0 {Ningún pedido} one {# pedido} other {# pedidos}} · {total}",
+    "empty": "No hay pedidos en estas fechas.",
+    "noMatch": "Ningún pedido coincide con la búsqueda.",
+    "col": {
+      "number": "Pedido",
+      "time": "Hora",
+      "customer": "Cliente",
+      "total": "Total",
+      "payment": "Pago",
+      "change": "Cambio",
+      "status": "Estado"
+    },
+    "noCustomer": "Sin nombre",
+    "items": "{count, plural, one {# producto} other {# productos}}",
+    "open": "Ver pedido #{number}",
+    "prev": "Anteriores",
+    "next": "Más pedidos",
+    "status": {
+      "PENDING": "Pendiente",
+      "PREPARING": "Preparando",
+      "READY": "Listo",
+      "COMPLETED": "Entregado",
+      "CANCELLED": "Cancelado"
+    },
+    "detail": {
+      "title": "Pedido #{number}",
+      "back": "Cerrar",
+      "missing": "Ese pedido no existe o no lo puedes ver.",
+      "dineIn": "Comer aquí",
+      "takeaway": "Para llevar",
+      "rewardUsed": "Usó su recompensa",
+      "stamps": "{count, plural, =0 {No sumó sellos} one {Sumó # sello} other {Sumó # sellos}}",
+      "customerOrders": "Ver todos sus pedidos",
+      "nameOnCup": "Nombre en el vaso",
+      "notes": "Notas",
+      "subtotal": "Subtotal",
+      "discount": "Descuento",
+      "reward": "Recompensa del Club",
+      "total": "Total",
+      "tax": "IVA incluido",
+      "paidWith": "Pagó con",
+      "received": "Recibido",
+      "change": "Cambio",
+      "chargedBy": "Cobró",
+      "timeline": "Qué pasó"
+    },
+    "step": {
+      "ORDER_PLACED": "Pedido registrado",
+      "PAYMENT_PAID": "Cobrado",
+      "FULFILLMENT_PENDING": "Enviado a cocina",
+      "FULFILLMENT_PREPARING": "Empezaron a prepararlo",
+      "FULFILLMENT_READY": "Listo para entregar",
+      "FULFILLMENT_COMPLETED": "Entregado",
+      "ORDER_COMPLETED": "Completado",
+      "ORDER_CANCELLED": "Cancelado",
+      "PAYMENT_REFUNDED": "Reembolsado"
     }
   }
 }
