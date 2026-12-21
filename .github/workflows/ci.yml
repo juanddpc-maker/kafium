@@ -61,7 +61,7 @@ jobs:
         run: |
           .venv/bin/ruff check .
           .venv/bin/ruff format --check .
-          .venv/bin/ruff check --config pyproject.toml ../../scripts
+          .venv/bin/ruff check --config pyproject.toml ../scripts
 
       - name: API tests (unit + integration, incl. RLS catalog and isolation)
         working-directory: backend
