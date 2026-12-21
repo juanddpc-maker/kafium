@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
-import { StatCard } from "@/components/empty-state";
 import { formatMoney } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 
@@ -23,8 +22,6 @@ type Labels = {
   forbidden: string;
   error: string;
   stats: Record<string, string>;
-  /** Per stat: what is pending and in which delivery real data arrives. */
-  hints: Record<string, string>;
   roles: Record<string, string>;
 };
 
@@ -35,6 +32,7 @@ type SalesToday = {
   sales_minor: number;
   avg_ticket_minor: number;
   by_method: { method: "CASH" | "CARD"; orders: number; total_minor: number }[];
+  club_members: number;
   recent: {
     id: string;
     number: number;
@@ -127,19 +125,13 @@ export function AdminOverview({ labels }: { labels: Labels }) {
         </div>
       ) : null}
 
-      <TodaySales stats={labels.stats} hints={labels.hints} />
+      <TodaySales stats={labels.stats} />
     </div>
   );
 }
 
-/** Today's real sales (needs orders.read); Club members stays pending until Entrega 3. */
-function TodaySales({
-  stats,
-  hints,
-}: {
-  stats: Record<string, string>;
-  hints: Record<string, string>;
-}) {
+/** Today's real sales and Club members (needs orders.read). */
+function TodaySales({ stats }: { stats: Record<string, string> }) {
   const t = useTranslations("sales");
   const locale = useLocale();
   const { me, apiPrefix } = useSession();
@@ -177,33 +169,30 @@ function TodaySales({
     salesToday: sales ? money(sales.sales_minor) : null,
     orders: sales ? String(sales.orders) : null,
     avgTicket: sales ? money(sales.avg_ticket_minor) : null,
+    clubMembers: sales ? String(sales.club_members) : null,
   };
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Object.entries(stats).map(([key, label]) =>
-          key in real ? (
-            <div key={key} className="rounded-xl border border-border bg-background p-5 shadow-sm">
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p
-                className="mt-2 text-3xl font-semibold tracking-tight tabular-nums"
-                data-testid={`stat-${key}`}
-              >
-                {real[key] ?? "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {key === "salesToday" && methods
-                  ? methods
-                  : sales
-                    ? t("today", { date: sales.business_date })
-                    : ""}
-              </p>
-            </div>
-          ) : (
-            <StatCard key={key} label={label} hint={hints[key] ?? ""} />
-          ),
-        )}
+        {Object.entries(stats).map(([key, label]) => (
+          <div key={key} className="rounded-xl border border-border bg-background p-5 shadow-sm">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p
+              className="mt-2 text-3xl font-semibold tracking-tight tabular-nums"
+              data-testid={`stat-${key}`}
+            >
+              {real[key] ?? "—"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {key === "salesToday" && methods
+                ? methods
+                : sales && key !== "clubMembers"
+                  ? t("today", { date: sales.business_date })
+                  : ""}
+            </p>
+          </div>
+        ))}
       </div>
 
       <section className="rounded-xl border border-border bg-background shadow-sm">

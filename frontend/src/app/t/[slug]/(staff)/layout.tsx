@@ -56,7 +56,7 @@ export default async function StaffLayout({
     {
       label: shell("customers"),
       items: [
-        { label: nav("customers"), icon: "club", ...(await pending("customers")) },
+        { label: nav("customers"), icon: "club", href: `${base}/customers` },
         { label: nav("customerView"), icon: "menu", href: `${base}/menu` },
       ],
     },

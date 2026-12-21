@@ -17,7 +17,15 @@ type Product = {
   name: Record<string, string>;
   price_minor: number;
   is_active: boolean;
+  is_loyalty_eligible: boolean;
 };
+type ClubCustomer = {
+  id: string;
+  display_name: string;
+  customer_code: string;
+  balance_stamps: number;
+};
+type Rules = { is_active: boolean; stamps_required: number; reward: Record<string, string> };
 type Catalog = {
   currency: string;
   categories: { id: string; name: Record<string, string>; products: Product[] }[];
@@ -28,6 +36,9 @@ type Order = {
   total_minor: number;
   currency: string;
   payment: { method: string; change_minor: number } | null;
+  customer: ClubCustomer | null;
+  stamps_earned: number;
+  reward_redeemed: boolean;
 };
 
 const POS_ERRORS = new Set([
@@ -37,6 +48,10 @@ const POS_ERRORS = new Set([
   "orders.reference_invalid",
   "idempotency.key_reused",
   "auth.forbidden",
+  "orders.customer_invalid",
+  "loyalty.not_enough_stamps",
+  "loyalty.no_eligible_item",
+  "loyalty.inactive",
 ]);
 
 const inputClass =
@@ -44,6 +59,7 @@ const inputClass =
 
 export function PosTerminal({ slug, branches }: { slug: string; branches: BranchOption[] }) {
   const t = useTranslations("pos");
+  const tc = useTranslations("posClub");
   const locale = useLocale();
   const { me, apiPrefix } = useSession();
   const canSell = me.permissions.includes("pos.access");
@@ -62,6 +78,23 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Order | null>(null);
+  const [rules, setRules] = useState<Rules | null>(null);
+  const [member, setMember] = useState<ClubCustomer | null>(null);
+  const [redeem, setRedeem] = useState(false);
+  const canClub = me.permissions.includes("customers.read");
+
+  useEffect(() => {
+    if (!canClub) return;
+    let cancelled = false;
+    authFetch(apiPrefix, "/loyalty/settings")
+      .then(async (r) => {
+        if (!cancelled && r.ok) setRules((await r.json()) as Rules);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [apiPrefix, canClub]);
 
   const fetchCatalog = useCallback(async (): Promise<Catalog | null> => {
     try {
@@ -88,10 +121,18 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   const currency = catalog?.currency ?? "MXN";
   const money = (minor: number) => formatMoney(minor, currency, locale);
   // Preview only: the API computes the real total from the catalog.
-  const total = useMemo(
+  const subtotal = useMemo(
     () => lines.reduce((sum, l) => sum + l.product.price_minor * l.quantity, 0),
     [lines],
   );
+  const eligiblePrices = lines
+    .filter((l) => l.product.is_loyalty_eligible)
+    .map((l) => l.product.price_minor);
+  const canRedeem = Boolean(
+    member && rules?.is_active && member.balance_stamps >= rules.stamps_required,
+  );
+  const discount = redeem && canRedeem && eligiblePrices.length ? Math.max(...eligiblePrices) : 0;
+  const total = subtotal - discount;
   const receivedMinor = received.trim() ? parseToMinor(received) : total;
   const change = receivedMinor !== null && receivedMinor >= total ? receivedMinor - total : null;
 
@@ -130,6 +171,8 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
     setAttemptKey(null);
     setError(null);
     setDone(null);
+    setMember(null);
+    setRedeem(false);
   }
 
   async function charge() {
@@ -151,6 +194,8 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
             method === "CASH"
               ? { method, tendered_minor: receivedMinor }
               : { method, reference: reference.trim() || null },
+          customer_id: member?.id ?? null,
+          redeem_reward: redeem && canRedeem,
         }),
       });
       if (res.ok) {
@@ -198,6 +243,16 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           <p className="text-lg" data-testid="pos-done-change">
             {t("doneChange", {
               change: formatMoney(done.payment.change_minor, done.currency, locale),
+            })}
+          </p>
+        ) : null}
+        {done.customer ? (
+          <p className="text-sm font-medium text-tenant-accent" data-testid="pos-done-stamps">
+            {done.reward_redeemed ? `${tc("redeemed")} · ` : ""}
+            {tc("earned", {
+              name: done.customer.display_name,
+              count: done.stamps_earned,
+              balance: done.customer.balance_stamps,
             })}
           </p>
         ) : null}
@@ -326,6 +381,25 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           />
         </label>
 
+        {canClub && rules?.is_active ? (
+          <ClubPicker
+            member={member}
+            rules={rules}
+            redeem={redeem}
+            canRedeem={canRedeem}
+            onPick={(c) => {
+              setMember(c);
+              setRedeem(false);
+              if (c && !customer.trim()) setCustomer(c.display_name.split(" ")[0] ?? "");
+              setAttemptKey(null);
+            }}
+            onRedeem={(v) => {
+              setRedeem(v);
+              setAttemptKey(null);
+            }}
+          />
+        ) : null}
+
         <Segmented
           options={[
             { value: "TAKEAWAY", label: t("takeaway") },
@@ -335,6 +409,15 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           onChange={(v) => setDineIn(v === "DINE_IN")}
         />
 
+        {discount ? (
+          <p
+            className="flex justify-between border-t border-border pt-3 text-sm"
+            data-testid="pos-discount"
+          >
+            <span>{tc("discount")}</span>
+            <span className="font-medium tabular-nums">−{money(discount)}</span>
+          </p>
+        ) : null}
         <div className="flex items-end justify-between border-t border-border pt-4">
           <div>
             <p className="text-sm text-muted-foreground">{t("total")}</p>
@@ -419,7 +502,13 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
 
         <Button
           className="h-12 text-base"
-          disabled={busy || lines.length === 0 || !branch || (method === "CASH" && change === null)}
+          disabled={
+            busy ||
+            lines.length === 0 ||
+            !branch ||
+            (method === "CASH" && change === null) ||
+            (redeem && eligiblePrices.length === 0)
+          }
           onClick={() => void charge()}
           data-testid="pos-charge"
         >
@@ -459,6 +548,124 @@ function Segmented({
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+function ClubPicker({
+  member,
+  rules,
+  redeem,
+  canRedeem,
+  onPick,
+  onRedeem,
+}: {
+  member: ClubCustomer | null;
+  rules: Rules;
+  redeem: boolean;
+  canRedeem: boolean;
+  onPick: (c: ClubCustomer | null) => void;
+  onRedeem: (v: boolean) => void;
+}) {
+  const tc = useTranslations("posClub");
+  const locale = useLocale();
+  const { apiPrefix } = useSession();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<ClubCustomer[] | null>(null);
+
+  async function find() {
+    if (!q.trim()) return;
+    const res = await authFetch(apiPrefix, `/customers?q=${encodeURIComponent(q.trim())}`).catch(
+      () => null,
+    );
+    const found = res?.ok ? ((await res.json()) as ClubCustomer[]) : [];
+    // A scanned or typed card code is an exact match: pick it right away.
+    if (found.length === 1) {
+      onPick(found[0] ?? null);
+      setResults(null);
+      setQ("");
+    } else setResults(found);
+  }
+
+  if (member) {
+    return (
+      <div
+        className="rounded-xl border border-tenant-accent/40 bg-tenant-accent/5 p-3"
+        data-testid="pos-member"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{member.display_name}</p>
+            <p className="text-xs text-muted-foreground">
+              {tc("stamps", { balance: member.balance_stamps, required: rules.stamps_required })}
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => onPick(null)}>
+            {tc("change")}
+          </Button>
+        </div>
+        {canRedeem ? (
+          <label className="mt-2 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={redeem}
+              onChange={(e) => onRedeem(e.target.checked)}
+              data-testid="pos-redeem"
+            />
+            <span>
+              {tc("redeem", { reward: rules.reward[locale] ?? rules.reward["es-MX"] ?? "" })}
+              <span className="block text-xs text-muted-foreground">{tc("redeemHint")}</span>
+            </span>
+          </label>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void find();
+        }}
+      >
+        <input
+          className={inputClass}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={tc("search")}
+          aria-label={tc("title")}
+          data-testid="pos-member-search"
+        />
+        <Button type="submit" variant="outline">
+          {tc("find")}
+        </Button>
+      </form>
+      {results && results.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{tc("noMatch")}</p>
+      ) : null}
+      {results && results.length > 1 ? (
+        <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+          {results.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                onClick={() => {
+                  onPick(c);
+                  setResults(null);
+                  setQ("");
+                }}
+              >
+                <span className="truncate">{c.display_name}</span>
+                <span className="font-mono text-xs text-muted-foreground">{c.customer_code}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

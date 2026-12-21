@@ -92,16 +92,10 @@ test("a cashier sees the catalog read only", async ({ page }) => {
 test("unfinished sections stay visible and say when they arrive", async ({ page }) => {
   await signIn(page, "casacafe", "admin", "CasaCafe-Demo-2026");
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link", { name: /Clientes.*Entrega 3/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: /Inventario.*Después/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Punto de venta", exact: true })).toBeVisible();
-
-  await page.goto("/t/casacafe/customers");
-  await expect(page.getByTestId("pending-arrives")).toHaveText("Llega en la entrega 3.");
+  await expect(nav.getByRole("link", { name: "Clientes", exact: true })).toBeVisible();
   await page.goto("/t/casacafe/stock");
   await expect(page.getByTestId("pending-arrives")).toHaveText(
     "Todavía sin fecha: va después de las 3 entregas.",
   );
-  await page.goto("/t/casacafe/club");
-  await expect(page.getByTestId("pending-arrives")).toHaveText("Llega en la entrega 3.");
 });

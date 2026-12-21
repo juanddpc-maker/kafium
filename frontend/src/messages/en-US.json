@@ -208,18 +208,7 @@
     "arrives": "Arrives in delivery {n}.",
     "later": "No date yet: comes after the 3 deliveries.",
     "whatTitle": "What this section will do",
-    "statsHintClub": "Real data in delivery 3 (customers and Club).",
     "items": {
-      "club": [
-        "Customer card with a QR code.",
-        "Stamps for purchases of stamp-earning products.",
-        "A reward when the card is full."
-      ],
-      "customers": [
-        "Register this café's customers.",
-        "Find a customer by name or phone.",
-        "See their stamps and purchase history."
-      ],
       "stock": [
         "Supplies and stock per branch.",
         "Receipts, waste and adjustments with history.",
@@ -281,7 +270,11 @@
       "idempotency_key_reused": "This charge was already tried with other data. Tap Charge again.",
       "auth_forbidden": "Your role can't take payments.",
       "received": "Enter the amount received, for example 100 or 100.50.",
-      "generic": "Couldn't charge. Check the connection and tap Charge again: it won't charge twice."
+      "generic": "Couldn't charge. Check the connection and tap Charge again: it won't charge twice.",
+      "orders_customer_invalid": "That customer doesn't exist or is blocked.",
+      "loyalty_not_enough_stamps": "Not enough stamps yet.",
+      "loyalty_no_eligible_item": "Add a stamp-earning drink to redeem the reward.",
+      "loyalty_inactive": "The Club is not active."
     }
   },
   "kitchen": {
@@ -330,5 +323,102 @@
       "CARD": "Card"
     },
     "noAccess": "Your role can't see sales."
+  },
+  "customers": {
+    "title": "Customers",
+    "desc": "This café's Club customers, their stamps and their card.",
+    "noAccess": "Your role can't see customers.",
+    "search": "Search by name, phone or code",
+    "searchButton": "Search",
+    "new": "New customer",
+    "name": "Name",
+    "phone": "Phone (optional)",
+    "phoneHint": "10 digits are saved as +52.",
+    "email": "Email (optional)",
+    "optIn": "Agrees to receive promotions",
+    "create": "Register",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "empty": "No customers yet. Register the first one.",
+    "noResults": "Nobody matches that.",
+    "loading": "Loading…",
+    "code": "Code",
+    "stamps": "Stamps",
+    "stampsOf": "{balance} of {required}",
+    "rewards": "{count, plural, =0 {No rewards} one {# reward redeemed} other {# rewards redeemed}}",
+    "blocked": "Blocked",
+    "cardTitle": "Customer card",
+    "cardHint": "Let the customer scan this code or send them the link. Save it: for security it is only shown now.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "newLink": "Issue a new link",
+    "newLinkHint": "The previous link stops working.",
+    "history": "Stamp history",
+    "noHistory": "No activity yet.",
+    "types": {
+      "EARN": "Purchase",
+      "REDEEM": "Reward",
+      "ADJUST": "Adjustment"
+    },
+    "order": "Order #{number}",
+    "adjustTitle": "Adjust stamps by hand",
+    "adjustStamps": "Stamps (+ or −)",
+    "adjustReason": "Reason",
+    "adjust": "Apply",
+    "close": "Close",
+    "rulesTitle": "Club rules",
+    "rulesActive": "Club active",
+    "rulesRequired": "Stamps for the reward",
+    "rulesReward": "Reward (Spanish)",
+    "rulesRewardEn": "Reward (English, optional)",
+    "rulesSave": "Save rules",
+    "saved": "Saved.",
+    "errors": {
+      "customers_phone_taken": "That phone belongs to another customer.",
+      "customers_email_taken": "That email belongs to another customer.",
+      "customers_version_conflict": "Someone else changed this customer. We reloaded the data.",
+      "loyalty_balance_negative": "A card can't have fewer than 0 stamps.",
+      "loyalty_version_conflict": "Someone else changed the rules. We reloaded the data.",
+      "auth_forbidden": "Your role can't do this.",
+      "validation": "Check the data: the phone needs 10 digits or a leading +.",
+      "generic": "Couldn't save. Try again."
+    }
+  },
+  "posClub": {
+    "title": "Club customer",
+    "search": "Code, phone or name",
+    "find": "Find",
+    "none": "No customer",
+    "change": "Change",
+    "stamps": "{balance} of {required} stamps",
+    "redeem": "Redeem: {reward}",
+    "redeemHint": "The dearest stamp-earning item in the order is free.",
+    "noMatch": "Nobody found. Register them in Customers.",
+    "discount": "Reward",
+    "earned": "{name} earned {count, plural, one {# stamp} other {# stamps}} · now has {balance}",
+    "redeemed": "Reward redeemed"
+  },
+  "club": {
+    "title": "Club",
+    "inactive": "This café has no Club yet.",
+    "how": "Collect {required} stamps and get: {reward}.",
+    "step1": "Ask for your card at the counter: we only need your name.",
+    "step2": "Every stamp-earning drink gives you one.",
+    "step3": "With a full card, your reward is free.",
+    "haveCard": "Already have a card? Open the link we gave you at the counter.",
+    "cardTitle": "Your card",
+    "hello": "Hi, {name}",
+    "progress": "{balance} of {required} stamps",
+    "ready": "Card full! Ask for your reward at the counter.",
+    "showCode": "Show this code at the counter to collect stamps.",
+    "history": "Latest activity",
+    "loading": "Opening your card…",
+    "notFound": "This link no longer works. Ask for a new one at the counter.",
+    "noToken": "Open the full link you were given at the counter.",
+    "types": {
+      "EARN": "Purchase",
+      "REDEEM": "Reward",
+      "ADJUST": "Adjustment"
+    }
   }
 }

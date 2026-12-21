@@ -27,7 +27,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | UX | Customer view (menu, Club) separated from the staff area (sidebar, needs login) | Done |
 | E-1 | Entrega 1 (ADR-017): categories + products CRUD (`/t/[slug]/products`), public menu with prices, migration 0005, permissions `catalog.read`/`catalog.write` | Done, branch `phase-1-flow` |
 | E-2 | Entrega 2: POS sale (cash/card recorded, Idempotency-Key, price snapshots), kitchen board PENDING → PREPARING → READY → COMPLETED (5 s polling), today's sales on the dashboard; migration 0006, permission `orders.read`, demo user `barista` | Done, branch `phase-1-sell` |
-| E-3 | Entrega 3: customers, QR card, Club stamps | Next |
+| E-3 | Entrega 3: customers (per cafeteria), card with QR + secret card link (hash stored, #fragment, POST lookup), Club stamps ledger (append-only, balance ≥ 0), earn/redeem at the POS, manual adjust (`loyalty.adjust`), Club rules; migration 0007 | Done, branch `phase-1-club` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
@@ -35,10 +35,10 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 178 passed (incl. catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
+- pytest: 196 passed (incl. catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 47 passed
-- Playwright: 20 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, and sell → kitchen → dashboard
+- Playwright: 22 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, and enrol → card → earn → redeem
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 
@@ -48,7 +48,7 @@ Owner's Windows PC (2026-12-21, before login): setup, 74 API + 21 web + 8 e2e te
 
 ### Next
 
-1. Owner runs Entrega 2 on the PC (`phase-1-sell`) and says what to keep, change or remove.
-2. Entrega 3 (customers, QR card, Club stamps).
-3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; e2e tests leave "E2E …" sample sales in the local dev DB.
+1. Owner runs Entrega 3 on the PC (`phase-1-club`) and says what to keep, change or remove.
+2. Next slices: sizes/extras, settings, reports + cash close, basic stock.
+3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; e2e tests leave "E2E …" sample sales and customers in the local dev DB; no camera QR scanning in the POS yet (USB scanners type the code).
 4. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.

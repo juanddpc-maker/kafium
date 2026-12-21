@@ -24,6 +24,10 @@ TENANT_TABLES = [
     "order_items",
     "payments",
     "order_status_history",
+    "loyalty_settings",
+    "customers",
+    "loyalty_accounts",
+    "loyalty_transactions",
 ]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 

@@ -1,0 +1,79 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+async function signIn(browser: Browser, username: string, password: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/t/casacafe/login");
+  await page.getByLabel("Usuario").fill(username);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).not.toHaveURL(/login/);
+  return page;
+}
+
+test("register a customer, open their card, earn stamps and redeem a free drink", async ({
+  browser,
+}) => {
+  const name = `Clienta E2E ${Date.now().toString(36)}`;
+
+  // The owner registers the customer and gets the card link with a QR.
+  const owner = await signIn(browser, "admin", "CasaCafe-Demo-2026");
+  await owner.goto("/t/casacafe/customers");
+  await owner.getByRole("button", { name: "Nuevo cliente" }).click();
+  await owner.getByTestId("customer-form").getByLabel("Nombre").fill(name);
+  await owner.getByRole("button", { name: "Registrar" }).click();
+  const detail = owner.getByTestId("customer-detail");
+  await expect(detail.getByRole("heading", { name })).toBeVisible();
+  await expect(detail.getByTestId("qr-code")).toBeVisible();
+  const url = await detail.getByTestId("card-url").inputValue();
+  const code = (await detail.locator(".font-mono").first().textContent())?.trim() ?? "";
+  expect(url).toMatch(/\/t\/casacafe\/club\/tarjeta#.{20,}/);
+
+  // Nine stamps by hand (e.g. a paper card brought over).
+  await detail.getByLabel("Sellos (+ o −)").fill("9");
+  await detail.getByLabel("Motivo").fill("Tarjeta de papel");
+  await detail.getByRole("button", { name: "Aplicar" }).click();
+  await expect(detail.getByTestId("detail-stamps")).toContainText("9 de 10");
+
+  // The customer opens the link on their phone.
+  const phone = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage();
+  await phone.goto(url);
+  await expect(phone.getByTestId("card-progress")).toHaveText("9 de 10 sellos");
+  await expect(phone.getByTestId("card-code")).toHaveText(code);
+
+  // The cashier finds them by code: a Latte gives the 10th stamp.
+  const cashier = await signIn(browser, "cajero", "Cajero-Demo-2026");
+  await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  await cashier.getByTestId("pos-member-search").fill(code);
+  await cashier.getByRole("button", { name: "Buscar" }).click();
+  await expect(cashier.getByTestId("pos-member")).toContainText("9 de 10 sellos");
+  await cashier.getByTestId("pos-charge").click();
+  await expect(cashier.getByTestId("pos-done-stamps")).toContainText("ganó 1 sello · lleva 10");
+
+  // Next visit: Latte + Concha with the reward, the Latte is free.
+  await cashier.getByRole("button", { name: "Nueva venta" }).click();
+  await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  await cashier.getByTestId("pos-product").filter({ hasText: "Concha" }).click();
+  await cashier.getByTestId("pos-member-search").fill(code);
+  await cashier.getByRole("button", { name: "Buscar" }).click();
+  await cashier.getByTestId("pos-redeem").check();
+  await expect(cashier.getByTestId("pos-discount")).toContainText("$62.00");
+  await expect(cashier.getByTestId("pos-total")).toHaveText("$28.00");
+  await cashier.getByTestId("pos-charge").click();
+  await expect(cashier.getByTestId("pos-done-stamps")).toContainText("Recompensa canjeada");
+
+  await phone.reload();
+  await expect(phone.getByTestId("card-progress")).toHaveText("0 de 10 sellos");
+});
+
+test("the Club page explains the rules and a bad card link says so", async ({ page }) => {
+  await page.goto("/t/casacafe/club");
+  await expect(page.getByTestId("club-how")).toHaveText(
+    "Junta 10 sellos y recibe: Una bebida gratis.",
+  );
+  await page.goto("/t/casacafe/club/tarjeta#no-es-un-enlace-valido-de-verdad");
+  await expect(page.getByTestId("card-error")).toBeVisible();
+  await page.goto("/t/casacafe/club/tarjeta#demo-casacafe-ana-tarjeta-2026");
+  await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
+});
