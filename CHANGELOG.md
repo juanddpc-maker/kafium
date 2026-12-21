@@ -17,4 +17,5 @@
 - Sizes and extras: option groups per product (e.g. Tamaño, Leche, Extras) that change the price; the API validates choices and prices them, orders keep a snapshot; kitchen and dashboard show them, the customer menu lists them.
 - POS: a note per drink ("sin canela") with quick buttons, shown in the kitchen; customer search by code (or its start), name and last name in any order without accents, or phone, with suggestions while typing.
 - Configuración: the owner edits the café's name, taglines, time zone and colours (with preview), adds, renames and closes branches, and manages staff accounts (roles, password resets, disable); changes to someone's access sign them out everywhere.
+- Reportes: sales by day, hour, product, payment method and sizes/extras for a period and branch; corte de caja per branch (opening float, expected cash, counted cash, difference, history).
 - Unfinished sections stay visible with a badge and a page that says what they will do and in which delivery they arrive.

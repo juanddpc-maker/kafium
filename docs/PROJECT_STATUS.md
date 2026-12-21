@@ -31,6 +31,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | E-4 | Sizes and extras: modifier groups (single/multiple, required, max) with options and price deltas, linked per product; POS chooser with defaults, server-side pricing, snapshots per order item (append-only, in menu order); shown in kitchen, dashboard and customer menu; migration 0008 | Done, branch `phase-1-options` |
 | E-4b | POS: note per drink (quick chips + free text, shown in Cocina; migration 0009), customer search ignores accents and word order and matches the start of the card code, suggestions while typing; demo milk "Entera" | Done, branch `phase-1-pos`. Customer-first POS redesign waits for the owner's OK on the mockup |
 | S-1 | Configuración (ADR-018): trading name, taglines, time zone, colours with live preview, branches (add, rename, close; last open branch protected), staff accounts (add, role, reset password, disable; owner-only rules; sessions end on change); permission `settings.manage`, migration 0010 | Done, branch `phase-1-settings` |
+| R-1 | Reportes: sales by business date (today / 7 / 30 days / month, one or all branches): totals, by day (bar chart), hour, product, payment method, sizes/extras. Corte de caja per branch: open with float, live expected cash, close once with counted cash (difference frozen; Idempotency-Key; one open drawer per branch; closed sessions final by trigger); permission `cash.manage` (cashiers + managers), migration 0011 | Done, branch `phase-1-reports` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
@@ -38,10 +39,10 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 232 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
+- pytest: 239 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 47 passed
-- Playwright: 28 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
+- Playwright: 30 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 

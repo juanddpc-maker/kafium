@@ -216,6 +216,7 @@ def test_cashier_cannot_open_the_admin_panel(client: TestClient) -> None:
     r = login(client, CASA, "cajero", "Cajero-Demo-2026")
     assert r.status_code == 200
     assert r.json()["permissions"] == [
+        "cash.manage",
         "catalog.read",
         "customers.read",
         "customers.write",

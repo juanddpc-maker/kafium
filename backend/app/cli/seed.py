@@ -43,6 +43,7 @@ _MANAGER_PERMISSIONS = (
     "customers.write",
     "loyalty.adjust",
     "settings.manage",
+    "cash.manage",
 )
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (
@@ -55,7 +56,7 @@ SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     ),
     "cashier": (
         {"es-MX": "Cajero", "en-US": "Cashier"},
-        ["pos.access", "catalog.read", "customers.read", "customers.write"],
+        ["pos.access", "catalog.read", "customers.read", "customers.write", "cash.manage"],
     ),
     "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access", "catalog.read"]),
 }
