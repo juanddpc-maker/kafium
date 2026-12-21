@@ -20,13 +20,13 @@ flowchart LR
     CUS["Customer portal / Menu / Club<br/>{slug}.kafium.com"]
   end
 
-  subgraph Web["apps/web — Next.js (Vercel)"]
+  subgraph Web["frontend — Next.js (Vercel)"]
     MW["Middleware:<br/>host/path → tenant slug"]
     RSC["App Router pages<br/>(RSC + client islands)"]
     PROXY["/api/* rewrite → API<br/>(same-origin cookies)"]
   end
 
-  subgraph API["apps/api — FastAPI (Render)"]
+  subgraph API["backend — FastAPI (Render)"]
     TR["Tenant resolver"]
     ID["Kafium Identity<br/>(auth, sessions, MFA, PIN)"]
     AZ["RBAC + permission checks"]
@@ -182,7 +182,7 @@ sequenceDiagram
 
 - `DATABASE_MODE=local|supabase`. `APP_ENV=development|test|staging|production`. In `production`, missing DB config is a startup error; there is no fallback path in code at all for production.
 - **Guard against touching prod from dev**: the API refuses to start in `development` if the DB host is not `localhost`/compose service **and** `ALLOW_REMOTE_DB_IN_DEV` is not set; reset/seed scripts refuse unless host is local and DB name ends with `_dev` or `_test`.
-- Migration runner: a small Python tool (`apps/api/app/cli/migrate.py`) applies `supabase/migrations/*.sql` in order, records filename + SHA-256 in `kafium_meta.schema_migrations`, refuses if an applied file's checksum changed. Supabase CLI can apply the same files in cloud envs. **[A-2]** The Supabase CLI also tracks its own history table; in Supabase envs we use our runner too, so there is one ledger.
+- Migration runner: a small Python tool (`backend/app/cli/migrate.py`) applies `supabase/migrations/*.sql` in order, records filename + SHA-256 in `kafium_meta.schema_migrations`, refuses if an applied file's checksum changed. Supabase CLI can apply the same files in cloud envs. **[A-2]** The Supabase CLI also tracks its own history table; in Supabase envs we use our runner too, so there is one ledger.
 - Scripts: `scripts/*.ps1` as the brief lists, each a thin wrapper over cross-platform `python -m kafium_dev <cmd>` / `pnpm` tasks so macOS/Linux get the same behaviour.
 
 ## 7. Production deployment architecture
@@ -190,8 +190,8 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   U((Users)) --> CF["DNS *.kafium.com"]
-  CF --> V["Vercel: apps/web<br/>prod + preview"]
-  V -- "/api/* rewrite" --> R["Render: apps/api web service<br/>(≥2 instances later)"]
+  CF --> V["Vercel: frontend<br/>prod + preview"]
+  V -- "/api/* rewrite" --> R["Render: backend web service<br/>(≥2 instances later)"]
   U -. "SSE stream" .-> R
   R -- "pooled, transaction mode<br/>role kafium_app" --> S[("Supabase Postgres")]
   R -- "service key (server only)" --> SS[("Supabase Storage<br/>public-menu bucket / private bucket")]
@@ -216,8 +216,8 @@ Follows brief §7 with these adjustments:
 
 ```text
 kafium/
-  apps/web/            Next.js (src/app, features/<module>, lib/api client, messages/es-MX.json, en-US.json)
-  apps/api/
+  frontend/            Next.js (src/app, features/<module>, lib/api client, messages/es-MX.json, en-US.json)
+  backend/
     app/core/          config, db, logging, errors, idempotency, outbox, security headers
     app/modules/<m>/   models.py, schemas.py, repository.py, service.py, router.py, permissions.py
     app/integrations/  storage/ (local, supabase), email/ (smtp), qr/

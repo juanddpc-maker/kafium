@@ -12,11 +12,11 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
 
-  apps/web:
+  frontend:
     dependencies:
       '@kafium/branding':
         specifier: workspace:*
-        version: link:../../packages/branding
+        version: link:../packages/branding
       '@radix-ui/react-slot':
         specifier: ^1.5.4
         version: 1.5.4(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -8,7 +8,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 
 | ID | Item | State |
 |---|---|---|
-| F-1 | Monorepo scaffold (pnpm workspaces, apps/web, apps/api, packages) | Done (`packages/ui` and `packages/config` deferred until shared code exists) |
+| F-1 | Monorepo scaffold (pnpm workspaces, frontend, backend, packages) | Done (`packages/ui` and `packages/config` deferred until shared code exists) |
 | F-2 | compose.yaml: Postgres 17 + Mailpit, healthchecks, named volume | Done |
 | F-3 | API skeleton: settings, JSON logging with redaction, request id, problem+json, `/health`, `/ready`, `/docs` | Done |
 | F-4 | DB config modes + safety rules | Done (unit-tested) |

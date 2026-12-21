@@ -60,7 +60,7 @@ Exit gate for every phase: isolation test suite green, no open critical security
 
 | ID | Pri | Size | Item | Acceptance criteria |
 |---|---|---|---|---|
-| F-1 | P0 | M | Monorepo scaffold (pnpm workspaces, apps/web, apps/api, packages/*) | `pnpm install` and `pip install -e apps/api[dev]` succeed on a clean Windows machine; lint (ESLint, Prettier, Ruff) passes on empty scaffold |
+| F-1 | P0 | M | Monorepo scaffold (pnpm workspaces, frontend, backend, packages/*) | `pnpm install` and `pip install -e backend[dev]` succeed on a clean Windows machine; lint (ESLint, Prettier, Ruff) passes on empty scaffold |
 | F-2 | P0 | S | `compose.yaml`: Postgres 17 + Mailpit with healthchecks and named volume | `docker compose up -d` → both healthy; `docker compose down` keeps data; ports overridable via `.env` |
 | F-3 | P0 | M | API skeleton: config (pydantic-settings), structured JSON logging, request id, problem+json errors, `/health`, `/ready`, `/docs` | `/ready` returns 503 when DB is down and 200 when migrations are current; logs never contain values of redacted keys (unit test) |
 | F-4 | P0 | M | DB config modes + safety | `DATABASE_MODE=local` without Supabase vars works; `APP_ENV=production` with missing DB config refuses to start (test); dev refuses non-local host without `ALLOW_REMOTE_DB_IN_DEV` (test); no code path falls back silently |

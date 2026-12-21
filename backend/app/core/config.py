@@ -28,8 +28,8 @@ def _find_repo_root() -> Path:
     override = os.environ.get("KAFIUM_ROOT")
     if override:
         return Path(override).resolve()
-    # apps/api/app/core/config.py -> repo root is four levels up.
-    return Path(__file__).resolve().parents[4]
+    # backend/app/core/config.py -> repo root is three levels up.
+    return Path(__file__).resolve().parents[3]
 
 
 REPO_ROOT = _find_repo_root()

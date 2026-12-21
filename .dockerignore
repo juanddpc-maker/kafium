@@ -6,4 +6,4 @@
 data
 .env
 .env.*
-apps/web
+frontend

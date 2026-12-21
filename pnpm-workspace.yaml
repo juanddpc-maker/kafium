@@ -1,4 +1,4 @@
 packages:
-  - apps/web
+  - frontend
   - packages/*
   - tests/e2e

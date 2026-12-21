@@ -8,9 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     KAFIUM_ROOT=/repo
 
-WORKDIR /repo/apps/api
-COPY apps/api/pyproject.toml ./
-COPY apps/api/app ./app
+WORKDIR /repo/backend
+COPY backend/pyproject.toml ./
+COPY backend/app ./app
 RUN pip install --quiet . && useradd --system --uid 10001 kafium
 COPY supabase/migrations /repo/supabase/migrations
 

@@ -42,7 +42,7 @@ services:
     profiles: ["containers"]
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: backend/Dockerfile
     env_file: .env
     environment:
       LOCAL_DATABASE_HOST: postgres

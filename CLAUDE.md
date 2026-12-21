@@ -26,8 +26,8 @@ Kafium ("Beyond the Cup") is a multi-tenant, white-label SaaS for running coffee
 
 ## Layout
 
-- `apps/api/app/modules/<module>/` → `models.py`, `schemas.py`, `repository.py`, `service.py`, `router.py`, `permissions.py`. Modules call other modules' services, never their tables.
-- `apps/web/src/app/(group)/…` with `/control/*` and `/t/[slug]/*` routes; production subdomains are rewritten onto the same tree.
+- `backend/app/modules/<module>/` → `models.py`, `schemas.py`, `repository.py`, `service.py`, `router.py`, `permissions.py`. Modules call other modules' services, never their tables.
+- `frontend/src/app/(group)/…` with `/control/*` and `/t/[slug]/*` routes; production subdomains are rewritten onto the same tree.
 - API paths: `/api/v1/control/...`, `/api/v1/t/{slug}/...`, `/api/v1/t/{slug}/public/...`. Errors are problem+json with a stable `code`.
 - English for code, DB and API identifiers. Spanish (es-MX) default for UI text, always via message files.
 
@@ -36,7 +36,7 @@ Kafium ("Beyond the Cup") is a multi-tenant, white-label SaaS for running coffee
 - Every `scripts/*.ps1` wraps `python scripts/kafium_dev.py <command>` (use that form on macOS/Linux).
 - `scripts/setup.ps1` → checks prerequisites, creates `.env` with fresh secrets, Docker, venv + pnpm install, DB roles, migrate `kafium_dev` + `kafium_test`, seed, start. Idempotent.
 - `scripts/start-local.ps1` / `stop-local.ps1` / `status.ps1` / `test.ps1` / `seed-local.ps1` / `reset-local.ps1` (reset asks you to type the DB name and refuses non-local DBs).
-- API only: `cd apps/api; .venv/Scripts/python -m app.cli.db migrate|status`, `-m app.cli.seed`, `-m pytest`, `-m ruff check .`.
+- API only: `cd backend; .venv/Scripts/python -m app.cli.db migrate|status`, `-m app.cli.seed`, `-m pytest`, `-m ruff check .`.
 - Web only: `pnpm --filter @kafium/web dev|lint|typecheck|test`; e2e: `pnpm --filter @kafium/e2e test` (app must be running).
 - Local URLs: web `localhost:3000`, API `localhost:8000` (`/docs`), Mailpit `localhost:8025`, Postgres `localhost:5432`.
 
@@ -44,7 +44,7 @@ Kafium ("Beyond the Cup") is a multi-tenant, white-label SaaS for running coffee
 
 - Work phase by phase (`docs/BACKLOG.md`). Don't start business features before the architecture + DB model are approved.
 - Definition of done = brief §41: backend + frontend + persistence + authz + isolation + validation + tests that were **actually run** + docs updated.
-- Every new tenant table ships with its RLS policy (use `kafium_private.apply_tenant_rls`) and isolation tests in `apps/api/tests/integration/test_rls_isolation.py` in the same PR (ADR-011: pytest as `kafium_app` instead of pgTAP).
+- Every new tenant table ships with its RLS policy (use `kafium_private.apply_tenant_rls`) and isolation tests in `backend/tests/integration/test_rls_isolation.py` in the same PR (ADR-011: pytest as `kafium_app` instead of pgTAP).
 - Never claim tests passed unless they ran; report real output.
 - Ask before: deploying, provisioning paid services, pushing to remotes, destructive DB operations, or any decision that changes architecture, cost, security or business behaviour.
 - Record significant decisions as ADRs in `docs/adr/`. Update `docs/PROJECT_STATUS.md` at the end of each iteration.

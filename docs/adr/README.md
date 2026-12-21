@@ -8,3 +8,4 @@ ADR-001 … ADR-010 are listed with their reasons in [ARCHITECTURE.md §1.1](../
 | [012](012-sync-sqlalchemy.md) | Synchronous SQLAlchemy + psycopg 3 for the API | Accepted (Phase 1) |
 | [013](013-tenant-resolver-owner-policy.md) | `resolve_tenant()` reads `tenants` through an owner-only SELECT policy | Accepted (Phase 1) |
 | [014](014-local-dev-tool.md) | One cross-platform Python dev tool behind the PowerShell scripts | Accepted (Phase 1) |
+| [015](015-backend-frontend-folders.md) | `backend/` and `frontend/` at the repository root | Accepted (owner) |

@@ -35,8 +35,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-API_DIR = ROOT / "apps" / "api"
-WEB_DIR = ROOT / "apps" / "web"
+API_DIR = ROOT / "backend"
+WEB_DIR = ROOT / "frontend"
 ENV_FILE = ROOT / ".env"
 ENV_EXAMPLE = ROOT / ".env.example"
 WEB_ENV_FILE = WEB_DIR / ".env.local"
@@ -143,7 +143,7 @@ def ensure_env_files() -> dict[str, str]:
             f"API_INTERNAL_URL=http://localhost:{env.get('API_PORT', '8000')}\n",
             encoding="utf-8",
         )
-        ok("apps/web/.env.local created")
+        ok("frontend/.env.local created")
     for sub in ("storage/public", "storage/private", "run", "logs"):
         (ROOT / "data" / sub).mkdir(parents=True, exist_ok=True)
     return env
@@ -463,7 +463,7 @@ def start_api(env: dict[str, str]) -> None:
         raise DevError(
             f"Port {port} (API) is already in use by another program.\n"
             "  Fix: stop it, or set API_PORT=<free port> in .env "
-            "(and API_INTERNAL_URL in apps/web/.env.local)."
+            "(and API_INTERNAL_URL in frontend/.env.local)."
         )
     spawn(
         "api",

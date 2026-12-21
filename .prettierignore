@@ -1,5 +1,5 @@
 pnpm-lock.yaml
-apps/api
+backend
 supabase
 docs
 *.md

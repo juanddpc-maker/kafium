@@ -51,8 +51,8 @@ All ports are configurable in `.env`; the scripts report port conflicts with the
 ## Repository layout
 
 ```text
-apps/api/            FastAPI modular monolith (app/core, app/modules/<module>, app/integrations, app/cli, tests/)
-apps/web/            Next.js App Router + Tailwind + shadcn/ui + next-intl (es-MX default, en-US)
+backend/             FastAPI modular monolith (app/core, app/modules/<module>, app/integrations, app/cli, tests/)
+frontend/            Next.js App Router + Tailwind + shadcn/ui + next-intl (es-MX default, en-US)
 packages/branding/   Kafium palette, design tokens (CSS variables), tenant colour helpers
 supabase/migrations/ SQL migrations: the only schema source of truth, applied by our runner
 tests/e2e/           Playwright smoke tests
