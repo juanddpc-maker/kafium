@@ -38,8 +38,9 @@ test("cashier opens the drawer, sells in cash and closes it", async ({ page }) =
   await drawer.getByTestId("cash-close").click();
   await expect(drawer.getByTestId("cash-status")).toHaveText("Caja cerrada");
   await expect(drawer.getByTestId("cash-history").getByRole("row").nth(1)).toContainText("-$3.00");
-  // A cashier sees the drawer but not the sales report.
+  // A cashier sees the drawer but not the sales or customer reports.
   await expect(page.getByTestId("sales-report")).toHaveCount(0);
+  await expect(page.getByTestId("customers-report")).toHaveCount(0);
 });
 
 test("the owner sees sales by day, product and payment method", async ({ page }) => {
@@ -53,4 +54,29 @@ test("the owner sees sales by day, product and payment method", async ({ page })
   await expect(report.getByTestId("report-by-method")).toContainText("Efectivo");
   await report.getByRole("radio", { name: "Hoy" }).click();
   await expect(report.getByTestId("report-by-day")).toHaveCount(0);
+});
+
+test("the owner sees who buys most and can export it", async ({ browser }) => {
+  // A Club customer buys a Concha at the POS.
+  const cashier = await (await browser.newContext()).newPage();
+  await signIn(cashier, "cajero", "Cajero-Demo-2026");
+  await cashier.getByTestId("pos-member-search").fill("lopez ana");
+  await cashier.getByRole("button", { name: /Ana López/ }).click();
+  await cashier.getByTestId("pos-product").filter({ hasText: "Concha" }).click();
+  await cashier.getByTestId("pos-charge").click();
+  await expect(cashier.getByTestId("pos-done-title")).toBeVisible();
+
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, "admin", "CasaCafe-Demo-2026");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/t/casacafe/reports");
+  const report = page.getByTestId("customers-report");
+  const ana = report.getByTestId("customers-row").filter({ hasText: "Ana López" });
+  await expect(ana).toContainText("ANA7-K3QM");
+  await expect(report.getByTestId("customers-buyers")).not.toHaveText("0");
+  await report.getByRole("radio", { name: "Visitas" }).click();
+  await expect(ana).toBeVisible();
+  const download = page.waitForEvent("download");
+  await report.getByTestId("customers-export").click();
+  expect((await download).suggestedFilename()).toMatch(/^clientes-.*\.csv$/);
 });

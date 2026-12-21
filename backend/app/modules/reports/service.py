@@ -22,8 +22,12 @@ from app.modules.reports.schemas import (
     CashOpenIn,
     CashSessionOut,
     CashView,
+    CustomerReport,
+    CustomerRow,
+    CustomerSummary,
     DayRow,
     HourRow,
+    InactiveRow,
     MethodRow,
     OptionRow,
     ProductRow,
@@ -319,3 +323,153 @@ def close_cash(
         )
         row = s.execute(text(_SESSION_SELECT + "WHERE cs.id = :id"), {"id": sid}).one()
         return _session_out(s, row)
+
+
+INACTIVE_DAYS = 30
+TOP_CUSTOMERS = 50
+
+
+def customer_report(
+    user: AuthenticatedUser,
+    date_from: date | None,
+    date_to: date | None,
+    branch: str | None,
+    sort: str,
+) -> CustomerReport:
+    """Who buys, how much and how often (only sales where the Club customer was chosen).
+
+    The monthly average counts the months the customer was around in the period:
+    from their first purchase (or the start of the period) to its end.
+    """
+    with tenant_tx(tenant_context(user)) as s:
+        st = s.execute(
+            text(
+                "SELECT currency, (now() AT TIME ZONE time_zone)::date AS today "
+                "FROM kafium.tenant_settings"
+            )
+        ).one()
+        d_to = date_to or st.today
+        d_from = date_from or d_to - timedelta(days=89)
+        if d_from > d_to:
+            raise _problem(422, "reports.range_invalid", "'from' is after 'to'")
+        if (d_to - d_from).days >= MAX_DAYS:
+            raise _problem(422, "reports.range_too_long", "Pick at most one year")
+        bid = _branch_id(s, branch)
+        where = (
+            f"o.business_date BETWEEN :f AND :t AND {_PAID} "
+            "AND (CAST(:b AS uuid) IS NULL OR o.branch_id = CAST(:b AS uuid))"
+        )
+        p: dict[str, Any] = {"f": d_from, "t": d_to, "b": bid, "today": st.today}
+
+        agg = s.execute(
+            text(
+                "SELECT COALESCE(sum(o.total_minor), 0) AS sales, "  # noqa: S608 - fixed SQL fragments, values bound
+                "COALESCE(sum(o.total_minor) FILTER (WHERE o.customer_id IS NOT NULL), 0) AS club, "
+                "count(*) FILTER (WHERE o.customer_id IS NOT NULL) AS club_orders, "
+                "count(DISTINCT o.customer_id) AS customers "
+                f"FROM kafium.orders o WHERE {where}"
+            ),
+            p,
+        ).one()
+        # First purchase ever (any branch) of each customer who bought in the period.
+        firsts = s.execute(
+            text(
+                "WITH buyers AS (SELECT DISTINCT o.customer_id FROM kafium.orders o "  # noqa: S608 - fixed SQL fragments, values bound
+                f"WHERE {where} AND o.customer_id IS NOT NULL) "
+                "SELECT count(*) FILTER (WHERE f.first_day >= :f) AS new, "
+                "count(*) FILTER (WHERE f.first_day < :f) AS returning FROM ("
+                "SELECT o.customer_id, min(o.business_date) AS first_day FROM kafium.orders o "
+                f"JOIN buyers USING (customer_id) WHERE {_PAID} GROUP BY o.customer_id) f"
+            ),
+            p,
+        ).one()
+        order_by = "visits DESC, spent DESC" if sort == "visits" else "spent DESC, visits DESC"
+        rows = s.execute(
+            text(
+                "WITH per AS (SELECT o.customer_id, count(*) AS visits, "  # noqa: S608 - fixed SQL fragments, values bound
+                "sum(o.total_minor) AS spent, min(o.business_date) AS first_in, "
+                "max(o.business_date) AS last_in FROM kafium.orders o "
+                f"WHERE {where} AND o.customer_id IS NOT NULL GROUP BY o.customer_id), "
+                "ever AS (SELECT o.customer_id, min(o.business_date) AS first_day, "
+                "max(o.business_date) AS last_day FROM kafium.orders o "
+                f"JOIN per USING (customer_id) WHERE {_PAID} GROUP BY o.customer_id), "
+                "fav AS (SELECT DISTINCT ON (o.customer_id) o.customer_id, "
+                "i.product_name_snapshot AS name FROM kafium.order_items i "
+                "JOIN kafium.orders o ON o.id = i.order_id "
+                f"WHERE {where} AND o.customer_id IS NOT NULL "
+                "GROUP BY o.customer_id, i.product_id, i.product_name_snapshot "
+                "ORDER BY o.customer_id, sum(i.quantity) DESC, "
+                "i.product_name_snapshot ->> 'es-MX') "
+                "SELECT per.*, ever.first_day, ever.last_day, fav.name AS favourite, "
+                "c.display_name, c.customer_code, COALESCE(a.balance_stamps, 0) AS stamps "
+                "FROM per JOIN ever USING (customer_id) "
+                "JOIN kafium.customers c ON c.id = per.customer_id "
+                "LEFT JOIN kafium.loyalty_accounts a ON a.customer_id = per.customer_id "
+                "LEFT JOIN fav ON fav.customer_id = per.customer_id "
+                f"ORDER BY {order_by}, c.display_name LIMIT {TOP_CUSTOMERS}"
+            ),
+            p,
+        ).all()
+        inactive = s.execute(
+            text(
+                "SELECT o.customer_id, c.display_name, c.customer_code, "  # noqa: S608 - fixed SQL fragments, values bound
+                "max(o.business_date) AS last_day, sum(o.total_minor) AS spent, count(*) AS visits "
+                "FROM kafium.orders o JOIN kafium.customers c ON c.id = o.customer_id "
+                f"WHERE {_PAID} AND c.status = 'ACTIVE' "
+                "AND (CAST(:b AS uuid) IS NULL OR o.branch_id = CAST(:b AS uuid)) "
+                "GROUP BY o.customer_id, c.display_name, c.customer_code "
+                "HAVING max(o.business_date) <= CAST(:today AS date) - :days "
+                "ORDER BY spent DESC LIMIT 20"
+            ),
+            {**p, "days": INACTIVE_DAYS},
+        ).all()
+
+    def months(first_in: date) -> float:
+        start = max(first_in, d_from)
+        return max(1.0, ((d_to - start).days + 1) / 30.44)
+
+    top = []
+    for r in rows:
+        m = months(r.first_day)
+        top.append(
+            CustomerRow(
+                id=str(r.customer_id),
+                name=r.display_name,
+                code=r.customer_code,
+                visits=r.visits,
+                spent_minor=int(r.spent),
+                avg_ticket_minor=int(r.spent) // r.visits,
+                monthly_avg_minor=round(int(r.spent) / m),
+                visits_per_month=round(r.visits / m, 1),
+                first_visit=r.first_day.isoformat(),
+                last_visit=r.last_day.isoformat(),
+                favourite=r.favourite,
+                balance_stamps=r.stamps,
+            )
+        )
+    return CustomerReport(
+        date_from=d_from.isoformat(),
+        date_to=d_to.isoformat(),
+        currency=st.currency,
+        summary=CustomerSummary(
+            sales_minor=int(agg.sales),
+            club_sales_minor=int(agg.club),
+            club_orders=agg.club_orders,
+            customers=agg.customers,
+            new_customers=firsts.new or 0,
+            returning_customers=firsts.returning or 0,
+        ),
+        top=top,
+        inactive=[
+            InactiveRow(
+                id=str(r.customer_id),
+                name=r.display_name,
+                code=r.customer_code,
+                last_visit=r.last_day.isoformat(),
+                days_away=(st.today - r.last_day).days,
+                lifetime_spent_minor=int(r.spent),
+                lifetime_visits=r.visits,
+            )
+            for r in inactive
+        ],
+    )
