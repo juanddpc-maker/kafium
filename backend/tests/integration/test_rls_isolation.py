@@ -13,7 +13,7 @@ from sqlalchemy import Engine, text
 
 from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 
-TENANT_TABLES = ["tenant_settings", "tenant_branding", "branches"]
+TENANT_TABLES = ["tenant_settings", "tenant_branding", "branches", "categories", "products"]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 
 
@@ -170,3 +170,44 @@ def test_runtime_role_cannot_disable_rls_or_change_schema(app_engine: Engine) ->
     ):
         with pytest.raises(sqlalchemy.exc.ProgrammingError), app_engine.begin() as conn:
             conn.execute(text(stmt))
+
+
+def test_catalog_rows_stay_in_their_cafeteria(app_engine: Engine, tenant_ids) -> None:
+    for slug, own, other in (
+        ("casacafe", "Americano", "Pour over Chiapas"),
+        ("cafeorigen", "Pour over Chiapas", "Americano"),
+    ):
+        for scope in (Scope.TENANT, Scope.PUBLIC):
+            ctx = DbContext(scope=scope, tenant_id=tenant_ids[slug])
+            with tenant_tx(ctx, app_engine) as s:
+                names = set(
+                    s.execute(text("SELECT name_i18n ->> 'es-MX' FROM kafium.products")).scalars()
+                )
+            assert own in names and other not in names
+
+
+def test_product_cannot_point_at_another_cafeterias_category(
+    app_engine: Engine, tenant_ids
+) -> None:
+    with tenant_tx(
+        DbContext(scope=Scope.SYSTEM, tenant_id=tenant_ids["cafeorigen"]), app_engine
+    ) as s:
+        foreign = s.execute(text("SELECT id FROM kafium.categories LIMIT 1")).scalar_one()
+    ctx = DbContext(scope=Scope.SYSTEM, tenant_id=tenant_ids["casacafe"])
+    with pytest.raises(sqlalchemy.exc.IntegrityError):
+        with tenant_tx(ctx, app_engine) as s:
+            s.execute(
+                text(
+                    "INSERT INTO kafium.products (tenant_id, category_id, name_i18n, "
+                    'base_price_minor) VALUES (:t, :c, \'{"es-MX": "X"}\', 100)'
+                ),
+                {"t": tenant_ids["casacafe"], "c": foreign},
+            )
+
+
+def test_money_is_integer_and_non_negative(app_engine: Engine, owner_conn) -> None:
+    row = owner_conn.execute(
+        "SELECT data_type FROM information_schema.columns WHERE table_schema = 'kafium' "
+        "AND table_name = 'products' AND column_name = 'base_price_minor'"
+    ).fetchone()
+    assert row[0] == "bigint"

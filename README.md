@@ -51,7 +51,7 @@ python3 scripts/kafium_dev.py setup     # then: start | stop | status | test | s
 | Dónde | Usuario | Contraseña |
 |---|---|---|
 | Casa Café · http://localhost:3000/t/casacafe/login | `admin` (propietario) | `CasaCafe-Demo-2026` |
-| Casa Café | `cajero` (solo punto de venta) | `Cajero-Demo-2026` |
+| Casa Café | `cajero` (punto de venta; ve productos sin poder cambiarlos) | `Cajero-Demo-2026` |
 | Café Origen · http://localhost:3000/t/cafeorigen/login | `admin` (otra cuenta, mismo nombre) | `CafeOrigen-Demo-2026` |
 | Kafium Control · http://localhost:3000/control/login | `superadmin` | `Control-Demo-2026` |
 

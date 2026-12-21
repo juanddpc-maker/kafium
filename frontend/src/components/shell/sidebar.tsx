@@ -84,9 +84,14 @@ export function SidebarFrame({
                 <>
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
-                  {!item.href ? (
-                    <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {soonLabel}
+                  {item.badge || !item.href ? (
+                    <span
+                      className={cn(
+                        "ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium",
+                        active ? "bg-background/20" : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {item.badge ?? soonLabel}
                     </span>
                   ) : null}
                 </>

@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "../../section-placeholder";
+import { PendingSection } from "../../section-placeholder";
 
-export default function ClubPage() {
-  return <SectionPlaceholder section="club" phase={5} />;
+export default function Page() {
+  return <PendingSection section="club" />;
 }

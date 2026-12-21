@@ -38,7 +38,8 @@
       "stock": "Inventory",
       "reports": "Reports",
       "settings": "Settings",
-      "customerView": "Customer view"
+      "customerView": "Customer view",
+      "customers": "Customers"
     },
     "comingIn": "Available in phase {phase}.",
     "branchesTitle": "Branches",
@@ -142,6 +143,109 @@
       "administrator": "Administrator",
       "cashier": "Cashier",
       "barista": "Barista"
+    }
+  },
+  "products": {
+    "title": "Products",
+    "desc": "Categories, products and prices. What you save here shows on the customer menu and, in delivery 2, in the point of sale.",
+    "readOnly": "Read only: your role can see the catalog but not change it.",
+    "loading": "Loading catalog…",
+    "loadError": "We couldn't load the catalog.",
+    "retry": "Retry",
+    "newCategory": "New category",
+    "newProduct": "New product",
+    "categoryName": "Category name",
+    "emptyCatalog": "No categories yet. Create the first one to start adding products.",
+    "emptyCategory": "No products in this category.",
+    "edit": "Edit",
+    "rename": "Rename",
+    "archive": "Archive",
+    "confirmArchive": "Archive?",
+    "yes": "Yes, archive",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "create": "Create",
+    "inactive": "Hidden",
+    "loyalty": "Earns stamps",
+    "count": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "form": {
+      "editTitle": "Edit product",
+      "newTitle": "New product",
+      "nameEs": "Name (Spanish)",
+      "nameEn": "Name (English, optional)",
+      "descEs": "Description (Spanish, optional)",
+      "descEn": "Description (English, optional)",
+      "price": "Price incl. VAT (MXN)",
+      "pricePlaceholder": "45.00",
+      "sku": "SKU (optional)",
+      "category": "Category",
+      "active": "Visible on the menu",
+      "loyaltyEligible": "Earns Club stamps (delivery 3)"
+    },
+    "errors": {
+      "price": "Enter a valid price, for example 45 or 45.50.",
+      "name": "The Spanish name is required.",
+      "catalog_version_conflict": "Someone else changed this while you were editing. We reloaded the data; try again.",
+      "catalog_not_found": "It no longer exists. We reloaded the data.",
+      "catalog_category_not_empty": "You can't archive a category that has products. Move or archive them first.",
+      "catalog_category_invalid": "Choose a valid category.",
+      "catalog_sku_taken": "Another product already uses that SKU.",
+      "auth_forbidden": "Your role can't make this change.",
+      "generic": "Couldn't save. Check the data and try again."
+    },
+    "saved": "Saved."
+  },
+  "menu": {
+    "empty": "This café has no products on the menu yet.",
+    "loadError": "We couldn't load the menu. Try again later.",
+    "loyalty": "Earns stamps"
+  },
+  "pending": {
+    "badge": "Delivery {n}",
+    "badgeLater": "Later",
+    "status": "Pending",
+    "arrives": "Arrives in delivery {n}.",
+    "later": "No date yet: comes after the 3 deliveries.",
+    "whatTitle": "What this section will do",
+    "statsHint": "Real data in delivery 2 (point-of-sale sales).",
+    "statsHintClub": "Real data in delivery 3 (customers and Club).",
+    "items": {
+      "pos": [
+        "Pick products from the catalog and build the order.",
+        "Take cash or card (payment is only recorded, no terminal).",
+        "Send the order to the kitchen and save the sale with that moment's names and prices."
+      ],
+      "kitchen": [
+        "See orders coming from the point of sale.",
+        "Move them from pending to preparing to ready.",
+        "Tell the counter when an order is ready."
+      ],
+      "club": [
+        "Customer card with a QR code.",
+        "Stamps for purchases of stamp-earning products.",
+        "A reward when the card is full."
+      ],
+      "customers": [
+        "Register this café's customers.",
+        "Find a customer by name or phone.",
+        "See their stamps and purchase history."
+      ],
+      "stock": [
+        "Supplies and stock per branch.",
+        "Receipts, waste and adjustments with history.",
+        "Deduct supplies with each sale (recipes)."
+      ],
+      "reports": [
+        "Sales by day, product and payment method.",
+        "Cash register close.",
+        "Export to Excel."
+      ],
+      "settings": [
+        "Café details, logo and colours.",
+        "Branches and opening hours.",
+        "Staff accounts and their roles."
+      ]
     }
   }
 }

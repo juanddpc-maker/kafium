@@ -25,16 +25,20 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | F-15 | OpenAPI → `packages/types` | Not started (next) |
 | Q-8 / I-1…I-4 | Minimal login inside Phase 1 | Done (ADR-016): staff login per cafeteria, Kafium Control login, sessions, refresh rotation, CSRF, lockout, permissions. MFA and per-IP throttle deferred |
 | UX | Customer view (menu, Club) separated from the staff area (sidebar, needs login) | Done |
+| E-1 | Entrega 1 (ADR-017): categories + products CRUD (`/t/[slug]/products`), public menu with prices, migration 0005, permissions `catalog.read`/`catalog.write` | Done, branch `phase-1-flow` |
+| E-2 | Entrega 2: POS sale, kitchen statuses, real dashboard numbers | Next |
+| E-3 | Entrega 3: customers, QR card, Club stamps | Pending |
+| UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 135 passed (55 unit, 80 integration against PostgreSQL 17 + Mailpit, incl. login, isolation of identity tables, CSRF, lockout)
+- pytest: 153 passed (incl. catalog lifecycle, cross-tenant isolation of categories/products, cashier read-only, CSRF, duplicate SKU)
 - ESLint + colour-token check, `tsc` typecheck
-- Vitest: 31 passed
-- Playwright: 14 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
+- Vitest: 45 passed
+- Playwright: 18 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. create → edit → archive a product and seeing it on the customer menu
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 
@@ -44,5 +48,6 @@ Owner's Windows PC (2026-12-21, before login): setup, 74 API + 21 web + 8 e2e te
 
 ### Next
 
-1. Owner reviews the login and the separated customer view; design feedback.
-2. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.
+1. Owner runs Entrega 1 on the PC (`phase-1-flow`) and says what to keep, change or remove.
+2. Entrega 2 (POS, kitchen, dashboard numbers).
+3. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.

@@ -49,3 +49,18 @@ export type PublicTenantProfile = {
   };
   branches: { code: string; name: string; time_zone: string }[];
 };
+
+export type PublicMenu = {
+  currency: string;
+  categories: {
+    id: string;
+    name: Record<string, string>;
+    products: {
+      id: string;
+      name: Record<string, string>;
+      description: Record<string, string>;
+      price_minor: number;
+      is_loyalty_eligible: boolean;
+    }[];
+  }[];
+};

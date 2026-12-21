@@ -7,7 +7,7 @@ import { TenantsTable } from "./tenants-table";
 
 export default async function ControlHome() {
   const t = await getTranslations("control");
-  const tenant = await getTranslations("tenant");
+  const pending = await getTranslations("pending");
   const stats = ["subscriptions", "support"] as const;
   return (
     <>
@@ -32,7 +32,11 @@ export default async function ControlHome() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {stats.map((s) => (
-          <StatCard key={s} label={t(`stats.${s}`)} hint={tenant("comingIn", { phase: 2 })} />
+          <StatCard
+            key={s}
+            label={t(`stats.${s}`)}
+            hint={`${pending("status")} · ${pending("later")}`}
+          />
         ))}
       </div>
     </>
