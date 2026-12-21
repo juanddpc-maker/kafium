@@ -199,6 +199,14 @@ class VariantOut(BaseModel):
     is_default: bool
 
 
+class GroupProductsIn(BaseModel):
+    """Every product that offers this group (replaces the previous list)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_ids: list[str] = Field(max_length=500)
+
+
 class ProductGroupsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

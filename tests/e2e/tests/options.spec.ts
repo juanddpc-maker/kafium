@@ -98,3 +98,35 @@ test("the POS suggests customers while typing, without accents", async ({ page }
   await page.getByRole("button", { name: /Ana López/ }).click();
   await expect(page.getByTestId("pos-member")).toContainText("Ana López");
 });
+
+test("a new group is put on a whole category of drinks at once", async ({ browser }) => {
+  const group = `Toppings ${Date.now().toString(36)}`;
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, "admin", "CasaCafe-Demo-2026");
+  await expect(owner).toHaveURL(/\/t\/casacafe\/admin$/);
+  await owner.goto("/t/casacafe/products");
+  const manager = owner.getByTestId("modifiers-manager");
+  await manager.getByRole("button", { name: "Nuevo grupo" }).click();
+  await manager.getByLabel("Nombre del grupo").fill(group);
+  await manager.getByRole("button", { name: "Crear" }).click();
+  const card = manager.getByTestId("modifier-group").filter({ hasText: group });
+  // Until it has drinks it never shows at the POS, and the page says so.
+  await expect(card.getByTestId("group-reach")).toHaveText("No sale en caja: elige sus bebidas");
+  await card.getByRole("button", { name: "Agregar opción" }).click();
+  await card.getByLabel("Opción").fill("Cold foam vainilla");
+  await card.getByLabel("Precio extra (MXN)").fill("15");
+  await card.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(card.getByTestId("modifier-option")).toContainText("+$15.00");
+
+  await card.getByTestId("group-products-edit").click();
+  const picker = card.getByTestId("group-products");
+  await picker.getByRole("checkbox", { name: "Bebidas calientes" }).check();
+  await picker.getByTestId("group-products-save").click();
+  await expect(card.getByTestId("group-reach")).toHaveText(/En \d+ bebidas/);
+
+  const cashier = await (await browser.newContext()).newPage();
+  await signIn(cashier, "cajero", "Cajero-Demo-2026");
+  await cashier.getByTestId("pos-product").filter({ hasText: "Americano" }).click();
+  await expect(cashier.getByTestId("pos-options")).toContainText(group);
+  await expect(cashier.getByTestId("pos-options")).toContainText("Cold foam vainilla");
+});

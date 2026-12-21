@@ -473,8 +473,8 @@
     }
   },
   "modifiers": {
-    "title": "Sizes and extras",
-    "desc": "Option groups such as size, milk or extras. The extra price is added at checkout.",
+    "title": "Milk, syrups and extras",
+    "desc": "Option groups that add to the price, like milk, syrup or cold foam. Choose which drinks offer each group. Sizes are set on each product.",
     "newGroup": "New group",
     "newOption": "Add option",
     "edit": "Edit",
@@ -486,7 +486,7 @@
     "saving": "Saving…",
     "create": "Create",
     "add": "Add",
-    "empty": "No groups yet. Create one, for example “Size” with Small and Large.",
+    "empty": "No groups yet. Create one, e.g. «Milk» with Whole and Oat, or «Extras» with Cold foam.",
     "noOptions": "No options yet.",
     "single": "Pick one",
     "multiple": "Up to {max}",
@@ -494,21 +494,28 @@
     "default": "(default)",
     "noCharge": "No charge",
     "groupName": "Group name",
-    "groupPlaceholder": "Size",
+    "groupPlaceholder": "Milk",
     "selection": "How it's chosen",
     "selectionSingle": "Just one option",
     "selectionMultiple": "Several options",
     "maxSelect": "Maximum options",
     "isRequired": "Required when selling",
     "optionName": "Option",
-    "optionPlaceholder": "Large",
+    "optionPlaceholder": "Oat",
     "priceDelta": "Extra price (MXN)",
     "isDefault": "Default",
     "errors": {
       "name": "Enter a name.",
       "max": "Maximum must be 1 to 20.",
       "price": "Enter a valid price, for example 0 or 10.50."
-    }
+    },
+    "chooseProducts": "Drinks",
+    "chooseProductsTitle": "Which drinks offer this group?",
+    "selectAll": "All",
+    "selectNone": "None",
+    "saveProducts": "Save ({count, plural, one {# drink} other {# drinks}})",
+    "reach": "On {count, plural, one {# drink} other {# drinks}}",
+    "reachNone": "Not at the POS: choose its drinks"
   },
   "settings": {
     "title": "Settings",

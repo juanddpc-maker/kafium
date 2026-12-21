@@ -10,6 +10,7 @@ from app.modules.catalog.schemas import (
     CatalogOut,
     CategoryIn,
     CategoryPatch,
+    GroupProductsIn,
     MenuOut,
     ModifierGroupIn,
     ModifierGroupPatch,
@@ -134,4 +135,12 @@ def set_product_variants(
     _: CurrentTenant, product_id: str, body: ProductVariantsIn, user: Writer, __: CsrfProtected
 ) -> Response:
     variants.set_product_variants(user, product_id, body)
+    return Response(status_code=204)
+
+
+@router.put("/modifier-groups/{group_id}/products", status_code=204)
+def set_group_products(
+    _: CurrentTenant, group_id: str, body: GroupProductsIn, user: Writer, __: CsrfProtected
+) -> Response:
+    modifiers.set_group_products(user, group_id, body)
     return Response(status_code=204)

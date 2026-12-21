@@ -434,6 +434,7 @@ export function ProductsManager() {
 
       <ModifiersManager
         groups={catalog.modifier_groups}
+        categories={catalog.categories}
         currency={catalog.currency}
         canWrite={canWrite}
         busy={busy}

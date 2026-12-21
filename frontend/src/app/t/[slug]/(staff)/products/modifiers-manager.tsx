@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, Archive, Coffee, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
@@ -25,10 +25,23 @@ export type ModifierGroup = {
   options: ModifierOption[];
 };
 
-type Write = (path: string, method: "POST" | "PATCH", body?: unknown) => Promise<unknown>;
+type Write = (path: string, method: "POST" | "PATCH" | "PUT", body?: unknown) => Promise<unknown>;
+
+/** Just what the group form needs to list drinks by category. */
+export type ProductChoice = {
+  id: string;
+  name: Record<string, string>;
+  modifier_group_ids: string[];
+};
+export type CategoryChoice = {
+  id: string;
+  name: Record<string, string>;
+  products: ProductChoice[];
+};
 
 type Editing =
   | { kind: "group"; group?: ModifierGroup }
+  | { kind: "products"; groupId: string }
   | { kind: "option"; groupId: string; option?: ModifierOption };
 
 const inputClass =
@@ -37,12 +50,14 @@ const inputClass =
 /** Sizes, milks and extras: groups of options that change a product's price. */
 export function ModifiersManager({
   groups,
+  categories,
   currency,
   canWrite,
   busy,
   write,
 }: {
   groups: ModifierGroup[];
+  categories: CategoryChoice[];
   currency: string;
   canWrite: boolean;
   busy: boolean;
@@ -132,6 +147,13 @@ export function ModifiersManager({
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-medium">{text(g.name)}</h3>
+                <GroupReach
+                  count={
+                    categories
+                      .flatMap((c) => c.products)
+                      .filter((p) => p.modifier_group_ids.includes(g.id)).length
+                  }
+                />
                 <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                   {g.selection === "SINGLE" ? t("single") : t("multiple", { max: g.max_select })}
                 </span>
@@ -153,6 +175,16 @@ export function ModifiersManager({
                     </Button>
                     <Button
                       size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setEditing({ kind: "products", groupId: g.id })}
+                      data-testid="group-products-edit"
+                    >
+                      <Coffee className="size-4" aria-hidden="true" />
+                      {t("chooseProducts")}
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="ghost"
                       disabled={busy}
                       onClick={() => setEditing({ kind: "group", group: g })}
@@ -165,6 +197,24 @@ export function ModifiersManager({
                 ) : null}
               </div>
             )}
+
+            {editing?.kind === "products" && editing.groupId === g.id ? (
+              <GroupProducts
+                groupId={g.id}
+                categories={categories}
+                busy={busy}
+                text={text}
+                onCancel={() => setEditing(null)}
+                onSubmit={async (ids) => {
+                  if (
+                    await write(`/catalog/modifier-groups/${g.id}/products`, "PUT", {
+                      product_ids: ids,
+                    })
+                  )
+                    setEditing(null);
+                }}
+              />
+            ) : null}
 
             {editing?.kind === "option" && editing.groupId === g.id && !editing.option ? (
               <OptionForm
@@ -421,6 +471,137 @@ function OptionForm({
           {error}
         </p>
       ) : null}
+    </form>
+  );
+}
+
+/** "En 13 bebidas", or a warning when the group is on no drink (so it never shows at the POS). */
+function GroupReach({ count }: { count: number }) {
+  const t = useTranslations("modifiers");
+  return count > 0 ? (
+    <span className="text-xs text-muted-foreground" data-testid="group-reach">
+      {t("reach", { count })}
+    </span>
+  ) : (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning"
+      data-testid="group-reach"
+    >
+      <AlertTriangle className="size-3" aria-hidden="true" />
+      {t("reachNone")}
+    </span>
+  );
+}
+
+/** Pick, from the group's side, which drinks offer it: per drink, per category or all. */
+function GroupProducts({
+  groupId,
+  categories,
+  busy,
+  text,
+  onSubmit,
+  onCancel,
+}: {
+  groupId: string;
+  categories: CategoryChoice[];
+  busy: boolean;
+  text: (v: Record<string, string>) => string;
+  onSubmit: (ids: string[]) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("modifiers");
+  const all = categories.flatMap((c) => c.products);
+  const [picked, setPicked] = useState<Set<string>>(
+    () => new Set(all.filter((p) => p.modifier_group_ids.includes(groupId)).map((p) => p.id)),
+  );
+  const setMany = (ids: string[], on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
+  return (
+    <form
+      className="mt-3 flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3"
+      data-testid="group-products"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onSubmit(all.filter((p) => picked.has(p.id)).map((p) => p.id));
+      }}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 text-sm font-medium">{t("chooseProductsTitle")}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            setMany(
+              all.map((p) => p.id),
+              true,
+            )
+          }
+        >
+          {t("selectAll")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            setMany(
+              all.map((p) => p.id),
+              false,
+            )
+          }
+        >
+          {t("selectNone")}
+        </Button>
+      </div>
+      {categories
+        .filter((c) => c.products.length > 0)
+        .map((c) => {
+          const ids = c.products.map((p) => p.id);
+          const allOn = ids.every((id) => picked.has(id));
+          return (
+            <fieldset key={c.id} className="flex flex-col gap-1.5 text-sm">
+              <legend className="mb-1">
+                <label className="flex items-center gap-2 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={allOn}
+                    onChange={(e) => setMany(ids, e.target.checked)}
+                  />
+                  {text(c.name)}
+                </label>
+              </legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 pl-6">
+                {c.products.map((p) => (
+                  <label key={p.id} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={picked.has(p.id)}
+                      onChange={(e) => setMany([p.id], e.target.checked)}
+                    />
+                    {text(p.name)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          );
+        })}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={busy} data-testid="group-products-save">
+          {busy ? t("saving") : t("saveProducts", { count: picked.size })}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+          {t("cancel")}
+        </Button>
+      </div>
     </form>
   );
 }
