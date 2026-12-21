@@ -106,3 +106,46 @@ class CashCloseIn(BaseModel):
             return None
         v = " ".join(v.split())
         return v or None
+
+
+class CustomerSummary(BaseModel):
+    sales_minor: int
+    club_sales_minor: int  # sales where a Club customer was chosen
+    club_orders: int
+    customers: int  # Club customers who bought in the period
+    new_customers: int  # first purchase ever in the period
+    returning_customers: int  # bought before the period too
+
+
+class CustomerRow(BaseModel):
+    id: str
+    name: str
+    code: str
+    visits: int
+    spent_minor: int
+    avg_ticket_minor: int
+    monthly_avg_minor: int
+    visits_per_month: float
+    first_visit: str
+    last_visit: str
+    favourite: dict[str, str] | None
+    balance_stamps: int
+
+
+class InactiveRow(BaseModel):
+    id: str
+    name: str
+    code: str
+    last_visit: str
+    days_away: int
+    lifetime_spent_minor: int
+    lifetime_visits: int
+
+
+class CustomerReport(BaseModel):
+    date_from: str
+    date_to: str
+    currency: str
+    summary: CustomerSummary
+    top: list[CustomerRow]
+    inactive: list[InactiveRow]

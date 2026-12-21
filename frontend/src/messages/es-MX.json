@@ -683,6 +683,52 @@
         "cash_not_found": "Esa caja ya no existe. Recargamos.",
         "generic": "No se pudo guardar. Revisa la conexión y vuelve a intentarlo: no se duplicará."
       }
+    },
+    "customers": {
+      "title": "Clientes",
+      "desc": "Solo cuentan las ventas en las que se eligió al cliente del Club antes de cobrar.",
+      "range": "Periodo",
+      "ranges": {
+        "30d": "30 días",
+        "90d": "3 meses",
+        "month": "Este mes",
+        "year": "Este año"
+      },
+      "loading": "Cargando clientes…",
+      "loadError": "No pudimos cargar el reporte de clientes.",
+      "clubSales": "Ventas a clientes del Club",
+      "clubShare": "{pct} % de todas las ventas",
+      "buyers": "Clientes que compraron",
+      "clubOrders": "{count, plural, one {# pedido} other {# pedidos}} con cliente",
+      "newCustomers": "Nuevos",
+      "newHint": "Su primera compra fue en este periodo",
+      "returning": "Regresaron",
+      "returningHint": "Ya habían comprado antes",
+      "top": "Los que más consumen",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "spent": "Gasto",
+        "visits": "Visitas"
+      },
+      "export": "Exportar CSV",
+      "empty": "Nadie compró con su tarjeta del Club en este periodo.",
+      "col": {
+        "customer": "Cliente",
+        "code": "Código",
+        "visits": "Visitas",
+        "spent": "Gastó",
+        "avgTicket": "Ticket prom.",
+        "monthly": "Prom. mensual",
+        "perMonth": "Visitas/mes",
+        "lastVisit": "Última visita",
+        "favourite": "Lo que más pide",
+        "stamps": "Sellos"
+      },
+      "inactive": "Hace 30 días o más que no vienen",
+      "inactiveHint": "Clientes que ya compraron y no han regresado. Buenos para invitarlos de nuevo.",
+      "inactiveEmpty": "Todos tus clientes han venido en los últimos 30 días.",
+      "away": "{days} días sin venir (última: {date})",
+      "lifetime": "{spent} en {visits, plural, one {# visita} other {# visitas}}"
     }
   },
   "stock": {

@@ -23,6 +23,8 @@ import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { newUuid } from "@/lib/uuid";
 
+import { CustomersReport } from "./customers-report";
+
 type Report = {
   currency: string;
   date_from: string;
@@ -88,6 +90,7 @@ export function ReportsView({ slug, branches }: { slug: string; branches: Branch
   const { me } = useSession();
   const canReports = me.permissions.includes("orders.read");
   const canCash = me.permissions.includes("cash.manage");
+  const canCustomers = canReports && me.permissions.includes("customers.read");
   const [branch, setBranch] = useBranch(slug, branches);
 
   if (!canReports && !canCash) {
@@ -102,6 +105,7 @@ export function ReportsView({ slug, branches }: { slug: string; branches: Branch
       <BranchPicker branches={branches} value={branch} onChange={setBranch} />
       {canCash && branch ? <CashDrawer branch={branch} /> : null}
       {canReports ? <SalesReport branch={branch} /> : null}
+      {canCustomers ? <CustomersReport branch={branch} allBranches /> : null}
     </div>
   );
 }

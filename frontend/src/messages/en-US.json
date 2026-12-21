@@ -683,6 +683,52 @@
         "cash_not_found": "That drawer no longer exists. Reloaded.",
         "generic": "Couldn't save. Check the connection and try again: it won't be duplicated."
       }
+    },
+    "customers": {
+      "title": "Customers",
+      "desc": "Only sales where the Club customer was chosen before charging count.",
+      "range": "Period",
+      "ranges": {
+        "30d": "30 days",
+        "90d": "3 months",
+        "month": "This month",
+        "year": "This year"
+      },
+      "loading": "Loading customers…",
+      "loadError": "We couldn't load the customer report.",
+      "clubSales": "Sales to Club customers",
+      "clubShare": "{pct} % of all sales",
+      "buyers": "Customers who bought",
+      "clubOrders": "{count, plural, one {# order} other {# orders}} with a customer",
+      "newCustomers": "New",
+      "newHint": "First purchase in this period",
+      "returning": "Returning",
+      "returningHint": "Had bought before",
+      "top": "Top customers",
+      "sortBy": "Sort by",
+      "sort": {
+        "spent": "Spend",
+        "visits": "Visits"
+      },
+      "export": "Export CSV",
+      "empty": "Nobody bought with their Club card in this period.",
+      "col": {
+        "customer": "Customer",
+        "code": "Code",
+        "visits": "Visits",
+        "spent": "Spent",
+        "avgTicket": "Avg. ticket",
+        "monthly": "Monthly avg.",
+        "perMonth": "Visits/month",
+        "lastVisit": "Last visit",
+        "favourite": "Usual order",
+        "stamps": "Stamps"
+      },
+      "inactive": "Away 30 days or more",
+      "inactiveHint": "Customers who bought before and haven't come back. Good ones to invite again.",
+      "inactiveEmpty": "All your customers came in the last 30 days.",
+      "away": "{days} days away (last: {date})",
+      "lifetime": "{spent} in {visits, plural, one {# visit} other {# visits}}"
     }
   },
   "stock": {
