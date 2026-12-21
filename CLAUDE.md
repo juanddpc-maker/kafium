@@ -37,7 +37,7 @@ Kafium ("Beyond the Cup") is a multi-tenant, white-label SaaS for running coffee
 - `scripts/setup.ps1` → checks prerequisites, creates `.env` with fresh secrets, Docker, venv + pnpm install, DB roles, migrate `kafium_dev` + `kafium_test`, seed, start. Idempotent.
 - `scripts/start-local.ps1` / `stop-local.ps1` / `status.ps1` / `test.ps1` / `seed-local.ps1` / `reset-local.ps1` (reset asks you to type the DB name and refuses non-local DBs).
 - API only: `cd backend; .venv/Scripts/python -m app.cli.db migrate|status`, `-m app.cli.seed`, `-m pytest`, `-m ruff check .`.
-- Web only: `pnpm --filter @kafium/web dev|lint|typecheck|test`; e2e: `pnpm --filter @kafium/e2e test` (app must be running).
+- Web only: `pnpm --filter @kafium/web dev|lint|typecheck|test`; e2e: `scripts/test.ps1` runs Playwright against a fresh, seeded `kafium_e2e_test` DB (never the owner's `kafium_dev`); `pnpm --filter @kafium/e2e test` alone hits whatever API is running.
 - Local URLs: web `localhost:3000`, API `localhost:8000` (`/docs`), Mailpit `localhost:8025`, Postgres `localhost:5432`.
 
 ## Working rules

@@ -33,6 +33,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | S-1 | Configuración (ADR-018): trading name, taglines, time zone, colours with live preview, branches (add, rename, close; last open branch protected), staff accounts (add, role, reset password, disable; owner-only rules; sessions end on change); permission `settings.manage`, migration 0010 | Done, branch `phase-1-settings` |
 | R-1 | Reportes: sales by business date (today / 7 / 30 days / month, one or all branches): totals, by day (bar chart), hour, product, payment method, sizes/extras. Corte de caja per branch: open with float, live expected cash, close once with counted cash (difference frozen; Idempotency-Key; one open drawer per branch; closed sessions final by trigger); permission `cash.manage` (cashiers + managers), migration 0011 | Done, branch `phase-1-reports` |
 | I-1 | Inventario básico: supplies per cafeteria (unit, warn-below minimum), stock per branch = sum of an append-only movement ledger (receipt with unit cost, waste with reason, physical count storing the counted quantity and computed delta), Idempotency-Key on every movement, low-stock filter; permissions `inventory.read` (incl. barista) / `inventory.write`; demo supplies with opening stock; migration 0012. Recipe-based deduction on sale is not built yet | Done, branch `phase-1-stock` |
+| P-1 | POS customer panel: after picking a Club customer (scan/code/name/mobile) the POS shows stamps, visits, total spent, average ticket, last visit, favourites (tap to add) and the last 5 orders with options and notes; "Repetir" refills the cart at today's prices and skips archived products/options with a notice. `GET /pos/customers/{id}/activity` (pos.access, RLS-scoped) | Done, branch `phase-1-pos-customer` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
@@ -40,10 +41,10 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 251 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
+- pytest: 253 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 47 passed
-- Playwright: 32 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
+- Playwright: 33 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 
@@ -55,5 +56,5 @@ Owner's Windows PC (2026-12-21, before login): setup, 74 API + 21 web + 8 e2e te
 
 1. Owner runs Entrega 3 on the PC (`phase-1-club`) and says what to keep, change or remove.
 2. Next slices: sizes/extras, settings, reports + cash close, basic stock.
-3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; e2e tests leave "E2E …" sample sales and customers in the local dev DB; no camera QR scanning in the POS yet (USB scanners type the code).
+3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; no camera QR scanning in the POS yet (USB scanners type the code).
 4. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.

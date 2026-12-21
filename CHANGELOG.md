@@ -21,3 +21,5 @@
 - Inventario básico: supplies, receipts (with cost), waste (with reason) and physical counts per branch, low-stock warnings, movement history; nothing is ever deleted.
 - Unfinished sections stay visible with a badge and a page that says what they will do and in which delivery they arrive.
 - Reportes: "Productos más vendidos" shows the reward discounts line, so product amounts reconcile with Ventas.
+- POS: customer panel with stamps, stats, favourites and last orders; "Repetir" refills the cart at current prices.
+- Tests: `kafium_dev.py test` runs Playwright against a fresh `kafium_e2e_test` database, so the owner's data (renamed cafeterias, colours, sales) neither breaks nor gets polluted by e2e.

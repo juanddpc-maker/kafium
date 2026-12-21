@@ -79,3 +79,47 @@ test("the Club page explains the rules and a bad card link says so", async ({ pa
   await page.goto("/t/casacafe/club/tarjeta#demo-casacafe-ana-tarjeta-2026");
   await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
 });
+
+test("picking a customer at the POS shows their last orders, and one tap repeats one", async ({
+  browser,
+}) => {
+  const name = `Repite E2E ${Date.now().toString(36)}`;
+  const owner = await signIn(browser, "admin", "CasaCafe-Demo-2026");
+  await owner.goto("/t/casacafe/customers");
+  await owner.getByRole("button", { name: "Nuevo cliente" }).click();
+  await owner.getByTestId("customer-form").getByLabel("Nombre").fill(name);
+  await owner.getByRole("button", { name: "Registrar" }).click();
+  const detail = owner.getByTestId("customer-detail");
+  await expect(detail.getByRole("heading", { name })).toBeVisible();
+  const code = (await detail.locator(".font-mono").first().textContent())?.trim() ?? "";
+
+  // First visit: Latte with oat milk, no cinnamon.
+  const cashier = await signIn(browser, "cajero", "Cajero-Demo-2026");
+  await cashier.getByTestId("pos-member-search").fill(code);
+  await cashier.getByRole("button", { name: "Buscar" }).click();
+  const panel = cashier.getByTestId("pos-member");
+  await expect(panel).toContainText(name);
+  await expect(panel).toContainText("Todavía no tiene pedidos.");
+  await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  const chooser = cashier.getByTestId("pos-options");
+  await chooser.getByTestId("pos-option").filter({ hasText: "Avena" }).click();
+  await chooser.getByTestId("pos-options-note").fill("sin canela");
+  await cashier.getByTestId("pos-options-add").click();
+  const firstTotal = await cashier.getByTestId("pos-total").textContent();
+  await cashier.getByTestId("pos-charge").click();
+  await expect(cashier.getByTestId("pos-done-title")).toBeVisible();
+
+  // Next visit: the panel shows the order; "Repetir" fills the cart the same way.
+  await cashier.getByRole("button", { name: "Nueva venta" }).click();
+  await cashier.getByTestId("pos-member-search").fill(code);
+  await cashier.getByRole("button", { name: "Buscar" }).click();
+  const recent = panel.getByTestId("pos-recent-order");
+  await expect(recent).toHaveCount(1);
+  await expect(recent).toContainText("1× Latte (Chico, Avena) · sin canela");
+  await expect(panel.getByTestId("pos-member-stats")).toContainText("Visitas1");
+  await recent.getByTestId("pos-repeat").click();
+  await expect(cashier.getByTestId("pos-line")).toHaveCount(1);
+  await expect(cashier.getByTestId("pos-total")).toHaveText(firstTotal ?? "");
+  await cashier.getByTestId("pos-favourite").filter({ hasText: "Latte" }).click();
+  await expect(cashier.getByTestId("pos-options")).toBeVisible();
+});

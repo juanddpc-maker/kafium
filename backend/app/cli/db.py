@@ -27,7 +27,9 @@ RUNTIME_ROLES = {
     "kafium_owner": "kafium_owner_password",
     "kafium_app": "kafium_app_password",
 }
-LOCAL_DATABASES = ("kafium_dev", "kafium_test")
+# kafium_e2e_test is recreated by `kafium_dev.py test` for the Playwright run,
+# so end-to-end tests never touch (or fill) the owner's kafium_dev data.
+LOCAL_DATABASES = ("kafium_dev", "kafium_test", "kafium_e2e_test")
 
 
 def _admin(settings: Settings, database: str = "postgres") -> psycopg.Connection:

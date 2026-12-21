@@ -134,3 +134,42 @@ class SalesToday(BaseModel):
     by_method: list[MethodTotal]
     club_members: int
     recent: list[OrderOut]
+
+
+class RepeatLine(BaseModel):
+    """One line of a past order, with the ids the POS needs to add it again."""
+
+    product_id: str
+    name: dict[str, str]
+    quantity: int
+    option_ids: list[str]
+    options: list[dict[str, str]]
+    note: str | None
+    line_total_minor: int
+
+
+class RecentOrder(BaseModel):
+    id: str
+    number: int
+    placed_at: str
+    branch_name: str
+    total_minor: int
+    reward_redeemed: bool
+    lines: list[RepeatLine]
+
+
+class FavouriteProduct(BaseModel):
+    product_id: str
+    name: dict[str, str]
+    quantity: int
+
+
+class CustomerActivity(BaseModel):
+    """What the cashier sees after picking a customer at the POS."""
+
+    visits: int
+    spent_minor: int
+    avg_ticket_minor: int
+    last_visit_at: str | None
+    favourites: list[FavouriteProduct]
+    recent: list[RecentOrder]

@@ -1,6 +1,16 @@
 "use client";
 
-import { CheckCircle2, Loader2, Minus, NotebookPen, Plus, Trash2, X } from "lucide-react";
+import {
+  CheckCircle2,
+  History,
+  Loader2,
+  Minus,
+  NotebookPen,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -40,6 +50,31 @@ type ClubCustomer = {
   display_name: string;
   customer_code: string;
   balance_stamps: number;
+};
+type RepeatLine = {
+  product_id: string;
+  name: Record<string, string>;
+  quantity: number;
+  option_ids: string[];
+  options: Record<string, string>[];
+  note: string | null;
+  line_total_minor: number;
+};
+type Activity = {
+  visits: number;
+  spent_minor: number;
+  avg_ticket_minor: number;
+  last_visit_at: string | null;
+  favourites: { product_id: string; name: Record<string, string>; quantity: number }[];
+  recent: {
+    id: string;
+    number: number;
+    placed_at: string;
+    branch_name: string;
+    total_minor: number;
+    reward_redeemed: boolean;
+    lines: RepeatLine[];
+  }[];
 };
 type Rules = { is_active: boolean; stamps_required: number; reward: Record<string, string> };
 type Catalog = {
@@ -182,14 +217,37 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   }
 
   function add(product: Product, options: Option[], note: string) {
-    const key = [product.id, ...options.map((o) => o.id).sort(), note.trim()].join("|");
-    const unit = product.price_minor + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
-    const found = lines.find((l) => l.key === key);
-    edit(
-      found
-        ? lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l))
-        : [...lines, { key, product, options, note: note.trim(), unit, quantity: 1 }],
+    edit(withLine(lines, product, options, note, 1));
+  }
+
+  /** Adds a past order's lines again, with today's prices; skips what is no longer sold. */
+  function repeat(past: RepeatLine[]): number {
+    const products = new Map(
+      (catalog?.categories ?? []).flatMap((c) => c.products).map((p) => [p.id, p]),
     );
+    const options = new Map(
+      (catalog?.modifier_groups ?? []).flatMap((g) => g.options).map((o) => [o.id, o]),
+    );
+    let next = lines;
+    let skipped = 0;
+    for (const l of past) {
+      const product = products.get(l.product_id);
+      const chosen = l.option_ids.map((id) => options.get(id));
+      if (!product?.is_active || chosen.some((o) => !o?.is_active)) {
+        skipped += 1;
+        continue;
+      }
+      next = withLine(next, product, chosen as Option[], l.note ?? "", l.quantity);
+    }
+    edit(next);
+    return skipped;
+  }
+
+  function addFavourite(productId: string) {
+    const product = (catalog?.categories ?? [])
+      .flatMap((c) => c.products)
+      .find((p) => p.id === productId && p.is_active);
+    if (product) tap(product);
   }
 
   function setNote(key: string, note: string) {
@@ -329,6 +387,22 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
       ) : null}
       <div className="flex flex-col gap-5">
         <BranchPicker branches={branches} value={branch} onChange={setBranch} />
+        {canClub && rules?.is_active ? (
+          <ClubPicker
+            member={member}
+            rules={rules}
+            money={money}
+            text={text}
+            onPick={(c) => {
+              setMember(c);
+              setRedeem(false);
+              if (c && !customer.trim()) setCustomer(c.display_name.split(" ")[0] ?? "");
+              setAttemptKey(null);
+            }}
+            onRepeat={repeat}
+            onFavourite={addFavourite}
+          />
+        ) : null}
         {!catalog ? (
           loadFailed ? (
             <p role="alert" className="text-sm text-destructive">
@@ -445,23 +519,22 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           />
         </label>
 
-        {canClub && rules?.is_active ? (
-          <ClubPicker
-            member={member}
-            rules={rules}
-            redeem={redeem}
-            canRedeem={canRedeem}
-            onPick={(c) => {
-              setMember(c);
-              setRedeem(false);
-              if (c && !customer.trim()) setCustomer(c.display_name.split(" ")[0] ?? "");
-              setAttemptKey(null);
-            }}
-            onRedeem={(v) => {
-              setRedeem(v);
-              setAttemptKey(null);
-            }}
-          />
+        {member && canRedeem && rules ? (
+          <label className="flex items-start gap-2 rounded-xl border border-tenant-accent/40 bg-tenant-accent/5 p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={redeem}
+              onChange={(e) => {
+                setRedeem(e.target.checked);
+                setAttemptKey(null);
+              }}
+              data-testid="pos-redeem"
+            />
+            <span>
+              {tc("redeem", { reward: text(rules.reward) })}
+              <span className="block text-xs text-muted-foreground">{tc("redeemHint")}</span>
+            </span>
+          </label>
         ) : null}
 
         <Segmented
@@ -619,20 +692,21 @@ function Segmented({
 function ClubPicker({
   member,
   rules,
-  redeem,
-  canRedeem,
+  money,
+  text,
   onPick,
-  onRedeem,
+  onRepeat,
+  onFavourite,
 }: {
   member: ClubCustomer | null;
   rules: Rules;
-  redeem: boolean;
-  canRedeem: boolean;
+  money: (minor: number) => string;
+  text: (v: Record<string, string>) => string;
   onPick: (c: ClubCustomer | null) => void;
-  onRedeem: (v: boolean) => void;
+  onRepeat: (lines: RepeatLine[]) => number;
+  onFavourite: (productId: string) => void;
 }) {
   const tc = useTranslations("posClub");
-  const locale = useLocale();
   const { apiPrefix } = useSession();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<ClubCustomer[] | null>(null);
@@ -672,36 +746,15 @@ function ClubPicker({
 
   if (member) {
     return (
-      <div
-        className="rounded-xl border border-tenant-accent/40 bg-tenant-accent/5 p-3"
-        data-testid="pos-member"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{member.display_name}</p>
-            <p className="text-xs text-muted-foreground">
-              {tc("stamps", { balance: member.balance_stamps, required: rules.stamps_required })}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => onPick(null)}>
-            {tc("change")}
-          </Button>
-        </div>
-        {canRedeem ? (
-          <label className="mt-2 flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={redeem}
-              onChange={(e) => onRedeem(e.target.checked)}
-              data-testid="pos-redeem"
-            />
-            <span>
-              {tc("redeem", { reward: rules.reward[locale] ?? rules.reward["es-MX"] ?? "" })}
-              <span className="block text-xs text-muted-foreground">{tc("redeemHint")}</span>
-            </span>
-          </label>
-        ) : null}
-      </div>
+      <CustomerPanel
+        member={member}
+        rules={rules}
+        money={money}
+        text={text}
+        onClose={() => onPick(null)}
+        onRepeat={onRepeat}
+        onFavourite={onFavourite}
+      />
     );
   }
 
@@ -937,5 +990,205 @@ function LineNote({ note, onChange }: { note: string; onChange: (v: string) => v
       onBlur={() => setOpen(false)}
       data-testid="pos-line-note"
     />
+  );
+}
+
+/** Adds `quantity` of one product+options+note, merging with an identical line. */
+function withLine(
+  lines: Line[],
+  product: Product,
+  options: Option[],
+  note: string,
+  quantity: number,
+): Line[] {
+  const clean = note.trim();
+  const key = [product.id, ...options.map((o) => o.id).sort(), clean].join("|");
+  const unit = product.price_minor + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
+  return lines.some((l) => l.key === key)
+    ? lines.map((l) =>
+        l.key === key ? { ...l, quantity: Math.min(99, l.quantity + quantity) } : l,
+      )
+    : [...lines, { key, product, options, note: clean, unit, quantity: Math.min(99, quantity) }];
+}
+
+/** The chosen customer: stamps, totals, favourites and last orders to repeat. */
+function CustomerPanel({
+  member,
+  rules,
+  money,
+  text,
+  onClose,
+  onRepeat,
+  onFavourite,
+}: {
+  member: ClubCustomer;
+  rules: Rules;
+  money: (minor: number) => string;
+  text: (v: Record<string, string>) => string;
+  onClose: () => void;
+  onRepeat: (lines: RepeatLine[]) => number;
+  onFavourite: (productId: string) => void;
+}) {
+  const tc = useTranslations("posClub");
+  const locale = useLocale();
+  const { apiPrefix } = useSession();
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [skipped, setSkipped] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    authFetch(apiPrefix, `/pos/customers/${member.id}/activity`)
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.ok) setActivity((await res.json()) as Activity);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiPrefix, member.id]);
+
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso));
+  const required = rules.stamps_required;
+  const filled = Math.min(member.balance_stamps, required);
+
+  return (
+    <section
+      className="flex flex-col gap-4 rounded-2xl border border-tenant-accent/40 bg-tenant-accent/5 p-4"
+      aria-label={member.display_name}
+      data-testid="pos-member"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold">{member.display_name}</p>
+          <p className="font-mono text-xs text-muted-foreground">{member.customer_code}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {tc("change")}
+        </Button>
+      </div>
+
+      <div>
+        <p className="mb-1.5 text-sm font-medium">
+          {tc("stamps", { balance: member.balance_stamps, required })}
+        </p>
+        <div className="flex flex-wrap gap-1" aria-hidden="true">
+          {Array.from({ length: required }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "size-4 rounded-full border",
+                i < filled
+                  ? "border-tenant-primary bg-tenant-primary"
+                  : "border-border bg-background",
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
+      {failed ? (
+        <p role="alert" className="text-sm text-destructive">
+          {tc("activityError")}
+        </p>
+      ) : !activity ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          {tc("activityLoading")}
+        </p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="pos-member-stats">
+            {[
+              [tc("visits"), String(activity.visits)],
+              [tc("spent"), money(activity.spent_minor)],
+              [tc("avgTicket"), money(activity.avg_ticket_minor)],
+              [tc("lastVisit"), activity.last_visit_at ? date(activity.last_visit_at) : "—"],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-background px-3 py-2">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {activity.favourites.length > 0 ? (
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">{tc("favourites")}</p>
+              <div className="flex flex-wrap gap-2">
+                {activity.favourites.map((f) => (
+                  <button
+                    key={f.product_id}
+                    type="button"
+                    onClick={() => onFavourite(f.product_id)}
+                    className="rounded-full border border-border bg-background px-3 py-1 text-sm hover:border-tenant-accent"
+                    data-testid="pos-favourite"
+                  >
+                    {text(f.name)} <span className="text-muted-foreground">×{f.quantity}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div>
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <History className="size-3.5" aria-hidden="true" />
+              {tc("recent")}
+            </p>
+            {activity.recent.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{tc("noOrders")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {activity.recent.map((o) => (
+                  <li
+                    key={o.id}
+                    className="flex items-center gap-3 rounded-lg bg-background px-3 py-2"
+                    data-testid="pos-recent-order"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-muted-foreground">
+                        {date(o.placed_at)} · #{o.number} · {money(o.total_minor)}
+                      </p>
+                      <p className="truncate text-sm">
+                        {o.lines
+                          .map(
+                            (l) =>
+                              `${l.quantity}× ${text(l.name)}` +
+                              (l.options.length
+                                ? ` (${l.options.map((x) => text(x)).join(", ")})`
+                                : "") +
+                              (l.note ? ` · ${l.note}` : ""),
+                          )
+                          .join(" + ")}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSkipped(onRepeat(o.lines))}
+                      data-testid="pos-repeat"
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      {tc("repeat")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {skipped > 0 ? (
+              <p role="status" className="mt-2 text-xs text-warning">
+                {tc("repeatSkipped", { count: skipped })}
+              </p>
+            ) : null}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
