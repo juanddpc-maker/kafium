@@ -40,6 +40,11 @@ export default async function TenantLoginPage({ params }: { params: Promise<{ sl
               apiPrefix={tenantApi(profile.slug)}
               area={base}
               fallback={`${base}/admin`}
+              homes={[
+                { permission: "admin.dashboard.read", href: `${base}/admin` },
+                { permission: "pos.access", href: `${base}/pos` },
+                { permission: "kitchen.access", href: `${base}/kitchen` },
+              ]}
               labels={{
                 username: t("username"),
                 password: t("password"),

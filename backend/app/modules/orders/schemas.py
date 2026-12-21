@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+PaymentMethod = Literal["CASH", "CARD"]
+FulfillmentStatus = Literal["PENDING", "PREPARING", "READY", "COMPLETED"]
+
+
+def _clean(v: str | None) -> str | None:
+    if v is None:
+        return None
+    v = v.strip()
+    return v or None
+
+
+class OrderLineIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str
+    quantity: int = Field(ge=1, le=99)
+
+
+class PaymentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: PaymentMethod
+    # Cash handed over by the customer; change is computed by the API.
+    tendered_minor: int | None = Field(default=None, ge=0, le=100_000_000)
+    # Card voucher / authorisation reference. Never a card number.
+    reference: str | None = Field(default=None, max_length=40)
+
+    _ref = field_validator("reference")(_clean)
+
+
+class PosOrderIn(BaseModel):
+    """Client sends products and quantities only; the API prices everything."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    branch_code: str = Field(min_length=1, max_length=32)
+    fulfillment_type: Literal["DINE_IN", "TAKEAWAY"] = "TAKEAWAY"
+    customer_label: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=300)
+    items: list[OrderLineIn] = Field(min_length=1, max_length=50)
+    payment: PaymentIn
+
+    _label = field_validator("customer_label", "notes")(_clean)
+
+
+class StatusChangeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    to: Literal["PREPARING", "READY", "COMPLETED"]
+    version: int = Field(ge=1)
+
+
+class OrderItemOut(BaseModel):
+    name: dict[str, str]
+    quantity: int
+    unit_price_minor: int
+    line_total_minor: int
+
+
+class PaymentOut(BaseModel):
+    method: PaymentMethod
+    amount_minor: int
+    tendered_minor: int | None
+    change_minor: int
+
+
+class OrderOut(BaseModel):
+    id: str
+    number: int
+    branch_code: str
+    branch_name: str
+    business_date: str
+    fulfillment_type: str
+    fulfillment_status: str
+    customer_label: str | None
+    notes: str | None
+    currency: str
+    subtotal_minor: int
+    tax_minor: int
+    total_minor: int
+    items: list[OrderItemOut]
+    payment: PaymentOut | None
+    placed_at: str
+    version: int
+
+
+class MethodTotal(BaseModel):
+    method: PaymentMethod
+    orders: int
+    total_minor: int
+
+
+class SalesToday(BaseModel):
+    business_date: str
+    currency: str
+    orders: int
+    sales_minor: int
+    avg_ticket_minor: int
+    by_method: list[MethodTotal]
+    recent: list[OrderOut]

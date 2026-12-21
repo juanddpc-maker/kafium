@@ -13,7 +13,18 @@ from sqlalchemy import Engine, text
 
 from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 
-TENANT_TABLES = ["tenant_settings", "tenant_branding", "branches", "categories", "products"]
+TENANT_TABLES = [
+    "tenant_settings",
+    "tenant_branding",
+    "branches",
+    "categories",
+    "products",
+    "branch_order_counters",
+    "orders",
+    "order_items",
+    "payments",
+    "order_status_history",
+]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 
 
@@ -209,5 +220,43 @@ def test_money_is_integer_and_non_negative(app_engine: Engine, owner_conn) -> No
     row = owner_conn.execute(
         "SELECT data_type FROM information_schema.columns WHERE table_schema = 'kafium' "
         "AND table_name = 'products' AND column_name = 'base_price_minor'"
+    ).fetchone()
+    assert row[0] == "bigint"
+
+
+def test_order_cannot_use_another_cafeterias_branch(app_engine: Engine, tenant_ids) -> None:
+    with tenant_tx(
+        DbContext(scope=Scope.SYSTEM, tenant_id=tenant_ids["cafeorigen"]), app_engine
+    ) as s:
+        foreign_branch = s.execute(text("SELECT id FROM kafium.branches LIMIT 1")).scalar_one()
+    ctx = DbContext(scope=Scope.SYSTEM, tenant_id=tenant_ids["casacafe"])
+    with pytest.raises(sqlalchemy.exc.IntegrityError):
+        with tenant_tx(ctx, app_engine) as s:
+            s.execute(
+                text(
+                    "INSERT INTO kafium.orders (tenant_id, branch_id, order_number, "
+                    "business_date, created_by_user_id, currency, prices_include_tax, "
+                    "subtotal_minor, tax_minor, total_minor, idempotency_key, request_hash) "
+                    "VALUES (:t, :b, 1, current_date, gen_random_uuid(), 'MXN', true, "
+                    "0, 0, 0, gen_random_uuid(), 'x')"
+                ),
+                {"t": tenant_ids["casacafe"], "b": foreign_branch},
+            )
+
+
+@pytest.mark.parametrize(
+    ("table", "column"),
+    [
+        ("orders", "total_minor"),
+        ("order_items", "unit_price_minor"),
+        ("order_items", "line_total_minor"),
+        ("payments", "amount_minor"),
+    ],
+)
+def test_order_money_is_bigint(owner_conn, table: str, column: str) -> None:
+    row = owner_conn.execute(
+        "SELECT data_type FROM information_schema.columns WHERE table_schema = 'kafium' "
+        "AND table_name = %s AND column_name = %s",
+        (table, column),
     ).fetchone()
     assert row[0] == "bigint"

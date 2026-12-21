@@ -40,8 +40,8 @@ export default async function StaffLayout({
       label: shell("operation"),
       items: [
         { label: nav("admin"), icon: "dashboard", href: `${base}/admin` },
-        { label: nav("pos"), icon: "pos", ...(await pending("pos")) },
-        { label: nav("kitchen"), icon: "kitchen", ...(await pending("kitchen")) },
+        { label: nav("pos"), icon: "pos", href: `${base}/pos` },
+        { label: nav("kitchen"), icon: "kitchen", href: `${base}/kitchen` },
       ],
     },
     {

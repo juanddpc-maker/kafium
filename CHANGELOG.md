@@ -12,4 +12,5 @@
 - Kafium Identity, minimal slice (ADR-016): staff login per cafeteria, Kafium Control login, refresh rotation with reuse detection, path-scoped HttpOnly cookies, CSRF + Origin checks, lockout, roles and permissions enforced in the API, demo accounts.
 - Web: customer view (menu, Club) separated from the staff area; staff area and Control require a session.
 - Entrega 1 (ADR-017): categories and products with CRUD (optimistic versioning, archive instead of delete, per-cafeteria RLS), public customer menu with MXN prices, demo catalogs for both cafeterias.
+- Entrega 2: POS sale with cash (change computed by the API) or card (reference only, card numbers refused), Idempotency-Key, name/price snapshots; kitchen board with forward-only statuses; today's sales, payment split and latest orders on the dashboard; each role lands on its own screen after login; demo `barista`.
 - Unfinished sections stay visible with a badge and a page that says what they will do and in which delivery they arrive.

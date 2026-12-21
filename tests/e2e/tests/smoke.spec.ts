@@ -103,8 +103,10 @@ test("same username, different cafeteria, different password", async ({ page }) 
   await expect(page.getByTestId("welcome")).toHaveText("Hola, Admin Café Origen");
 });
 
-test("a cashier can sign in but the API refuses the admin overview", async ({ page }) => {
+test("a cashier lands on the POS and the API refuses the admin overview", async ({ page }) => {
   await signIn(page, "casacafe", "cajero", "Cajero-Demo-2026");
+  await expect(page).toHaveURL(/\/t\/casacafe\/pos$/);
+  await page.goto("/t/casacafe/admin");
   await expect(page.getByTestId("admin-forbidden")).toBeVisible();
 });
 
@@ -123,6 +125,8 @@ test("Kafium Control has its own login and lists the cafeterias", async ({ page 
 test("left sidebar navigates the staff area, and opens as a drawer on mobile", async ({ page }) => {
   await signIn(page, "casacafe", "admin", "CasaCafe-Demo-2026");
   await expect(page.getByTestId("welcome")).toBeVisible();
+  await page.getByRole("link", { name: "Productos" }).click();
+  await expect(page).toHaveURL(/\/t\/casacafe\/products$/);
   await page.getByRole("link", { name: "Punto de venta" }).click();
   await expect(page).toHaveURL(/\/t\/casacafe\/pos$/);
   await expect(page.getByRole("link", { name: "Punto de venta" })).toHaveAttribute(

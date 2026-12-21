@@ -25,7 +25,7 @@ export default async function AdminPage() {
           hints: Object.fromEntries(
             stats.map((s) => [
               s,
-              `${pending("status")} · ${pending(s === "clubMembers" ? "statsHintClub" : "statsHint")}`,
+              s === "clubMembers" ? `${pending("status")} · ${pending("statsHintClub")}` : "",
             ]),
           ),
           roles: {
