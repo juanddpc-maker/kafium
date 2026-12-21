@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("home renders in Spanish and reaches the API and database", async ({ page }) => {
   await page.goto("/");
@@ -38,13 +38,18 @@ test("unknown cafeteria shows the Kafium 404 page", async ({ page }) => {
   await expect(page.getByTestId("not-found-title")).toBeVisible();
 });
 
-test("tenant shells exist for every portal", async ({ page }) => {
-  for (const section of ["admin", "pos", "kitchen", "club"]) {
+test("staff areas ask for a login, customer areas don't", async ({ page }) => {
+  for (const section of ["admin", "pos", "kitchen"]) {
     await page.goto(`/t/casacafe/${section}`);
-    await expect(page.getByTestId("section-title")).toBeVisible();
+    await expect(page).toHaveURL(
+      new RegExp(`/t/casacafe/login\\?next=%2Ft%2Fcasacafe%2F${section}$`),
+    );
+    await expect(page.getByTestId("login-title")).toHaveText("Acceso del personal");
   }
+  await page.goto("/t/casacafe/club");
+  await expect(page.getByTestId("section-title")).toBeVisible();
   await page.goto("/control");
-  await expect(page.getByRole("heading", { level: 1, name: "Kafium Control" })).toBeVisible();
+  await expect(page).toHaveURL(/\/control\/login/);
 });
 
 test("language can be switched to English", async ({ page }) => {
@@ -60,10 +65,64 @@ test("the API is reachable through the web origin", async ({ request }) => {
   expect((await res.json()).commercial_name).toBe("Casa Café");
 });
 
-test("left sidebar navigates between portals, and opens as a drawer on mobile", async ({
-  page,
-}) => {
-  await page.goto("/t/casacafe/menu");
+async function signIn(page: Page, slug: string, username: string, password: string) {
+  await page.goto(`/t/${slug}/login`);
+  await page.getByLabel("Usuario").fill(username);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+test("wrong password shows a generic error", async ({ page }) => {
+  await signIn(page, "casacafe", "admin", "not-the-password");
+  await expect(page.getByTestId("login-error")).toHaveText("Usuario o contraseña incorrectos.");
+});
+
+test("admin signs in, sees only their cafeteria, and signs out", async ({ page }) => {
+  await signIn(page, "casacafe", "admin", "CasaCafe-Demo-2026");
+  await expect(page).toHaveURL(/\/t\/casacafe\/admin$/);
+  await expect(page.getByTestId("welcome")).toHaveText("Hola, Admin Casa Café");
+  const branches = page.getByTestId("admin-branches");
+  await expect(branches.getByText("Centro")).toBeVisible();
+  await expect(branches.getByText("Principal")).toHaveCount(0);
+
+  // The Casa Café session does not open Café Origen.
+  await page.goto("/t/cafeorigen/admin");
+  await expect(page).toHaveURL(/\/t\/cafeorigen\/login/);
+
+  await page.goto("/t/casacafe/admin");
+  await page.getByTestId("logout").click();
+  await expect(page).toHaveURL(/\/t\/casacafe\/login$/);
+  await page.goto("/t/casacafe/admin");
+  await expect(page).toHaveURL(/\/t\/casacafe\/login/);
+});
+
+test("same username, different cafeteria, different password", async ({ page }) => {
+  await signIn(page, "cafeorigen", "admin", "CasaCafe-Demo-2026");
+  await expect(page.getByTestId("login-error")).toBeVisible();
+  await signIn(page, "cafeorigen", "admin", "CafeOrigen-Demo-2026");
+  await expect(page.getByTestId("welcome")).toHaveText("Hola, Admin Café Origen");
+});
+
+test("a cashier can sign in but the API refuses the admin overview", async ({ page }) => {
+  await signIn(page, "casacafe", "cajero", "Cajero-Demo-2026");
+  await expect(page.getByTestId("admin-forbidden")).toBeVisible();
+});
+
+test("Kafium Control has its own login and lists the cafeterias", async ({ page }) => {
+  await page.goto("/control");
+  await expect(page).toHaveURL(/\/control\/login/);
+  await page.getByLabel("Usuario").fill("superadmin");
+  await page.getByLabel("Contraseña").fill("Control-Demo-2026");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/control$/);
+  const table = page.getByTestId("tenants-table");
+  await expect(table.getByText("Casa Café")).toBeVisible();
+  await expect(table.getByText("Café Origen")).toBeVisible();
+});
+
+test("left sidebar navigates the staff area, and opens as a drawer on mobile", async ({ page }) => {
+  await signIn(page, "casacafe", "admin", "CasaCafe-Demo-2026");
+  await expect(page.getByTestId("welcome")).toBeVisible();
   await page.getByRole("link", { name: "Punto de venta" }).click();
   await expect(page).toHaveURL(/\/t\/casacafe\/pos$/);
   await expect(page.getByRole("link", { name: "Punto de venta" })).toHaveAttribute(
@@ -76,4 +135,11 @@ test("left sidebar navigates between portals, and opens as a drawer on mobile", 
   await page.getByTestId("open-sidebar").click();
   await page.getByRole("link", { name: "Cocina" }).click();
   await expect(page).toHaveURL(/\/t\/casacafe\/kitchen$/);
+});
+
+test("the customer view has no staff menu", async ({ page }) => {
+  await page.goto("/t/casacafe/menu");
+  await expect(page.getByRole("link", { name: "Punto de venta" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Club" })).toBeVisible();
+  await expect(page.getByTestId("staff-login-link")).toBeVisible();
 });

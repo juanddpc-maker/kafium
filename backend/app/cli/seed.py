@@ -7,8 +7,10 @@ rows, system scope per tenant for branches), so the seeder obeys the same
 isolation rules as the API. Existing rows are left untouched: running it
 twice changes nothing, and local edits survive.
 
-Phase 1 seeds structure only (tenants, settings, branding, branches).
-Accounts, catalog, loyalty and orders arrive with their phases.
+Phase 1 seeds structure (tenants, settings, branding, branches), the system
+roles of each cafeteria and demo staff/Control accounts with the published
+demo passwords below. They exist only in local databases; catalog, loyalty
+and orders arrive with their phases.
 """
 
 from __future__ import annotations
@@ -24,6 +26,32 @@ from sqlalchemy import Engine, text
 from app.core.config import ConfigurationError, get_settings
 from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 from app.core.local_guard import assert_local_dev_database
+from app.modules.identity.passwords import check_policy, hash_password
+
+# System roles every cafeteria gets (docs/DATABASE.md §4.2) and their
+# Phase 1 permissions. The permission catalog itself lives in migration 0004.
+SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
+    "owner": (
+        {"es-MX": "Propietario", "en-US": "Owner"},
+        ["admin.dashboard.read", "pos.access", "kitchen.access", "staff.manage"],
+    ),
+    "administrator": (
+        {"es-MX": "Administrador", "en-US": "Administrator"},
+        ["admin.dashboard.read", "pos.access", "kitchen.access", "staff.manage"],
+    ),
+    "cashier": ({"es-MX": "Cajero", "en-US": "Cashier"}, ["pos.access"]),
+    "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access"]),
+}
+
+
+@dataclass(frozen=True)
+class SeedUser:
+    username: str
+    display_name: str
+    role: str
+    # Local demo only, published in README so anyone can try the app. The
+    # seeder refuses non-local databases (assert_local_dev_database).
+    password: str
 
 
 @dataclass(frozen=True)
@@ -42,6 +70,7 @@ class SeedTenant:
     colors: dict[str, str]
     tagline: dict[str, str]
     branches: list[SeedBranch] = field(default_factory=list)
+    users: list[SeedUser] = field(default_factory=list)
 
 
 DEMO_TENANTS = [
@@ -65,6 +94,10 @@ DEMO_TENANTS = [
             SeedBranch("centro", "Centro", "America/Tijuana"),
             SeedBranch("otay", "Otay", "America/Tijuana"),
         ],
+        users=[
+            SeedUser("admin", "Admin Casa Café", "owner", "CasaCafe-Demo-2026"),
+            SeedUser("cajero", "Cajero Centro", "cashier", "Cajero-Demo-2026"),
+        ],
     ),
     SeedTenant(
         slug="cafeorigen",
@@ -80,12 +113,18 @@ DEMO_TENANTS = [
         },
         tagline={"es-MX": "Del origen a tu taza", "en-US": "From origin to your cup"},
         branches=[SeedBranch("principal", "Principal", "America/Mexico_City")],
+        # Same username as Casa Café on purpose: a different, unrelated account.
+        users=[SeedUser("admin", "Admin Café Origen", "owner", "CafeOrigen-Demo-2026")],
     ),
+]
+
+DEMO_PLATFORM_USERS = [
+    SeedUser("superadmin", "Kafium Super Admin", "SUPER_ADMIN", "Control-Demo-2026"),
 ]
 
 
 def seed(engine: Engine, log=print) -> dict[str, int]:
-    created = {"tenants": 0, "branches": 0}
+    created = {"tenants": 0, "branches": 0, "users": 0}
     platform = DbContext(scope=Scope.PLATFORM, actor_type=ActorType.SYSTEM)
     for t in DEMO_TENANTS:
         with tenant_tx(platform, engine) as s:
@@ -140,8 +179,80 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
                     {"tid": tenant_id, "code": b.code, "name": b.name, "tz": b.time_zone},
                 )
                 created["branches"] += result.rowcount
-        log(f"tenant {t.slug}: ok ({len(t.branches)} branches)")
+            role_ids = _seed_roles(s, tenant_id)
+            for u in t.users:
+                created["users"] += _seed_tenant_user(s, tenant_id, u, role_ids[u.role])
+        log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
+
+    with tenant_tx(DbContext(scope=Scope.SYSTEM, actor_type=ActorType.SYSTEM), engine) as s:
+        for u in DEMO_PLATFORM_USERS:
+            exists = s.execute(
+                text("SELECT 1 FROM kafium.platform_users WHERE username_normalized = :u"),
+                {"u": u.username},
+            ).first()
+            if exists:
+                continue
+            check_policy(u.password)
+            s.execute(
+                text(
+                    "INSERT INTO kafium.platform_users (username, username_normalized, "
+                    "password_hash, display_name, role, mfa_required) "
+                    "VALUES (:u, :u, :h, :d, :r, false)"
+                ),
+                {"u": u.username, "h": hash_password(u.password), "d": u.display_name, "r": u.role},
+            )
+            created["users"] += 1
+    log(f"kafium control: ok ({len(DEMO_PLATFORM_USERS)} demo users)")
     return created
+
+
+def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
+    ids: dict[str, uuid.UUID] = {}
+    for key, (names, permissions) in SYSTEM_ROLES.items():
+        role_id = s.execute(
+            text(
+                "INSERT INTO kafium.roles (tenant_id, key, name_i18n, is_system) "
+                "VALUES (:tid, :key, CAST(:names AS jsonb), true) "
+                "ON CONFLICT (tenant_id, key) DO UPDATE SET key = EXCLUDED.key RETURNING id"
+            ),
+            {"tid": tenant_id, "key": key, "names": json.dumps(names, ensure_ascii=False)},
+        ).scalar_one()
+        for code in permissions:
+            s.execute(
+                text(
+                    "INSERT INTO kafium.role_permissions (tenant_id, role_id, permission_code) "
+                    "VALUES (:tid, :rid, :code) ON CONFLICT DO NOTHING"
+                ),
+                {"tid": tenant_id, "rid": role_id, "code": code},
+            )
+        ids[key] = role_id
+    return ids
+
+
+def _seed_tenant_user(s, tenant_id: uuid.UUID, u: SeedUser, role_id: uuid.UUID) -> int:
+    exists = s.execute(
+        text("SELECT 1 FROM kafium.tenant_users WHERE username_normalized = :u"),
+        {"u": u.username},
+    ).first()
+    if exists:
+        return 0
+    check_policy(u.password)
+    user_id = s.execute(
+        text(
+            "INSERT INTO kafium.tenant_users (tenant_id, kind, username, username_normalized, "
+            "password_hash, display_name, status, password_changed_at) "
+            "VALUES (:tid, 'STAFF', :u, :u, :h, :d, 'ACTIVE', now()) RETURNING id"
+        ),
+        {"tid": tenant_id, "u": u.username, "h": hash_password(u.password), "d": u.display_name},
+    ).scalar_one()
+    s.execute(
+        text(
+            "INSERT INTO kafium.tenant_user_roles (tenant_id, tenant_user_id, role_id) "
+            "VALUES (:tid, :uid, :rid)"
+        ),
+        {"tid": tenant_id, "uid": user_id, "rid": role_id},
+    )
+    return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,7 +271,10 @@ def main(argv: list[str] | None = None) -> int:
         created = seed(engine)
     finally:
         engine.dispose()
-    print(f"seed complete: {created['tenants']} tenants and {created['branches']} branches created")
+    print(
+        f"seed complete: {created['tenants']} tenants, {created['branches']} branches and "
+        f"{created['users']} demo users created"
+    )
     return 0
 
 

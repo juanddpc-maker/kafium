@@ -46,6 +46,17 @@ python3 scripts/kafium_dev.py setup     # then: start | stop | status | test | s
 | PostgreSQL 17 | localhost:5432 (`kafium_dev`, tests use `kafium_test`) |
 | Files | `./data/storage/{public,private}` |
 
+### Cuentas demo (solo locales)
+
+| Dónde | Usuario | Contraseña |
+|---|---|---|
+| Casa Café · http://localhost:3000/t/casacafe/login | `admin` (propietario) | `CasaCafe-Demo-2026` |
+| Casa Café | `cajero` (solo punto de venta) | `Cajero-Demo-2026` |
+| Café Origen · http://localhost:3000/t/cafeorigen/login | `admin` (otra cuenta, mismo nombre) | `CafeOrigen-Demo-2026` |
+| Kafium Control · http://localhost:3000/control/login | `superadmin` | `Control-Demo-2026` |
+
+The seeder creates them only in local databases. The menu and Club are public; the admin panel, POS, kitchen and Control need a session.
+
 All ports are configurable in `.env`; the scripts report port conflicts with the fix. No Supabase, Vercel, Render or any other cloud account is needed.
 
 ## Repository layout

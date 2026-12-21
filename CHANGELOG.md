@@ -8,4 +8,6 @@
 - Runtime role `kafium_app` (no BYPASSRLS, owns nothing), migrations as `kafium_owner`.
 - Idempotent dev seed: Casa Café (Centro, Otay) and Café Origen (Principal).
 - Windows PowerShell scripts + cross-platform `scripts/kafium_dev.py`.
-- Phase 0 planning docs (approved) and ADR-011…014.
+- Phase 0 planning docs (approved) and ADR-011…016.
+- Kafium Identity, minimal slice (ADR-016): staff login per cafeteria, Kafium Control login, refresh rotation with reuse detection, path-scoped HttpOnly cookies, CSRF + Origin checks, lockout, roles and permissions enforced in the API, demo accounts.
+- Web: customer view (menu, Club) separated from the staff area; staff area and Control require a session.
