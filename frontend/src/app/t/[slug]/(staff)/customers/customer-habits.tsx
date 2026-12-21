@@ -78,81 +78,83 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
   return (
     <section className="flex flex-col gap-4" data-testid="customer-habits">
       <div>
-        <p className="text-sm text-muted-foreground" data-testid="habits-summary">
+        <p className="text-base text-muted-foreground" data-testid="habits-summary">
           {habits.orders === 0 ? t("none") : (usual ?? t("noPattern", { count: habits.orders }))}
         </p>
       </div>
       {habits.orders > 0 ? (
         <>
-          <figure>
-            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
-              {t("byWeekday")}
-            </figcaption>
-            <ol className="flex h-28 items-end gap-1.5" data-testid="habits-weekday">
-              {habits.by_weekday.map((n, i) => (
-                <li
-                  key={i}
-                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-                  title={`${weekdayName(i, locale, "long")}: ${t("orders", { count: n })}`}
-                >
-                  <span className="text-xs text-muted-foreground tabular-nums">{n || ""}</span>
-                  <span
-                    className="w-full max-w-7 rounded-t-[4px] bg-tenant-primary dark:bg-tenant-accent"
-                    style={{ height: n ? `${(n / maxDay) * 70}%` : "2px", opacity: n ? 1 : 0.25 }}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={
-                      i === habits.top_weekday
-                        ? "text-xs font-semibold"
-                        : "text-xs text-muted-foreground"
-                    }
-                  >
-                    {weekdayName(i, locale, "short").replace(".", "")}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </figure>
-
-          <figure>
-            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
-              {t("byDaypart")}
-            </figcaption>
-            <ul className="flex flex-col gap-1.5" data-testid="habits-daypart">
-              {DAYPARTS.map((p) => {
-                const n = habits.by_daypart[p];
-                const pct = Math.round((n / habits.orders) * 100);
-                return (
+          <div className="grid gap-8 md:grid-cols-2">
+            <figure>
+              <figcaption className="mb-3 text-sm font-medium text-muted-foreground">
+                {t("byWeekday")}
+              </figcaption>
+              <ol className="flex h-48 items-end gap-3" data-testid="habits-weekday">
+                {habits.by_weekday.map((n, i) => (
                   <li
-                    key={p}
-                    className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-2 text-sm"
+                    key={i}
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                    title={`${weekdayName(i, locale, "long")}: ${t("orders", { count: n })}`}
                   >
-                    <span className={p === habits.top_daypart ? "font-semibold" : undefined}>
-                      {t(`part.${p}`)}
-                    </span>
-                    <span className="h-2.5 rounded-sm bg-muted/70">
-                      <span
-                        className="block h-full rounded-r-[4px] bg-tenant-primary dark:bg-tenant-accent"
-                        style={{ width: `${pct}%` }}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span className="text-right text-xs text-muted-foreground tabular-nums">
-                      {pct} %
+                    <span className="text-sm text-muted-foreground tabular-nums">{n || ""}</span>
+                    <span
+                      className="w-full max-w-14 rounded-t-[4px] bg-tenant-primary dark:bg-tenant-accent"
+                      style={{ height: n ? `${(n / maxDay) * 70}%` : "2px", opacity: n ? 1 : 0.25 }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={
+                        i === habits.top_weekday
+                          ? "text-sm font-semibold"
+                          : "text-sm text-muted-foreground"
+                      }
+                    >
+                      {weekdayName(i, locale, "short").replace(".", "")}
                     </span>
                   </li>
-                );
-              })}
-            </ul>
-            <p className="mt-1 text-xs text-muted-foreground">{t("partsHint")}</p>
-          </figure>
+                ))}
+              </ol>
+            </figure>
+
+            <figure>
+              <figcaption className="mb-3 text-sm font-medium text-muted-foreground">
+                {t("byDaypart")}
+              </figcaption>
+              <ul className="flex flex-col gap-1.5" data-testid="habits-daypart">
+                {DAYPARTS.map((p) => {
+                  const n = habits.by_daypart[p];
+                  const pct = Math.round((n / habits.orders) * 100);
+                  return (
+                    <li
+                      key={p}
+                      className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 text-base"
+                    >
+                      <span className={p === habits.top_daypart ? "font-semibold" : undefined}>
+                        {t(`part.${p}`)}
+                      </span>
+                      <span className="h-4 rounded-sm bg-muted/70">
+                        <span
+                          className="block h-full rounded-r-[4px] bg-tenant-primary dark:bg-tenant-accent"
+                          style={{ width: `${pct}%` }}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="text-right text-sm text-muted-foreground tabular-nums">
+                        {pct} %
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-2 text-sm text-muted-foreground">{t("partsHint")}</p>
+            </figure>
+          </div>
 
           <figure>
-            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
+            <figcaption className="mb-3 text-sm font-medium text-muted-foreground">
               {t("byMonth")}
             </figcaption>
-            <ol className="flex h-20 items-end gap-1" data-testid="habits-month">
+            <ol className="flex h-32 items-end gap-2" data-testid="habits-month">
               {habits.by_month.map(([key, n]) => (
                 <li
                   key={key}
@@ -164,7 +166,9 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
                     style={{ height: n ? `${(n / maxMonth) * 75}%` : "2px", opacity: n ? 1 : 0.3 }}
                     aria-hidden="true"
                   />
-                  <span className="text-[10px] text-muted-foreground">{month(key, "narrow")}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {month(key, "short").replace(".", "")}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -201,14 +205,14 @@ export function HabitsDialog({
         // A click on the backdrop (outside the panel) closes it.
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/40"
+      className="m-auto w-[min(56rem,calc(100vw-2rem))] rounded-2xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/40"
       aria-label={customer ? t("dialogTitle", { name: customer.name }) : t("title")}
       data-testid="habits-dialog"
     >
       {customer ? (
-        <div className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+        <div className="flex max-h-[90vh] flex-col gap-5 overflow-y-auto p-8">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-semibold">{t("dialogTitle", { name: customer.name })}</h2>
+            <h2 className="text-2xl font-semibold">{t("dialogTitle", { name: customer.name })}</h2>
             <button
               type="button"
               onClick={onClose}
