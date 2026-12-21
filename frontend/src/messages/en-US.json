@@ -583,5 +583,72 @@
       "auth_forbidden": "Your role can't make this change.",
       "generic": "Couldn't save. Check the data and try again."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "desc": "Sales by day, product, hour and payment method, and each branch's cash close.",
+    "noAccess": "Your role can't see reports or close the cash drawer.",
+    "loading": "Loading…",
+    "loadError": "We couldn't load the report.",
+    "methods": {
+      "CASH": "Cash",
+      "CARD": "Card"
+    },
+    "sales": {
+      "title": "Sales",
+      "range": "Period",
+      "ranges": {
+        "today": "Today",
+        "7d": "7 days",
+        "30d": "30 days",
+        "month": "This month"
+      },
+      "allBranches": "All branches",
+      "total": "Sales",
+      "orders": "Orders",
+      "avgTicket": "Average ticket",
+      "tax": "VAT included",
+      "byDay": "Sales by day",
+      "byProduct": "Best-selling products",
+      "byMethod": "Payment methods",
+      "byHour": "Sales by hour",
+      "byOption": "Most ordered sizes and extras",
+      "product": "Product",
+      "qty": "Qty",
+      "amount": "Amount",
+      "empty": "No sales in this period.",
+      "ordersCount": "{count, plural, one {# order} other {# orders}}"
+    },
+    "cash": {
+      "title": "Cash close",
+      "desc": "Open the drawer with the starting float and close it by counting the cash. Kafium works out what should be there.",
+      "isOpen": "Drawer open",
+      "isClosed": "Drawer closed",
+      "openedBy": "Opened by {who} · {when}",
+      "float": "Starting float",
+      "cashSales": "Cash sales",
+      "cardSales": "Card sales",
+      "expected": "Expected",
+      "counted": "Cash counted",
+      "note": "Note (optional)",
+      "notePlaceholder": "E.g. paid the milk supplier",
+      "close": "Close drawer",
+      "open": "Open drawer",
+      "exact": "Balanced exactly.",
+      "short": "{amount} short.",
+      "over": "{amount} over.",
+      "history": "Previous closes",
+      "closedAt": "Closed",
+      "by": "By",
+      "difference": "Difference",
+      "how": "Expected = starting float + cash sales since the drawer opened. Card sales are shown separately.",
+      "errors": {
+        "amount": "Enter an amount, for example 500 or 1250.50.",
+        "cash_already_open": "This branch already has an open drawer. Reloaded.",
+        "cash_already_closed": "This drawer is already closed. Reloaded.",
+        "cash_not_found": "That drawer no longer exists. Reloaded.",
+        "generic": "Couldn't save. Check the connection and try again: it won't be duplicated."
+      }
+    }
   }
 }

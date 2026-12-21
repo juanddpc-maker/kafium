@@ -583,5 +583,72 @@
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
       "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
     }
+  },
+  "reports": {
+    "title": "Reportes",
+    "desc": "Ventas por día, producto, hora y forma de pago, y el corte de caja de cada sucursal.",
+    "noAccess": "Tu rol no puede ver reportes ni hacer el corte de caja.",
+    "loading": "Cargando…",
+    "loadError": "No pudimos cargar el reporte.",
+    "methods": {
+      "CASH": "Efectivo",
+      "CARD": "Tarjeta"
+    },
+    "sales": {
+      "title": "Ventas",
+      "range": "Periodo",
+      "ranges": {
+        "today": "Hoy",
+        "7d": "7 días",
+        "30d": "30 días",
+        "month": "Este mes"
+      },
+      "allBranches": "Todas las sucursales",
+      "total": "Ventas",
+      "orders": "Pedidos",
+      "avgTicket": "Ticket promedio",
+      "tax": "IVA incluido",
+      "byDay": "Ventas por día",
+      "byProduct": "Productos más vendidos",
+      "byMethod": "Formas de pago",
+      "byHour": "Ventas por hora",
+      "byOption": "Tamaños y extras más pedidos",
+      "product": "Producto",
+      "qty": "Cant.",
+      "amount": "Importe",
+      "empty": "Sin ventas en este periodo.",
+      "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}"
+    },
+    "cash": {
+      "title": "Corte de caja",
+      "desc": "Abre la caja con el fondo inicial y ciérrala contando el efectivo. Kafium calcula cuánto debería haber.",
+      "isOpen": "Caja abierta",
+      "isClosed": "Caja cerrada",
+      "openedBy": "Abierta por {who} · {when}",
+      "float": "Fondo inicial",
+      "cashSales": "Ventas en efectivo",
+      "cardSales": "Ventas con tarjeta",
+      "expected": "Debe haber",
+      "counted": "Efectivo contado",
+      "note": "Nota (opcional)",
+      "notePlaceholder": "Ej. se pagó al proveedor de leche",
+      "close": "Hacer corte",
+      "open": "Abrir caja",
+      "exact": "Cuadra exacto.",
+      "short": "Faltan {amount}.",
+      "over": "Sobran {amount}.",
+      "history": "Cortes anteriores",
+      "closedAt": "Cierre",
+      "by": "Por",
+      "difference": "Diferencia",
+      "how": "Debe haber = fondo inicial + ventas en efectivo desde que se abrió la caja. Las ventas con tarjeta se muestran aparte.",
+      "errors": {
+        "amount": "Escribe una cantidad, por ejemplo 500 o 1250.50.",
+        "cash_already_open": "Esta sucursal ya tiene la caja abierta. Recargamos.",
+        "cash_already_closed": "Esta caja ya se cerró. Recargamos.",
+        "cash_not_found": "Esa caja ya no existe. Recargamos.",
+        "generic": "No se pudo guardar. Revisa la conexión y vuelve a intentarlo: no se duplicará."
+      }
+    }
   }
 }
