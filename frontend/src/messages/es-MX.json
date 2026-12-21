@@ -182,7 +182,15 @@
       "category": "Categoría",
       "active": "Visible en el menú",
       "loyaltyEligible": "Suma sellos en el Club (entrega 3)",
-      "groups": "Tamaños y extras que ofrece"
+      "groups": "Leche, jarabes y extras que ofrece",
+      "sizes": "Tamaños y precios",
+      "sizesHint": "Pon el precio de cada tamaño que vende este producto. Deja vacío el que no vende. Sin tamaños, se vende al precio de arriba.",
+      "sizeName": "Tamaño",
+      "sizePrice": "Precio de {size}",
+      "sizeNotSold": "No se vende",
+      "sizeDefault": "Se sugiere primero",
+      "addSize": "Agregar tamaño",
+      "priceFromSizes": "Sale de los tamaños"
     },
     "errors": {
       "price": "Escribe un precio válido, por ejemplo 45 o 45.50.",
@@ -194,7 +202,10 @@
       "catalog_sku_taken": "Ese SKU ya lo usa otro producto.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
       "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo.",
-      "catalog_group_invalid": "Uno de los grupos de opciones ya no existe. Recargamos los datos."
+      "catalog_group_invalid": "Uno de los grupos de opciones ya no existe. Recargamos los datos.",
+      "sizePrice": "Revisa el precio de {size}.",
+      "sizeDuplicate": "Hay dos tamaños con el mismo nombre.",
+      "catalog_variant_invalid": "Ese tamaño ya no existe. Recarga la página."
     },
     "saved": "Guardado."
   },
@@ -280,7 +291,8 @@
       "loyalty_inactive": "El Club no está activo.",
       "orders_option_invalid": "Una opción ya no existe para ese producto. Recargamos el catálogo.",
       "orders_option_too_many": "Elegiste demasiadas opciones en un grupo.",
-      "orders_option_required": "Falta elegir una opción obligatoria (por ejemplo el tamaño)."
+      "orders_option_required": "Falta elegir una opción obligatoria (por ejemplo el tamaño).",
+      "orders_variant_invalid": "Ese tamaño ya no se vende para este producto."
     },
     "options": {
       "has": "opciones",
@@ -288,7 +300,9 @@
       "required": "Obligatorio",
       "optional": "Opcional",
       "upTo": "Hasta {max}",
-      "add": "Agregar · {price}"
+      "add": "Agregar · {price}",
+      "size": "Tamaño",
+      "from": "desde {price}"
     },
     "note": {
       "label": "Nota para barra",

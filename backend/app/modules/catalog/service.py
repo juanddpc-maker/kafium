@@ -26,6 +26,7 @@ from app.modules.catalog.schemas import (
     ProductOut,
     ProductPatch,
 )
+from app.modules.catalog.variants import load_variants
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 
 
@@ -84,10 +85,12 @@ def get_catalog(user: AuthenticatedUser) -> CatalogOut:
         currency = _currency(s)
         groups = load_groups(s, active_only=False)
         links = load_links(s)
+        sizes = load_variants(s)
     by_cat: dict[uuid.UUID, list[ProductOut]] = {}
     for p in prods:
         out = _product_out(p)
         out.modifier_group_ids = [str(g) for g in links.get(p.id, []) if g in groups]
+        out.variants = sizes.get(p.id, [])
         by_cat.setdefault(p.category_id, []).append(out)
     return CatalogOut(
         currency=currency,
@@ -320,6 +323,7 @@ def public_menu(tenant_id: uuid.UUID) -> MenuOut:
         currency = _currency(s)
         groups = load_groups(s, active_only=True)
         links = load_links(s)
+        sizes = load_variants(s)
     by_cat: dict[uuid.UUID, list[MenuProduct]] = {}
     for p in prods:
         by_cat.setdefault(p.category_id, []).append(
@@ -332,6 +336,7 @@ def public_menu(tenant_id: uuid.UUID) -> MenuOut:
                 modifier_groups=[
                     groups[g] for g in links.get(p.id, []) if g in groups and groups[g].options
                 ],
+                variants=sizes.get(p.id, []),
             )
         )
     return MenuOut(

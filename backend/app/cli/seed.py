@@ -84,6 +84,8 @@ class SeedProduct:
     price_pesos: int  # whole pesos for readability; stored as centavos
     loyalty: bool = False
     description: str = ""
+    # (es-MX, en-US, absolute price in whole pesos); the first is the default.
+    sizes: tuple[tuple[str, str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -187,17 +189,50 @@ DEMO_TENANTS = [
                 "Bebidas calientes",
                 "Hot drinks",
                 [
-                    SeedProduct("Americano", "Americano", 45, True, "Espresso doble con agua"),
-                    SeedProduct("Latte", "Latte", 62, True, "Espresso con leche vaporizada"),
-                    SeedProduct("Capuchino", "Cappuccino", 60, True),
-                    SeedProduct("Chocolate caliente", "Hot chocolate", 55, True),
+                    SeedProduct(
+                        "Americano",
+                        "Americano",
+                        45,
+                        True,
+                        "Espresso doble con agua",
+                        sizes=(("12 oz", "12 oz", 45), ("16 oz", "16 oz", 55)),
+                    ),
+                    SeedProduct(
+                        "Latte",
+                        "Latte",
+                        62,
+                        True,
+                        "Espresso con leche vaporizada",
+                        sizes=(("12 oz", "12 oz", 62), ("16 oz", "16 oz", 72)),
+                    ),
+                    SeedProduct(
+                        "Capuchino",
+                        "Cappuccino",
+                        60,
+                        True,
+                        sizes=(("12 oz", "12 oz", 60), ("16 oz", "16 oz", 70)),
+                    ),
+                    SeedProduct(
+                        "Chocolate caliente",
+                        "Hot chocolate",
+                        55,
+                        True,
+                        sizes=(("12 oz", "12 oz", 55), ("16 oz", "16 oz", 60)),
+                    ),
                 ],
             ),
             SeedCategory(
                 "Bebidas frías",
                 "Cold drinks",
                 [
-                    SeedProduct("Cold brew", "Cold brew", 65, True, "Extracción en frío 18 h"),
+                    SeedProduct(
+                        "Cold brew",
+                        "Cold brew",
+                        65,
+                        True,
+                        "Extracción en frío 18 h",
+                        sizes=(("16 oz", "16 oz", 65),),
+                    ),
                     SeedProduct("Frappé de caramelo", "Caramel frappé", 75, True),
                 ],
             ),
@@ -218,14 +253,6 @@ DEMO_TENANTS = [
             SeedSupply("Jarabe de vainilla", "ml", 300, 200, 25),
         ],
         modifiers=[
-            SeedModifierGroup(
-                "Tamaño",
-                "Size",
-                "SINGLE",
-                True,
-                [("Chico", "Small", 0, True), ("Grande", "Large", 10, False)],
-                ["Americano", "Latte", "Capuchino", "Chocolate caliente", "Cold brew"],
-            ),
             SeedModifierGroup(
                 "Leche",
                 "Milk",
@@ -356,6 +383,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
             created["products"] += _seed_catalog(s, tenant_id, t.catalog)
             _seed_club(s, tenant_id, t.customers)
             _seed_modifiers(s, tenant_id, t.modifiers)
+            _seed_sizes(s, tenant_id, t.catalog)
             _seed_supplies(s, tenant_id, t.supplies)
         log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
 
@@ -463,6 +491,67 @@ def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) ->
                 "WHERE p.name_i18n ->> 'es-MX' = ANY(:names) AND p.archived_at IS NULL"
             ),
             {"t": tenant_id, "g": gid, "o": order, "names": g.products},
+        )
+
+
+def _seed_sizes(s, tenant_id: uuid.UUID, catalog: list[SeedCategory]) -> None:
+    """Demo sizes with their own price, for demo products that never had sizes.
+
+    Older dev databases priced sizes through a shared "Tamaño" option group;
+    a product that gets its sizes here stops using that group.
+    """
+    for cat in catalog:
+        for p in cat.products:
+            if not p.sizes:
+                continue
+            pid = s.execute(
+                text(
+                    "SELECT id FROM kafium.products WHERE name_i18n ->> 'es-MX' = :n "
+                    "AND archived_at IS NULL LIMIT 1"
+                ),
+                {"n": p.name},
+            ).scalar()
+            if (
+                pid is None
+                or s.execute(
+                    text("SELECT 1 FROM kafium.product_variants WHERE product_id = :p LIMIT 1"),
+                    {"p": pid},
+                ).first()
+            ):
+                continue
+            for order, (es, en, pesos) in enumerate(p.sizes):
+                s.execute(
+                    text(
+                        "INSERT INTO kafium.product_variants (tenant_id, product_id, name_i18n, "
+                        "price_minor, is_default, display_order) "
+                        "VALUES (:t, :p, CAST(:n AS jsonb), :price, :d, :o)"
+                    ),
+                    {
+                        "t": tenant_id,
+                        "p": pid,
+                        "n": json.dumps({"es-MX": es, "en-US": en}, ensure_ascii=False),
+                        "price": pesos * 100,
+                        "d": order == 0,
+                        "o": order,
+                    },
+                )
+            s.execute(
+                text(
+                    "DELETE FROM kafium.product_modifier_groups l USING kafium.modifier_groups g "
+                    "WHERE g.id = l.group_id AND l.product_id = :p "
+                    "AND g.name_i18n ->> 'es-MX' = 'Tamaño'"
+                ),
+                {"p": pid},
+            )
+    # The old shared demo "Tamaño" group, once no product uses it, is retired.
+    if any(p.sizes for cat in catalog for p in cat.products):
+        s.execute(
+            text(
+                "UPDATE kafium.modifier_groups g SET archived_at = now(), version = version + 1 "
+                "WHERE g.name_i18n ->> 'es-MX' = 'Tamaño' AND g.archived_at IS NULL "
+                "AND NOT EXISTS (SELECT 1 FROM kafium.product_modifier_groups l "
+                "WHERE l.group_id = g.id)"
+            )
         )
 
 

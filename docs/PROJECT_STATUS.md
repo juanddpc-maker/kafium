@@ -34,6 +34,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | R-1 | Reportes: sales by business date (today / 7 / 30 days / month, one or all branches): totals, by day (bar chart), hour, product, payment method, sizes/extras. Corte de caja per branch: open with float, live expected cash, close once with counted cash (difference frozen; Idempotency-Key; one open drawer per branch; closed sessions final by trigger); permission `cash.manage` (cashiers + managers), migration 0011 | Done, branch `phase-1-reports` |
 | I-1 | Inventario básico: supplies per cafeteria (unit, warn-below minimum), stock per branch = sum of an append-only movement ledger (receipt with unit cost, waste with reason, physical count storing the counted quantity and computed delta), Idempotency-Key on every movement, low-stock filter; permissions `inventory.read` (incl. barista) / `inventory.write`; demo supplies with opening stock; migration 0012. Recipe-based deduction on sale is not built yet | Done, branch `phase-1-stock` |
 | P-1 | POS customer panel: after picking a Club customer (scan/code/name/mobile) the POS shows stamps, visits, total spent, average ticket, last visit, favourites (tap to add) and the last 5 orders with options and notes; "Repetir" refills the cart at today's prices and skips archived products/options with a notice. `GET /pos/customers/{id}/activity` (pos.access, RLS-scoped) | Done, branch `phase-1-pos-customer` |
+| V-1 | Sizes with their own price per product (`product_variants`, A-10, migration 0013): owner types the price of each size on the product (blank = not sold in that size; sizes used by other products are offered); POS size picker; order lines snapshot `variant_id` + `variant_name_snapshot`; customer menu lists each size's price; kitchen shows the size; Reportes splits products by size; repeat-order keeps the size. Shared groups stay for milk/syrups/extras. Demo Casa Café now uses 12 oz/16 oz sizes; the old shared "Tamaño" demo group is retired by the seed | Done, branch `phase-1-size-prices` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
@@ -41,10 +42,10 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 253 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
+- pytest: 259 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 47 passed
-- Playwright: 33 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
+- Playwright: 34 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 

@@ -13,17 +13,17 @@ test("sizes and extras change the price at the POS and reach the kitchen", async
   await signIn(cashier, "cajero", "Cajero-Demo-2026");
   await cashier.getByTestId("branch-picker").selectOption({ label: "Centro" });
 
-  // Latte $62 + Grande $10 + Avena $12 + Shot extra $15 = $99.
+  // Latte 16 oz $72 + Avena $12 + Shot extra $15 = $99.
   await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
   const chooser = cashier.getByTestId("pos-options");
-  await expect(chooser.getByRole("button", { name: "Chico", pressed: true })).toBeVisible();
-  await chooser.getByTestId("pos-option").filter({ hasText: "Grande" }).click();
+  await expect(chooser.getByRole("button", { name: /12 oz/, pressed: true })).toBeVisible();
+  await chooser.getByTestId("pos-size").filter({ hasText: "16 oz" }).click();
   await chooser.getByTestId("pos-option").filter({ hasText: "Avena" }).click();
   await chooser.getByTestId("pos-option").filter({ hasText: "Shot extra" }).click();
   await chooser.getByTestId("pos-options-note").fill("sin canela");
   await expect(cashier.getByTestId("pos-options-add")).toHaveText("Agregar · $99.00");
   await cashier.getByTestId("pos-options-add").click();
-  await expect(cashier.getByTestId("pos-line-options")).toHaveText("Grande, Avena, Shot extra");
+  await expect(cashier.getByTestId("pos-line-options")).toHaveText("16 oz, Avena, Shot extra");
   await expect(cashier.getByTestId("pos-total")).toHaveText("$99.00");
   await cashier.getByLabel("Nombre del cliente (opcional)").fill(label);
   await cashier.getByTestId("pos-charge").click();
@@ -33,15 +33,50 @@ test("sizes and extras change the price at the POS and reach the kitchen", async
   await signIn(barista, "barista", "Barista-Demo-2026");
   await barista.getByTestId("branch-picker").selectOption({ label: "Centro" });
   const card = barista.getByTestId("kitchen-order").filter({ hasText: label });
-  await expect(card.getByTestId("kitchen-modifiers")).toHaveText("Grande, Avena, Shot extra");
+  await expect(card.getByTestId("kitchen-size")).toHaveText("16 oz");
+  await expect(card.getByTestId("kitchen-modifiers")).toHaveText("Avena, Shot extra");
   await expect(card.getByTestId("kitchen-note")).toHaveText("sin canela");
 });
 
-test("the customer menu lists sizes and extras with their price", async ({ page }) => {
+test("the customer menu lists each size's price and the extras", async ({ page }) => {
   await page.goto("/t/casacafe/menu");
   const latte = page.getByTestId("menu-item").filter({ hasText: "Latte" });
-  await expect(latte.getByTestId("menu-options")).toContainText("Grande +$10.00");
+  await expect(latte.getByTestId("menu-sizes")).toHaveText(/12 oz\s*\$62\.00\s*16 oz\s*\$72\.00/);
   await expect(latte.getByTestId("menu-options")).toContainText("Avena +$12.00");
+  const chocolate = page.getByTestId("menu-item").filter({ hasText: "Chocolate caliente" });
+  await expect(chocolate.getByTestId("menu-sizes")).toHaveText(
+    /12 oz\s*\$55\.00\s*16 oz\s*\$60\.00/,
+  );
+});
+
+test("the owner sets a price per size, and a blank size isn't sold", async ({ browser }) => {
+  const name = `Moka E2E ${Date.now().toString(36)}`;
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, "admin", "CasaCafe-Demo-2026");
+  await expect(owner).toHaveURL(/\/t\/casacafe\/admin$/);
+  await owner.goto("/t/casacafe/products");
+  const hot = owner.getByRole("region", { name: "Bebidas calientes" });
+  await hot.getByRole("button", { name: "Nuevo producto" }).click();
+  const form = owner.getByTestId("product-form");
+  await form.getByLabel("Nombre (español)").fill(name);
+  // The cafeteria's sizes are offered; 12 oz $75, 16 oz $80, nothing else.
+  await form.getByLabel("Precio de 12 oz").fill("75");
+  await form.getByLabel("Precio de 16 oz").fill("80");
+  await form.getByRole("button", { name: "Crear" }).click();
+  const row = owner.getByTestId("product-row").filter({ hasText: name });
+  await expect(row.getByTestId("product-price")).toHaveText("12 oz $75.00 · 16 oz $80.00");
+
+  // Only 16 oz from now on.
+  await row.getByRole("button", { name: "Editar" }).click();
+  await owner.getByTestId("product-form").getByLabel("Precio de 12 oz").fill("");
+  await owner.getByTestId("product-form").getByRole("button", { name: "Guardar" }).click();
+  await expect(row.getByTestId("product-price")).toHaveText("16 oz $80.00");
+
+  const cashier = await (await browser.newContext()).newPage();
+  await signIn(cashier, "cajero", "Cajero-Demo-2026");
+  await cashier.getByTestId("pos-product").filter({ hasText: name }).click();
+  await expect(cashier.getByTestId("pos-line-options")).toHaveText("16 oz");
+  await expect(cashier.getByTestId("pos-total")).toHaveText("$80.00");
 });
 
 test("the owner sees option groups on the products page", async ({ page }) => {
@@ -49,11 +84,12 @@ test("the owner sees option groups on the products page", async ({ page }) => {
   await expect(page).toHaveURL(/\/t\/casacafe\/admin$/);
   await page.goto("/t/casacafe/products");
   const groups = page.getByTestId("modifiers-manager");
-  await expect(groups.getByTestId("modifier-group").filter({ hasText: "Tamaño" })).toContainText(
-    "+$10.00",
+  await expect(groups.getByTestId("modifier-group").filter({ hasText: "Leche" })).toContainText(
+    "+$12.00",
   );
   const latte = page.getByTestId("product-row").filter({ hasText: "Latte" });
-  await expect(latte.getByTestId("product-groups")).toHaveText("Tamaño · Leche · Extras");
+  await expect(latte.getByTestId("product-groups")).toHaveText("Leche · Extras");
+  await expect(latte.getByTestId("product-price")).toHaveText("12 oz $62.00 · 16 oz $72.00");
 });
 
 test("the POS suggests customers while typing, without accents", async ({ page }) => {

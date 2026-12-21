@@ -30,6 +30,7 @@ class HourRow(BaseModel):
 
 class ProductRow(BaseModel):
     name: dict[str, str]
+    variant: dict[str, str] | None = None
     quantity: int
     sales_minor: int
 

@@ -156,6 +156,49 @@ class ModifierOptionPatch(BaseModel):
         return _short_name(v) if v is not None else None
 
 
+def _size_name(v: I18nText) -> I18nText:
+    if len(v.es_mx) > 40 or (v.en_us and len(v.en_us) > 40):
+        raise ValueError("size name too long (max 40)")
+    return v
+
+
+class VariantIn(BaseModel):
+    """One size of a product. `id` keeps an existing size; without it a new one is made."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str | None = None
+    name: I18nText
+    price_minor: int = Field(ge=0, le=100_000_000)
+    is_default: bool = False
+
+    _n = field_validator("name")(_size_name)
+
+
+class ProductVariantsIn(BaseModel):
+    """The product's full list of sizes, in display order. Empty = sold as itself."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    variants: list[VariantIn] = Field(max_length=8)
+
+    @model_validator(mode="after")
+    def _unique_names(self) -> ProductVariantsIn:
+        names = [v.name.es_mx.casefold() for v in self.variants]
+        if len(names) != len(set(names)):
+            raise ValueError("size names must be different")
+        if sum(v.is_default for v in self.variants) > 1:
+            raise ValueError("only one default size")
+        return self
+
+
+class VariantOut(BaseModel):
+    id: str
+    name: dict[str, str]
+    price_minor: int
+    is_default: bool
+
+
 class ProductGroupsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -193,6 +236,7 @@ class ProductOut(BaseModel):
     display_order: int
     version: int
     modifier_group_ids: list[str] = []
+    variants: list[VariantOut] = []
 
 
 class CategoryOut(BaseModel):
@@ -217,6 +261,7 @@ class MenuProduct(BaseModel):
     price_minor: int
     is_loyalty_eligible: bool
     modifier_groups: list[ModifierGroupOut] = []
+    variants: list[VariantOut] = []
 
 
 class MenuCategory(BaseModel):

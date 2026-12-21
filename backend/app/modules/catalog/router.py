@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 
 from app.core.tenant import CurrentTenant
-from app.modules.catalog import modifiers, service
+from app.modules.catalog import modifiers, service, variants
 from app.modules.catalog.schemas import (
     CatalogOut,
     CategoryIn,
@@ -18,6 +18,7 @@ from app.modules.catalog.schemas import (
     ProductGroupsIn,
     ProductIn,
     ProductPatch,
+    ProductVariantsIn,
 )
 from app.modules.identity.security import CsrfProtected, require_permission
 from app.modules.identity.service import AuthenticatedUser
@@ -126,3 +127,11 @@ def set_product_groups(
 def public_menu(tenant: CurrentTenant) -> MenuOut:
     """Public menu: active categories and products of one cafeteria."""
     return service.public_menu(tenant.id)
+
+
+@router.put("/products/{product_id}/variants", status_code=204)
+def set_product_variants(
+    _: CurrentTenant, product_id: str, body: ProductVariantsIn, user: Writer, __: CsrfProtected
+) -> Response:
+    variants.set_product_variants(user, product_id, body)
+    return Response(status_code=204)

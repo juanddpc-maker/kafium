@@ -13,7 +13,9 @@ test("each customer menu shows only its own products with prices in pesos", asyn
   const casa = page.getByTestId("menu");
   await expect(casa.getByRole("heading", { name: "Bebidas calientes" })).toBeVisible();
   const americano = casa.getByTestId("menu-item").filter({ hasText: "Americano" });
-  await expect(americano.getByTestId("menu-price")).toHaveText("$45.00");
+  await expect(americano.getByTestId("menu-sizes")).toHaveText(
+    /12 oz\s*\$45\.00\s*16 oz\s*\$55\.00/,
+  );
   await expect(casa.getByText("Pour over Chiapas")).toHaveCount(0);
 
   await page.goto("/t/cafeorigen/menu");

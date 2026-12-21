@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.db import tenant_tx
 from app.core.errors import ProblemError
 from app.modules.catalog.modifiers import load_groups, load_links
+from app.modules.catalog.variants import load_variants
 from app.modules.club.service import loyalty_settings_in, post_ledger
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.orders.schemas import (
@@ -115,7 +116,8 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
     items: dict[uuid.UUID, list[OrderItemOut]] = defaultdict(list)
     for it in s.execute(
         text(
-            "SELECT id, order_id, product_name_snapshot, quantity, unit_price_minor, "
+            "SELECT id, order_id, product_name_snapshot, variant_name_snapshot, quantity, "
+            "unit_price_minor, "
             "modifiers_total_minor, line_total_minor, note FROM kafium.order_items "
             "WHERE order_id = ANY(:ids) ORDER BY order_id, line_no"
         ),
@@ -124,6 +126,7 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
         items[it.order_id].append(
             OrderItemOut(
                 name=it.product_name_snapshot,
+                variant=it.variant_name_snapshot,
                 quantity=it.quantity,
                 unit_price_minor=it.unit_price_minor,
                 modifiers_total_minor=it.modifiers_total_minor,
@@ -261,15 +264,26 @@ def _insert_sale(
 
     groups = load_groups(s, active_only=True)
     links = load_links(s)
+    sizes = load_variants(s)
     lines = []
     for pid, line in zip(ids, body.items, strict=True):
+        variant = _choose_variant(line.variant_id, sizes.get(pid, []))
         chosen = _choose_options(
             line.option_ids, [groups[g] for g in links.get(pid, []) if g in groups]
         )
         mod_total = sum(delta for _, _, delta in chosen)
-        unit = products[pid].base_price_minor
-        lines.append((products[pid], line.quantity, (unit + mod_total) * line.quantity, chosen))
-    subtotal = sum(total for _, _, total, _ in lines)
+        unit = variant.price_minor if variant else products[pid].base_price_minor
+        lines.append(
+            (
+                products[pid],
+                line.quantity,
+                (unit + mod_total) * line.quantity,
+                chosen,
+                variant,
+                unit,
+            )
+        )
+    subtotal = sum(line[2] for line in lines)
 
     # Club: stamps for each eligible unit; a reward makes the dearest one free.
     customer = None
@@ -290,7 +304,7 @@ def _insert_sale(
     club = loyalty_settings_in(s, user.tenant_id) if customer else None  # type: ignore[arg-type]
     club_active = bool(club and club.is_active)
     eligible = [
-        total // qty for p, qty, total, _ in lines if p.is_loyalty_eligible for _ in range(qty)
+        total // qty for p, qty, total, *_ in lines if p.is_loyalty_eligible for _ in range(qty)
     ]
     discount = 0
     if body.redeem_reward:
@@ -362,15 +376,15 @@ def _insert_sale(
         },
     ).scalar_one()
 
-    for line_no, (p, qty, line_total, chosen) in enumerate(lines, start=1):
+    for line_no, (p, qty, line_total, chosen, variant, unit) in enumerate(lines, start=1):
         item_id = s.execute(
             text(
                 "INSERT INTO kafium.order_items (tenant_id, order_id, product_id, "
                 "category_id_snapshot, product_name_snapshot, sku_snapshot, quantity, "
                 "unit_price_minor, modifiers_total_minor, line_total_minor, "
-                "is_loyalty_eligible, line_no, note) "
+                "is_loyalty_eligible, line_no, note, variant_id, variant_name_snapshot) "
                 "VALUES (:tid, :oid, :pid, :cid, CAST(:name AS jsonb), :sku, :qty, :unit, "
-                ":mods, :lt, :loyal, :no, :note) RETURNING id"
+                ":mods, :lt, :loyal, :no, :note, :vid, CAST(:vname AS jsonb)) RETURNING id"
             ),
             {
                 "tid": user.tenant_id,
@@ -380,12 +394,14 @@ def _insert_sale(
                 "name": json.dumps(p.name_i18n, ensure_ascii=False),
                 "sku": p.sku,
                 "qty": qty,
-                "unit": p.base_price_minor,
+                "unit": unit,
                 "mods": sum(delta for _, _, delta in chosen),
                 "lt": line_total,
                 "loyal": p.is_loyalty_eligible,
                 "no": line_no,
                 "note": body.items[line_no - 1].note,
+                "vid": uuid.UUID(variant.id) if variant else None,
+                "vname": json.dumps(variant.name, ensure_ascii=False) if variant else None,
             },
         ).scalar_one()
         for position, (group, option, delta) in enumerate(chosen):
@@ -448,6 +464,21 @@ def _insert_sale(
     for machine, to in (("ORDER", "PLACED"), ("PAYMENT", "PAID"), ("FULFILLMENT", "PENDING")):
         _history(s, user, order_id, machine, None, to)
     return order_id
+
+
+def _choose_variant(raw_id: str | None, variants: list[Any]) -> Any:
+    """The size sold: the one asked for, else the product's default size.
+    Products without sizes are sold as themselves (None)."""
+    if not variants:
+        if raw_id:
+            raise _problem(422, "orders.variant_invalid", "This product has no sizes")
+        return None
+    if raw_id is None:
+        return next((v for v in variants if v.is_default), variants[0])
+    found = next((v for v in variants if v.id == raw_id), None)
+    if found is None:
+        raise _problem(422, "orders.variant_invalid", "That size isn't sold for this product")
+    return found
 
 
 def _choose_options(raw_ids: list[str], product_groups: list[Any]) -> list[tuple[Any, Any, int]]:
@@ -646,6 +677,7 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
         for it in s.execute(
             text(
                 "SELECT id, order_id, product_id, product_name_snapshot, quantity, "
+                "variant_id, variant_name_snapshot, "
                 "line_total_minor, note FROM kafium.order_items "
                 "WHERE order_id = ANY(:ids) ORDER BY order_id, line_no"
             ),
@@ -656,6 +688,8 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
                 RepeatLine(
                     product_id=str(it.product_id),
                     name=it.product_name_snapshot,
+                    variant_id=str(it.variant_id) if it.variant_id else None,
+                    variant=it.variant_name_snapshot,
                     quantity=it.quantity,
                     option_ids=[o[0] for o in chosen],
                     options=[o[1] for o in chosen],

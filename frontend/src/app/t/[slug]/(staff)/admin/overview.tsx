@@ -44,6 +44,7 @@ type SalesToday = {
     items: {
       name: Record<string, string>;
       quantity: number;
+      variant?: Record<string, string> | null;
       modifiers?: { group: Record<string, string>; name: Record<string, string> }[];
     }[];
   }[];
@@ -230,7 +231,8 @@ function TodaySales({ stats }: { stats: Record<string, string> }) {
                       {o.items
                         .map((i) => {
                           const extras = (i.modifiers ?? []).map((m) => text(m.name)).join(", ");
-                          return `${i.quantity}× ${text(i.name)}${extras ? ` (${extras})` : ""}`;
+                          const size = i.variant ? ` ${text(i.variant)}` : "";
+                          return `${i.quantity}× ${text(i.name)}${size}${extras ? ` (${extras})` : ""}`;
                         })
                         .join(", ")}
                     </td>

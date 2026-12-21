@@ -29,6 +29,13 @@ type Product = {
   is_active: boolean;
   is_loyalty_eligible: boolean;
   modifier_group_ids: string[];
+  variants: Variant[];
+};
+type Variant = {
+  id: string;
+  name: Record<string, string>;
+  price_minor: number;
+  is_default: boolean;
 };
 type Option = {
   id: string;
@@ -54,6 +61,8 @@ type ClubCustomer = {
 type RepeatLine = {
   product_id: string;
   name: Record<string, string>;
+  variant_id: string | null;
+  variant: Record<string, string> | null;
   quantity: number;
   option_ids: string[];
   options: Record<string, string>[];
@@ -86,6 +95,7 @@ type Catalog = {
 type Line = {
   key: string;
   product: Product;
+  variant: Variant | null;
   options: Option[];
   note: string;
   unit: number;
@@ -115,6 +125,7 @@ const POS_ERRORS = new Set([
   "orders.option_invalid",
   "orders.option_too_many",
   "orders.option_required",
+  "orders.variant_invalid",
 ]);
 
 const QUICK_NOTES = ["noCinnamon", "noSugar", "extraHot", "lightIce"] as const;
@@ -212,12 +223,12 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   }
 
   function tap(product: Product) {
-    if (groupsOf(product).length > 0) setChoosing(product);
-    else add(product, [], "");
+    if (groupsOf(product).length > 0 || product.variants.length > 1) setChoosing(product);
+    else add(product, product.variants[0] ?? null, [], "");
   }
 
-  function add(product: Product, options: Option[], note: string) {
-    edit(withLine(lines, product, options, note, 1));
+  function add(product: Product, variant: Variant | null, options: Option[], note: string) {
+    edit(withLine(lines, product, variant, options, note, 1));
   }
 
   /** Adds a past order's lines again, with today's prices; skips what is no longer sold. */
@@ -233,11 +244,16 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
     for (const l of past) {
       const product = products.get(l.product_id);
       const chosen = l.option_ids.map((id) => options.get(id));
-      if (!product?.is_active || chosen.some((o) => !o?.is_active)) {
+      // The same size if it's still sold; a product that now has no sizes sells as itself.
+      const variant = l.variant_id
+        ? (product?.variants.find((v) => v.id === l.variant_id) ?? null)
+        : null;
+      const sizeGone = product && product.variants.length > 0 && !variant;
+      if (!product?.is_active || sizeGone || chosen.some((o) => !o?.is_active)) {
         skipped += 1;
         continue;
       }
-      next = withLine(next, product, chosen as Option[], l.note ?? "", l.quantity);
+      next = withLine(next, product, variant, chosen as Option[], l.note ?? "", l.quantity);
     }
     edit(next);
     return skipped;
@@ -292,6 +308,7 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           customer_label: customer.trim() || null,
           items: lines.map((l) => ({
             product_id: l.product.id,
+            variant_id: l.variant?.id ?? null,
             quantity: l.quantity,
             option_ids: l.options.map((o) => o.id),
             note: l.note.trim() || null,
@@ -379,8 +396,8 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           money={money}
           text={text}
           onCancel={() => setChoosing(null)}
-          onAdd={(options, note) => {
-            add(choosing, options, note);
+          onAdd={(variant, options, note) => {
+            add(choosing, variant, options, note);
             setChoosing(null);
           }}
         />
@@ -434,8 +451,12 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
                     >
                       <span className="font-medium leading-tight">{text(p.name)}</span>
                       <span className="text-sm tabular-nums text-muted-foreground">
-                        {money(p.price_minor)}
-                        {p.modifier_group_ids.length > 0 ? (
+                        {p.variants.length > 1
+                          ? t("options.from", {
+                              price: money(Math.min(...p.variants.map((v) => v.price_minor))),
+                            })
+                          : money(p.variants[0]?.price_minor ?? p.price_minor)}
+                        {p.modifier_group_ids.length > 0 || p.variants.length > 1 ? (
                           <span className="ml-1 text-xs">· {t("options.has")}</span>
                         ) : null}
                       </span>
@@ -471,9 +492,12 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
               <li key={l.key} className="flex items-center gap-2 py-2" data-testid="pos-line">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{text(l.product.name)}</p>
-                  {l.options.length > 0 ? (
+                  {l.variant || l.options.length > 0 ? (
                     <p className="text-xs text-muted-foreground" data-testid="pos-line-options">
-                      {l.options.map((o) => text(o.name)).join(", ")}
+                      {[l.variant, ...l.options]
+                        .filter((x) => x !== null)
+                        .map((x) => text(x.name))
+                        .join(", ")}
                     </p>
                   ) : null}
                   <p className="text-xs tabular-nums text-muted-foreground">{money(l.unit)}</p>
@@ -826,10 +850,13 @@ function OptionsChooser({
   money: (minor: number) => string;
   text: (v: Record<string, string>) => string;
   onCancel: () => void;
-  onAdd: (options: Option[], note: string) => void;
+  onAdd: (variant: Variant | null, options: Option[], note: string) => void;
 }) {
   const t = useTranslations("pos");
   const [note, setNoteText] = useState("");
+  const [variant, setVariant] = useState<Variant | null>(
+    () => product.variants.find((v) => v.is_default) ?? product.variants[0] ?? null,
+  );
   const [picked, setPicked] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(
       groups.map((g) => [g.id, g.options.filter((o) => o.is_default).map((o) => o.id)]),
@@ -837,7 +864,8 @@ function OptionsChooser({
   );
   const chosen = groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)));
   const missing = groups.filter((g) => g.is_required && !(picked[g.id]?.length ?? 0));
-  const unit = product.price_minor + chosen.reduce((sum, o) => sum + o.price_delta_minor, 0);
+  const base = variant?.price_minor ?? product.price_minor;
+  const unit = base + chosen.reduce((sum, o) => sum + o.price_delta_minor, 0);
 
   function toggle(g: Group, optionId: string) {
     setPicked((prev) => {
@@ -868,12 +896,42 @@ function OptionsChooser({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-lg font-semibold">{text(product.name)}</p>
-            <p className="text-sm text-muted-foreground">{money(product.price_minor)}</p>
+            <p className="text-sm text-muted-foreground">{money(base)}</p>
           </div>
           <Button variant="ghost" size="icon" aria-label={t("options.close")} onClick={onCancel}>
             <X className="size-4" aria-hidden="true" />
           </Button>
         </div>
+        {product.variants.length > 1 ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-semibold">{t("options.size")}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {product.variants.map((v) => {
+                const on = variant?.id === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setVariant(v)}
+                    className={cn(
+                      "flex flex-col items-start rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      on
+                        ? "border-tenant-accent bg-tenant-accent/10"
+                        : "border-border hover:border-tenant-accent",
+                    )}
+                    data-testid="pos-size"
+                  >
+                    <span className="text-sm font-medium">{text(v.name)}</span>
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      {money(v.price_minor)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ) : null}
         {groups.map((g) => (
           <fieldset key={g.id} className="flex flex-col gap-2">
             <legend className="mb-1 flex items-center gap-2 text-sm font-semibold">
@@ -950,7 +1008,7 @@ function OptionsChooser({
         <Button
           className="w-full"
           disabled={missing.length > 0}
-          onClick={() => onAdd(chosen, note)}
+          onClick={() => onAdd(variant, chosen, note)}
           data-testid="pos-options-add"
           autoFocus
         >
@@ -997,18 +1055,23 @@ function LineNote({ note, onChange }: { note: string; onChange: (v: string) => v
 function withLine(
   lines: Line[],
   product: Product,
+  variant: Variant | null,
   options: Option[],
   note: string,
   quantity: number,
 ): Line[] {
   const clean = note.trim();
-  const key = [product.id, ...options.map((o) => o.id).sort(), clean].join("|");
-  const unit = product.price_minor + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
+  const key = [product.id, variant?.id ?? "", ...options.map((o) => o.id).sort(), clean].join("|");
+  const base = variant?.price_minor ?? product.price_minor;
+  const unit = base + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
   return lines.some((l) => l.key === key)
     ? lines.map((l) =>
         l.key === key ? { ...l, quantity: Math.min(99, l.quantity + quantity) } : l,
       )
-    : [...lines, { key, product, options, note: clean, unit, quantity: Math.min(99, quantity) }];
+    : [
+        ...lines,
+        { key, product, variant, options, note: clean, unit, quantity: Math.min(99, quantity) },
+      ];
 }
 
 /** The chosen customer: stamps, totals, favourites and last orders to repeat. */
@@ -1160,6 +1223,7 @@ function CustomerPanel({
                           .map(
                             (l) =>
                               `${l.quantity}× ${text(l.name)}` +
+                              (l.variant ? ` ${text(l.variant)}` : "") +
                               (l.options.length
                                 ? ` (${l.options.map((x) => text(x)).join(", ")})`
                                 : "") +
