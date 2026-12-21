@@ -109,11 +109,12 @@ def sales_report(
         ).all()
         products = s.execute(
             text(
-                "SELECT i.product_id, (array_agg(i.product_name_snapshot "  # noqa: S608 - fixed SQL fragments, values bound
-                "ORDER BY o.placed_at DESC))[1] AS name, sum(i.quantity) AS qty, "
+                "SELECT i.product_id, i.variant_id, (array_agg(i.product_name_snapshot "  # noqa: S608 - fixed SQL fragments, values bound
+                "ORDER BY o.placed_at DESC))[1] AS name, (array_agg(i.variant_name_snapshot "
+                "ORDER BY o.placed_at DESC))[1] AS variant, sum(i.quantity) AS qty, "
                 "sum(i.line_total_minor) AS sales FROM kafium.order_items i "
                 f"JOIN kafium.orders o ON o.id = i.order_id WHERE {where} "
-                "GROUP BY i.product_id ORDER BY sales DESC, qty DESC LIMIT 20"
+                "GROUP BY i.product_id, i.variant_id ORDER BY sales DESC, qty DESC LIMIT 20"
             ),
             p,
         ).all()
@@ -166,7 +167,10 @@ def sales_report(
         by_day=by_day,
         by_hour=[HourRow(hour=r.h, orders=r.n, sales_minor=int(r.sales)) for r in hours],
         by_product=[
-            ProductRow(name=r.name, quantity=int(r.qty), sales_minor=int(r.sales)) for r in products
+            ProductRow(
+                name=r.name, variant=r.variant, quantity=int(r.qty), sales_minor=int(r.sales)
+            )
+            for r in products
         ],
         by_option=[
             OptionRow(name=r.name, quantity=int(r.qty), sales_minor=int(r.sales)) for r in options

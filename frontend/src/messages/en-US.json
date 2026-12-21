@@ -182,7 +182,15 @@
       "category": "Category",
       "active": "Visible on the menu",
       "loyaltyEligible": "Earns Club stamps (delivery 3)",
-      "groups": "Sizes and extras it offers"
+      "groups": "Milk, syrups and extras it offers",
+      "sizes": "Sizes and prices",
+      "sizesHint": "Enter the price of each size this product comes in. Leave blank the ones it isn't sold in. Without sizes it sells at the price above.",
+      "sizeName": "Size",
+      "sizePrice": "Price of {size}",
+      "sizeNotSold": "Not sold",
+      "sizeDefault": "Suggested first",
+      "addSize": "Add size",
+      "priceFromSizes": "Comes from the sizes"
     },
     "errors": {
       "price": "Enter a valid price, for example 45 or 45.50.",
@@ -194,7 +202,10 @@
       "catalog_sku_taken": "Another product already uses that SKU.",
       "auth_forbidden": "Your role can't make this change.",
       "generic": "Couldn't save. Check the data and try again.",
-      "catalog_group_invalid": "One of the option groups no longer exists. We reloaded the data."
+      "catalog_group_invalid": "One of the option groups no longer exists. We reloaded the data.",
+      "sizePrice": "Check the price of {size}.",
+      "sizeDuplicate": "Two sizes have the same name.",
+      "catalog_variant_invalid": "That size no longer exists. Reload the page."
     },
     "saved": "Saved."
   },
@@ -280,7 +291,8 @@
       "loyalty_inactive": "The Club is not active.",
       "orders_option_invalid": "An option no longer exists for that product. We reloaded the catalog.",
       "orders_option_too_many": "Too many options chosen in one group.",
-      "orders_option_required": "A required option is missing (for example the size)."
+      "orders_option_required": "A required option is missing (for example the size).",
+      "orders_variant_invalid": "That size isn't sold for this product."
     },
     "options": {
       "has": "options",
@@ -288,7 +300,9 @@
       "required": "Required",
       "optional": "Optional",
       "upTo": "Up to {max}",
-      "add": "Add · {price}"
+      "add": "Add · {price}",
+      "size": "Size",
+      "from": "from {price}"
     },
     "note": {
       "label": "Note for the bar",

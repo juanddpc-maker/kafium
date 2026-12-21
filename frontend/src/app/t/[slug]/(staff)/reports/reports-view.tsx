@@ -37,7 +37,12 @@ type Report = {
   };
   by_day: { date: string; orders: number; sales_minor: number }[];
   by_hour: { hour: number; orders: number; sales_minor: number }[];
-  by_product: { name: Record<string, string>; quantity: number; sales_minor: number }[];
+  by_product: {
+    name: Record<string, string>;
+    variant: Record<string, string> | null;
+    quantity: number;
+    sales_minor: number;
+  }[];
   by_option: { name: Record<string, string>; quantity: number; sales_minor: number }[];
   by_method: { method: string; orders: number; total_minor: number }[];
 };
@@ -328,7 +333,12 @@ function SalesReport({ branch }: { branch: string }) {
                   <tbody className="divide-y divide-border">
                     {report.by_product.map((p, i) => (
                       <tr key={i}>
-                        <td className="py-1.5">{text(p.name)}</td>
+                        <td className="py-1.5">
+                          {text(p.name)}
+                          {p.variant ? (
+                            <span className="text-muted-foreground"> · {text(p.variant)}</span>
+                          ) : null}
+                        </td>
                         <td className="py-1.5 text-right tabular-nums">{p.quantity}</td>
                         <td className="py-1.5 text-right tabular-nums">{money(p.sales_minor)}</td>
                       </tr>

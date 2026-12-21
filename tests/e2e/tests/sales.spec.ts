@@ -16,7 +16,7 @@ test("sell at the POS, prepare in the kitchen, see it on the dashboard", async (
   await expect(cashier).toHaveURL(/\/t\/casacafe\/pos$/);
   await cashier.getByTestId("branch-picker").selectOption({ label: "Centro" });
   const americano = cashier.getByTestId("pos-product").filter({ hasText: "Americano" });
-  // Americano has sizes: the chooser opens with "Chico" already picked.
+  // Americano has sizes: the chooser opens with "12 oz" ($45) already picked.
   await americano.click();
   await cashier.getByTestId("pos-options-add").click();
   await americano.click();

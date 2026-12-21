@@ -47,6 +47,10 @@ def option(product: dict, group: str, name: str) -> str:
     return next(o["id"] for o in g["options"] if o["name"]["es-MX"] == name)
 
 
+def size(product: dict, name: str) -> str:
+    return next(v["id"] for v in product["variants"] if v["name"]["es-MX"] == name)
+
+
 def sell(c: TestClient, h: dict, lines: list[dict], **extra: object):
     return c.post(
         f"{CASA}/pos/orders",
@@ -57,7 +61,11 @@ def sell(c: TestClient, h: dict, lines: list[dict], **extra: object):
 
 def test_menu_shows_each_products_groups(client: TestClient) -> None:
     latte = menu_product(client, CASA, "Latte")
-    assert [g["name"]["es-MX"] for g in latte["modifier_groups"]] == ["Tamaño", "Leche", "Extras"]
+    assert [g["name"]["es-MX"] for g in latte["modifier_groups"]] == ["Leche", "Extras"]
+    assert [(v["name"]["es-MX"], v["price_minor"], v["is_default"]) for v in latte["variants"]] == [
+        ("12 oz", 6200, True),
+        ("16 oz", 7200, False),
+    ]
     concha = menu_product(client, CASA, "Concha")
     assert concha["modifier_groups"] == []
     pour = menu_product(client, ORIGEN, "Pour over Chiapas")
@@ -74,8 +82,8 @@ def test_sale_prices_sizes_and_extras_on_the_server(client: TestClient) -> None:
             {
                 "product_id": latte["id"],
                 "quantity": 2,
+                "variant_id": size(latte, "16 oz"),
                 "option_ids": [
-                    option(latte, "Tamaño", "Grande"),
                     option(latte, "Leche", "Avena"),
                     option(latte, "Extras", "Shot extra"),
                     option(latte, "Extras", "Jarabe de vainilla"),
@@ -85,25 +93,41 @@ def test_sale_prices_sizes_and_extras_on_the_server(client: TestClient) -> None:
     )
     assert r.status_code == 201, r.text
     item = r.json()["items"][0]
-    assert item["unit_price_minor"] == 6200
-    assert item["modifiers_total_minor"] == 1000 + 1200 + 1500 + 800
-    assert item["line_total_minor"] == (6200 + 4500) * 2
+    assert item["variant"]["es-MX"] == "16 oz"
+    assert item["unit_price_minor"] == 7200
+    assert item["modifiers_total_minor"] == 1200 + 1500 + 800
+    assert item["line_total_minor"] == (7200 + 3500) * 2
     assert r.json()["total_minor"] == 21400
     assert {m["name"]["es-MX"] for m in item["modifiers"]} == {
-        "Grande",
         "Avena",
         "Shot extra",
         "Jarabe de vainilla",
     }
 
 
-def test_required_size_defaults_to_small(client: TestClient) -> None:
+def test_size_defaults_to_the_first_one(client: TestClient) -> None:
     americano = menu_product(client, CASA, "Americano")
     h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
     r = sell(client, h, [{"product_id": americano["id"], "quantity": 1}])
     item = r.json()["items"][0]
-    assert [m["name"]["es-MX"] for m in item["modifiers"]] == ["Chico"]
+    assert item["variant"]["es-MX"] == "12 oz"
+    assert item["modifiers"] == []
     assert item["line_total_minor"] == 4500
+
+
+def test_each_product_has_its_own_size_prices(client: TestClient) -> None:
+    americano = menu_product(client, CASA, "Americano")
+    chocolate = menu_product(client, CASA, "Chocolate caliente")
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    r = sell(
+        client,
+        h,
+        [
+            {"product_id": americano["id"], "quantity": 1, "variant_id": size(americano, "16 oz")},
+            {"product_id": chocolate["id"], "quantity": 1, "variant_id": size(chocolate, "16 oz")},
+        ],
+    )
+    assert [i["unit_price_minor"] for i in r.json()["items"]] == [5500, 6000]
 
 
 def test_invalid_option_choices_are_refused(client: TestClient) -> None:
@@ -123,10 +147,17 @@ def test_invalid_option_choices_are_refused(client: TestClient) -> None:
         ],
     )
     assert r.json()["code"] == "orders.option_invalid"
-    # Two sizes at once.
-    both = [option(latte, "Tamaño", "Chico"), option(latte, "Tamaño", "Grande")]
+    # Two milks at once.
+    both = [option(latte, "Leche", "Entera"), option(latte, "Leche", "Avena")]
     r = sell(client, h, [{"product_id": latte["id"], "quantity": 1, "option_ids": both}])
     assert r.json()["code"] == "orders.option_too_many"
+    # A size of another product, or a size for a product sold without sizes.
+    americano_16 = size(americano, "16 oz")
+    r = sell(client, h, [{"product_id": latte["id"], "quantity": 1, "variant_id": americano_16}])
+    assert r.json()["code"] == "orders.variant_invalid"
+    concha = menu_product(client, CASA, "Concha")
+    r = sell(client, h, [{"product_id": concha["id"], "quantity": 1, "variant_id": americano_16}])
+    assert r.json()["code"] == "orders.variant_invalid"
     r = sell(client, h, [{"product_id": latte["id"], "quantity": 1, "option_ids": ["nope"]}])
     assert r.json()["code"] == "orders.option_invalid"
 
@@ -142,16 +173,23 @@ def test_reward_covers_the_drink_with_its_extras(client: TestClient) -> None:
         json={"stamps": 10, "reason": "prueba"},
         headers={**h, **key()},
     )
-    grande = option(latte, "Tamaño", "Grande")
+    shot = option(latte, "Extras", "Shot extra")
     r = sell(
         client,
         h,
-        [{"product_id": latte["id"], "quantity": 1, "option_ids": [grande]}],
+        [
+            {
+                "product_id": latte["id"],
+                "quantity": 1,
+                "variant_id": size(latte, "16 oz"),
+                "option_ids": [shot],
+            }
+        ],
         customer_id=customer["id"],
         redeem_reward=True,
     )
     assert r.status_code == 201, r.text
-    assert r.json()["discount_minor"] == 7200 and r.json()["total_minor"] == 0
+    assert r.json()["discount_minor"] == 7200 + 1500 and r.json()["total_minor"] == 0
     assert r.json()["payment"] is None
 
 

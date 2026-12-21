@@ -20,7 +20,9 @@ class OrderLineIn(BaseModel):
 
     product_id: str
     quantity: int = Field(ge=1, le=99)
-    # Chosen sizes/extras; prices come from the catalog.
+    # The size, for products sold in sizes; the default size when left out.
+    variant_id: str | None = None
+    # Chosen extras (milk, syrups…); prices come from the catalog.
     option_ids: list[str] = Field(default_factory=list, max_length=20)
     # Free text for the barista, e.g. "sin canela".
     note: str | None = Field(default=None, max_length=140)
@@ -73,6 +75,7 @@ class OrderItemModifierOut(BaseModel):
 
 class OrderItemOut(BaseModel):
     name: dict[str, str]
+    variant: dict[str, str] | None = None
     quantity: int
     unit_price_minor: int
     modifiers_total_minor: int = 0
@@ -141,6 +144,8 @@ class RepeatLine(BaseModel):
 
     product_id: str
     name: dict[str, str]
+    variant_id: str | None = None
+    variant: dict[str, str] | None = None
     quantity: int
     option_ids: list[str]
     options: list[dict[str, str]]

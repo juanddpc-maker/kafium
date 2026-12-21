@@ -61,6 +61,7 @@ export type PublicMenu = {
       description: Record<string, string>;
       price_minor: number;
       is_loyalty_eligible: boolean;
+      variants?: { id: string; name: Record<string, string>; price_minor: number }[];
       modifier_groups?: {
         id: string;
         name: Record<string, string>;

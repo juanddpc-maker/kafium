@@ -20,6 +20,7 @@ type KitchenOrder = {
   items: {
     name: Record<string, string>;
     quantity: number;
+    variant?: Record<string, string> | null;
     modifiers?: { group: Record<string, string>; name: Record<string, string> }[];
     note?: string | null;
   }[];
@@ -165,6 +166,14 @@ export function KitchenBoard({ slug, branches }: { slug: string; branches: Branc
                       <li key={i}>
                         <span className="font-semibold tabular-nums">{it.quantity}×</span>{" "}
                         {text(it.name)}
+                        {it.variant ? (
+                          <span
+                            className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold"
+                            data-testid="kitchen-size"
+                          >
+                            {text(it.variant)}
+                          </span>
+                        ) : null}
                         {it.modifiers?.length ? (
                           <span
                             className="block pl-5 text-xs text-muted-foreground"

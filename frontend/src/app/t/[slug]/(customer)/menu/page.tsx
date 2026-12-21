@@ -87,16 +87,45 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
                         </p>
                       ) : null}
                     </div>
-                    <p className="shrink-0 font-semibold tabular-nums">
-                      {p.modifier_groups?.length ? (
-                        <span className="mr-1 text-xs font-normal text-muted-foreground">
-                          {m("from")}
+                    {(p.variants?.length ?? 0) > 1 ? (
+                      <dl
+                        className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 text-right tabular-nums"
+                        data-testid="menu-sizes"
+                      >
+                        {p.variants!.map((v) => (
+                          <div key={v.id} className="contents">
+                            <dt className="text-xs leading-6 text-muted-foreground">
+                              {text(v.name)}
+                            </dt>
+                            <dd className="font-semibold">
+                              {formatMoney(v.price_minor, menu.data.currency, locale)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <p className="shrink-0 text-right font-semibold tabular-nums">
+                        {p.modifier_groups?.some((g) =>
+                          g.options.some((o) => o.price_delta_minor > 0),
+                        ) ? (
+                          <span className="mr-1 text-xs font-normal text-muted-foreground">
+                            {m("from")}
+                          </span>
+                        ) : null}
+                        <span data-testid="menu-price">
+                          {formatMoney(
+                            p.variants?.[0]?.price_minor ?? p.price_minor,
+                            menu.data.currency,
+                            locale,
+                          )}
                         </span>
-                      ) : null}
-                      <span data-testid="menu-price">
-                        {formatMoney(p.price_minor, menu.data.currency, locale)}
-                      </span>
-                    </p>
+                        {p.variants?.length === 1 ? (
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {text(p.variants[0]!.name)}
+                          </span>
+                        ) : null}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

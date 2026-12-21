@@ -23,7 +23,16 @@ type Product = {
   display_order: number;
   version: number;
   modifier_group_ids: string[];
+  variants: Variant[];
 };
+type Variant = {
+  id: string;
+  name: Record<string, string>;
+  price_minor: number;
+  is_default: boolean;
+};
+/** What the form sends for the product's sizes (empty = sold as itself). */
+type VariantBody = { id?: string; name: Record<string, string>; price_minor: number };
 type Category = {
   id: string;
   name: Record<string, string>;
@@ -47,6 +56,7 @@ const KNOWN_ERRORS = new Set([
   "catalog.category_invalid",
   "catalog.sku_taken",
   "catalog.group_invalid",
+  "catalog.variant_invalid",
   "auth.forbidden",
 ]);
 
@@ -157,6 +167,15 @@ export function ProductsManager() {
       </p>
     );
   }
+
+  // Size names already used in this cafeteria ("12 oz", "16 oz"), offered on every product.
+  const sizeNames: string[] = [];
+  for (const c of catalog.categories)
+    for (const p of c.products)
+      for (const v of p.variants) {
+        const n = v.name["es-MX"] ?? "";
+        if (n && !sizeNames.some((x) => x.toLowerCase() === n.toLowerCase())) sizeNames.push(n);
+      }
 
   const ArchiveControl = ({ kind, id }: { kind: "categories" | "products"; id: string }) =>
     confirming === id ? (
@@ -285,12 +304,17 @@ export function ProductsManager() {
               busy={busy}
               onCancel={() => setEditing(null)}
               groups={catalog.modifier_groups}
-              onSubmit={async (body, groupIds) => {
+              sizeNames={sizeNames}
+              onSubmit={async (body, groupIds, sizes) => {
                 const created = await write("/catalog/products", "POST", body);
                 if (!created) return;
                 if (created.id && groupIds.length > 0)
                   await write(`/catalog/products/${created.id}/modifier-groups`, "PUT", {
                     group_ids: groupIds,
+                  });
+                if (created.id && sizes.length > 0)
+                  await write(`/catalog/products/${created.id}/variants`, "PUT", {
+                    variants: sizes,
                   });
                 setEditing(null);
               }}
@@ -311,13 +335,23 @@ export function ProductsManager() {
                       busy={busy}
                       onCancel={() => setEditing(null)}
                       groups={catalog.modifier_groups}
-                      onSubmit={async (body, groupIds) => {
+                      sizeNames={sizeNames}
+                      onSubmit={async (body, groupIds, sizes) => {
                         const patch = { ...body, version: p.version };
                         if (!(await write(`/catalog/products/${p.id}`, "PATCH", patch))) return;
                         const before = [...p.modifier_group_ids].sort().join();
                         if ([...groupIds].sort().join() !== before)
                           await write(`/catalog/products/${p.id}/modifier-groups`, "PUT", {
                             group_ids: groupIds,
+                          });
+                        const oldSizes = p.variants.map((v) => ({
+                          id: v.id,
+                          name: v.name,
+                          price_minor: v.price_minor,
+                        }));
+                        if (JSON.stringify(sizes) !== JSON.stringify(oldSizes))
+                          await write(`/catalog/products/${p.id}/variants`, "PUT", {
+                            variants: sizes,
                           });
                         setEditing(null);
                       }}
@@ -361,8 +395,18 @@ export function ProductsManager() {
                         </p>
                       ) : null}
                     </div>
-                    <p className="font-semibold tabular-nums" data-testid="product-price">
-                      {formatMoney(p.price_minor, catalog.currency, locale)}
+                    <p
+                      className="text-right font-semibold tabular-nums"
+                      data-testid="product-price"
+                    >
+                      {p.variants.length > 0
+                        ? p.variants
+                            .map(
+                              (v) =>
+                                `${text(v.name)} ${formatMoney(v.price_minor, catalog.currency, locale)}`,
+                            )
+                            .join(" · ")
+                        : formatMoney(p.price_minor, catalog.currency, locale)}
                     </p>
                     {canWrite ? (
                       <div className="flex items-center gap-1">
@@ -448,6 +492,8 @@ function CategoryForm({
   );
 }
 
+type SizeRow = { id?: string; name: string; nameEn: string; price: string };
+
 type ProductBody = {
   category_id: string;
   name: Record<string, string>;
@@ -463,6 +509,7 @@ function ProductForm({
   categoryId,
   product,
   groups,
+  sizeNames,
   busy,
   onSubmit,
   onCancel,
@@ -471,8 +518,9 @@ function ProductForm({
   categoryId: string;
   product?: Product;
   groups: ModifierGroup[];
+  sizeNames: string[];
   busy: boolean;
-  onSubmit: (body: ProductBody, groupIds: string[]) => Promise<void>;
+  onSubmit: (body: ProductBody, groupIds: string[], sizes: VariantBody[]) => Promise<void>;
   onCancel: () => void;
 }) {
   const t = useTranslations("products");
@@ -488,6 +536,22 @@ function ProductForm({
     loyalty: product?.is_loyalty_eligible ?? true,
   });
   const [groupIds, setGroupIds] = useState<string[]>(product?.modifier_group_ids ?? []);
+  // One row per size: the product's own sizes first, then sizes other products
+  // use (empty price = this product isn't sold in that size).
+  const [sizes, setSizes] = useState<SizeRow[]>(() => {
+    const own = (product?.variants ?? []).map((v) => ({
+      id: v.id,
+      name: v.name["es-MX"] ?? "",
+      nameEn: v.name["en-US"] ?? "",
+      price: minorToInput(v.price_minor),
+    }));
+    const taken = new Set(own.map((r) => r.name.toLowerCase()));
+    const others = sizeNames
+      .filter((n) => !taken.has(n.toLowerCase()))
+      .map((n) => ({ name: n, nameEn: "", price: "" }));
+    return [...own, ...others];
+  });
+  const sold = sizes.filter((r) => r.name.trim() && r.price.trim());
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) =>
     setF((prev) => ({ ...prev, [key]: value }));
@@ -495,7 +559,18 @@ function ProductForm({
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!f.nameEs.trim()) return setError(t("errors.name"));
-    const price = parseToMinor(f.price);
+    const variants: VariantBody[] = [];
+    for (const r of sold) {
+      const minor = parseToMinor(r.price);
+      if (minor === null) return setError(t("errors.sizePrice", { size: r.name.trim() }));
+      const name: Record<string, string> = { "es-MX": r.name.trim() };
+      if (r.nameEn.trim()) name["en-US"] = r.nameEn.trim();
+      variants.push({ ...(r.id ? { id: r.id } : {}), name, price_minor: minor });
+    }
+    const names = variants.map((v) => v.name["es-MX"]!.toLowerCase());
+    if (new Set(names).size !== names.length) return setError(t("errors.sizeDuplicate"));
+    // With sizes, the product's own price is the first size's (used for "desde").
+    const price = variants.length ? variants[0]!.price_minor : parseToMinor(f.price);
     if (price === null) return setError(t("errors.price"));
     setError(null);
     const name: Record<string, string> = { "es-MX": f.nameEs.trim() };
@@ -511,6 +586,7 @@ function ProductForm({
         is_loyalty_eligible: f.loyalty,
       },
       groupIds,
+      variants,
     );
   }
 
@@ -566,9 +642,10 @@ function ProductForm({
         {t("form.price")}
         <input
           className={inputClass}
-          value={f.price}
+          value={sold.length ? "" : f.price}
           inputMode="decimal"
-          placeholder={t("form.pricePlaceholder")}
+          disabled={sold.length > 0}
+          placeholder={sold.length ? t("form.priceFromSizes") : t("form.pricePlaceholder")}
           onChange={(e) => set("price", e.target.value)}
         />
       </label>
@@ -613,6 +690,57 @@ function ProductForm({
           {t("form.loyaltyEligible")}
         </label>
       </div>
+      <fieldset className="flex flex-col gap-2 text-sm sm:col-span-2" data-testid="product-sizes">
+        <legend className="mb-1 font-medium">{t("form.sizes")}</legend>
+        <p className="text-xs text-muted-foreground">{t("form.sizesHint")}</p>
+        {sizes.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {sizes.map((r, i) => (
+              <li key={i} className="flex items-center gap-2" data-testid="size-row">
+                <input
+                  className={`${inputClass} max-w-40`}
+                  value={r.name}
+                  maxLength={40}
+                  placeholder={t("form.sizeName")}
+                  aria-label={t("form.sizeName")}
+                  onChange={(e) =>
+                    setSizes((prev) =>
+                      prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
+                    )
+                  }
+                />
+                <input
+                  className={`${inputClass} max-w-32`}
+                  value={r.price}
+                  inputMode="decimal"
+                  placeholder={t("form.sizeNotSold")}
+                  aria-label={t("form.sizePrice", { size: r.name || "—" })}
+                  onChange={(e) =>
+                    setSizes((prev) =>
+                      prev.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)),
+                    )
+                  }
+                  data-testid="size-price"
+                />
+                {sold[0] === r && sold.length > 1 ? (
+                  <span className="text-xs text-muted-foreground">{t("form.sizeDefault")}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setSizes((prev) => [...prev, { name: "", nameEn: "", price: "" }])}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {t("form.addSize")}
+          </Button>
+        </div>
+      </fieldset>
       {groups.length > 0 ? (
         <fieldset className="flex flex-col gap-2 text-sm sm:col-span-2">
           <legend className="mb-1 font-medium">{t("form.groups")}</legend>

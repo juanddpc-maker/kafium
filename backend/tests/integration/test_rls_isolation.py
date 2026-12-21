@@ -34,6 +34,7 @@ TENANT_TABLES = [
     "modifier_groups",
     "modifier_options",
     "product_modifier_groups",
+    "product_variants",
     "order_item_modifiers",
     "cash_sessions",
     "supplies",

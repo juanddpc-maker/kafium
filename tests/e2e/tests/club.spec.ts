@@ -115,7 +115,7 @@ test("picking a customer at the POS shows their last orders, and one tap repeats
   await cashier.getByRole("button", { name: "Buscar" }).click();
   const recent = panel.getByTestId("pos-recent-order");
   await expect(recent).toHaveCount(1);
-  await expect(recent).toContainText("1× Latte (Chico, Avena) · sin canela");
+  await expect(recent).toContainText("1× Latte 12 oz (Avena) · sin canela");
   await expect(panel.getByTestId("pos-member-stats")).toContainText("Visitas1");
   await recent.getByTestId("pos-repeat").click();
   await expect(cashier.getByTestId("pos-line")).toHaveCount(1);
