@@ -29,3 +29,4 @@
 - Pedidos: buscar un pedido ya cobrado o entregado (número, monto, cliente) y ver su detalle: productos, pago, recibido, cambio, quién cobró y qué pasó con él.
 - Reportes: "Productos más vendidos" con vista de gráfica (top 10, más vendido, piezas, % de los 3 primeros) o tabla. El CSV de clientes ya no deja pasar fórmulas de Excel.
 - Club: cuántas tarjetas llenas ha canjeado cada cliente (caja, Clientes, su tarjeta y Reportes → Clientes). Pedidos muestra la sucursal cuando ves todas.
+- Clientes: "Cuándo viene" con pedidos por día de la semana, por horario y por mes, y un resumen ("Suele venir los sábados por la mañana") también en caja.

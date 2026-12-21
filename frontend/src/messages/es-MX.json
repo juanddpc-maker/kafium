@@ -918,5 +918,29 @@
       "ORDER_CANCELLED": "Cancelado",
       "PAYMENT_REFUNDED": "Reembolsado"
     }
+  },
+  "habits": {
+    "title": "Cuándo viene",
+    "loading": "Cargando sus visitas…",
+    "none": "Todavía no ha comprado con su tarjeta.",
+    "noPattern": "{count, plural, one {# pedido} other {# pedidos}}; todavía no hay un día u horario fijo.",
+    "usualBoth": "Suele venir los {day} {part}.",
+    "usualDay": "Suele venir los {day}.",
+    "usualPart": "Suele venir {part}.",
+    "partWhen": {
+      "morning": "por la mañana",
+      "afternoon": "por la tarde",
+      "evening": "por la noche"
+    },
+    "part": {
+      "morning": "Mañana",
+      "afternoon": "Tarde",
+      "evening": "Noche"
+    },
+    "partsHint": "Mañana: antes de 12 h · Tarde: 12 a 18 h · Noche: desde 18 h",
+    "byWeekday": "Pedidos por día de la semana",
+    "byDaypart": "Por horario",
+    "byMonth": "Pedidos por mes (últimos 12)",
+    "orders": "{count, plural, one {# pedido} other {# pedidos}}"
   }
 }

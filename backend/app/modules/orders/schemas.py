@@ -179,6 +179,9 @@ class CustomerActivity(BaseModel):
     # Full cards redeemed so far, and when the last one was.
     rewards_redeemed: int = 0
     last_reward_at: str | None = None
+    # "Usually comes on …": most frequent weekday (0 = Monday) and part of day.
+    usual_weekday: int | None = None
+    usual_daypart: str | None = None
     favourites: list[FavouriteProduct]
     recent: list[RecentOrder]
 
@@ -231,3 +234,17 @@ class OrderDetail(BaseModel):
     order_status: str
     cashier: str | None
     timeline: list[TimelineEntry]
+
+
+class CustomerHabits(BaseModel):
+    """When a customer usually comes, from their paid orders (cafeteria's time zone)."""
+
+    orders: int
+    # Monday first, as in Mexico's calendars.
+    by_weekday: list[int]
+    # morning < 12:00, afternoon 12:00-17:59, evening 18:00 on.
+    by_daypart: dict[str, int]
+    # Last 12 months, oldest first: "YYYY-MM" and orders.
+    by_month: list[tuple[str, int]]
+    top_weekday: int | None
+    top_daypart: str | None

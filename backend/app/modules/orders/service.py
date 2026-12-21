@@ -27,6 +27,7 @@ from app.modules.club.service import loyalty_settings_in, post_ledger
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.orders.schemas import (
     CustomerActivity,
+    CustomerHabits,
     FavouriteProduct,
     MethodTotal,
     OrderCustomer,
@@ -612,6 +613,76 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
 
 
 RECENT_ORDERS = 5
+DAYPARTS = ("morning", "afternoon", "evening")
+# Repeat at least this often before a weekday or part of day counts as "usual".
+MIN_ORDERS_FOR_HABIT = 3
+
+
+def _habits(s: Session, cid: uuid.UUID) -> CustomerHabits:
+    rows = s.execute(
+        text(
+            "WITH local AS (SELECT o.placed_at AT TIME ZONE ts.time_zone AS at "
+            "FROM kafium.orders o CROSS JOIN kafium.tenant_settings ts "
+            "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED') "
+            "SELECT 'w' AS k, (extract(isodow FROM at)::int - 1)::text AS v, count(*) AS n "
+            "FROM local GROUP BY 2 "
+            "UNION ALL SELECT 'p', CASE WHEN extract(hour FROM at) < 12 THEN 'morning' "
+            "WHEN extract(hour FROM at) < 18 THEN 'afternoon' ELSE 'evening' END, count(*) "
+            "FROM local GROUP BY 2 "
+            "UNION ALL SELECT 'm', to_char(at, 'YYYY-MM'), count(*) FROM local "
+            "WHERE at >= date_trunc('month', (SELECT max(at) FROM local)) - interval '11 months' "
+            "GROUP BY 2"
+        ),
+        {"id": cid},
+    ).all()
+    weekday = [0] * 7
+    parts = dict.fromkeys(DAYPARTS, 0)
+    months: dict[str, int] = {}
+    for r in rows:
+        if r.k == "w":
+            weekday[int(r.v)] = int(r.n)
+        elif r.k == "p":
+            parts[r.v] = int(r.n)
+        else:
+            months[r.v] = int(r.n)
+    total = sum(weekday)
+    by_month: list[tuple[str, int]] = []
+    if months:
+        y, m = map(int, max(months).split("-"))
+        for _ in range(12):
+            key = f"{y:04d}-{m:02d}"
+            by_month.append((key, months.get(key, 0)))
+            y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+        by_month.reverse()
+
+    def usual(counts: list[int]) -> int | None:
+        # Only a clear habit: enough orders and one single most frequent value.
+        best = max(counts)
+        if total < MIN_ORDERS_FOR_HABIT or counts.count(best) > 1:
+            return None
+        return counts.index(best)
+
+    part = usual([parts[p] for p in DAYPARTS])
+    return CustomerHabits(
+        orders=total,
+        by_weekday=weekday,
+        by_daypart=parts,
+        by_month=by_month,
+        top_weekday=usual(weekday),
+        top_daypart=DAYPARTS[part] if part is not None else None,
+    )
+
+
+def customer_habits(user: AuthenticatedUser, customer_id: str) -> CustomerHabits:
+    not_found = _problem(404, "customers.not_found", "Customer not found")
+    cid = _uuid_or(customer_id, not_found)
+    with tenant_tx(tenant_context(user)) as s:
+        found = s.execute(
+            text("SELECT 1 FROM kafium.customers WHERE id = :id"), {"id": cid}
+        ).one_or_none()
+        if found is None:
+            raise not_found
+        return _habits(s, cid)
 
 
 def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActivity:
@@ -638,6 +709,7 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
             ),
             {"id": cid},
         ).one()
+        habits = _habits(s, cid)
         rewards = s.execute(
             text(
                 "SELECT COALESCE(max(a.rewards_redeemed), 0) AS n, max(t.created_at) AS last_at "
@@ -714,6 +786,8 @@ def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActi
         last_visit_at=agg.last_at.isoformat() if agg.last_at else None,
         rewards_redeemed=int(rewards.n),
         last_reward_at=rewards.last_at.isoformat() if rewards.last_at else None,
+        usual_weekday=habits.top_weekday,
+        usual_daypart=habits.top_daypart,
         favourites=favourites,
         recent=[
             RecentOrder(

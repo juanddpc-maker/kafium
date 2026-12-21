@@ -24,6 +24,8 @@ import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { newUuid } from "@/lib/uuid";
 
+import { useHabitSentence } from "../customers/customer-habits";
+
 type Product = {
   id: string;
   name: Record<string, string>;
@@ -78,6 +80,8 @@ type Activity = {
   last_visit_at: string | null;
   rewards_redeemed: number;
   last_reward_at: string | null;
+  usual_weekday: number | null;
+  usual_daypart: string | null;
   favourites: { product_id: string; name: Record<string, string>; quantity: number }[];
   recent: {
     id: string;
@@ -1108,6 +1112,7 @@ function CustomerPanel({
   const locale = useLocale();
   const { apiPrefix } = useSession();
   const { slug } = useParams<{ slug: string }>();
+  const habit = useHabitSentence();
   const [activity, setActivity] = useState<Activity | null>(null);
   const [failed, setFailed] = useState(false);
   const [skipped, setSkipped] = useState(0);
@@ -1199,6 +1204,11 @@ function CustomerPanel({
               </div>
             ))}
           </dl>
+          {habit(activity.usual_weekday, activity.usual_daypart) ? (
+            <p className="text-sm text-muted-foreground" data-testid="pos-member-habit">
+              {habit(activity.usual_weekday, activity.usual_daypart)}
+            </p>
+          ) : null}
 
           {activity.favourites.length > 0 ? (
             <div>

@@ -8,6 +8,8 @@ import { useSession } from "@/components/auth/session-gate";
 import { cardUrl, QrCode, StampGrid } from "@/components/club/qr-code";
 import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/session";
+
+import { CustomerHabits } from "./customer-habits";
 import { newUuid } from "@/lib/uuid";
 
 type Customer = {
@@ -363,6 +365,8 @@ export function CustomersManager({ slug }: { slug: string }) {
               }}
             />
           ) : null}
+
+          <CustomerHabits key={selected.id} customerId={selected.id} />
 
           <section>
             <h3 className="mb-2 text-sm font-semibold">{t("history")}</h3>

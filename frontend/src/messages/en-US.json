@@ -918,5 +918,29 @@
       "ORDER_CANCELLED": "Cancelled",
       "PAYMENT_REFUNDED": "Refunded"
     }
+  },
+  "habits": {
+    "title": "When they come",
+    "loading": "Loading their visits…",
+    "none": "No purchases with their card yet.",
+    "noPattern": "{count, plural, one {# order} other {# orders}}; no regular day or time yet.",
+    "usualBoth": "Usually comes on {day} {part}.",
+    "usualDay": "Usually comes on {day}.",
+    "usualPart": "Usually comes {part}.",
+    "partWhen": {
+      "morning": "in the morning",
+      "afternoon": "in the afternoon",
+      "evening": "in the evening"
+    },
+    "part": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "partsHint": "Morning: before 12 · Afternoon: 12–6 pm · Evening: from 6 pm",
+    "byWeekday": "Orders by weekday",
+    "byDaypart": "By time of day",
+    "byMonth": "Orders per month (last 12)",
+    "orders": "{count, plural, one {# order} other {# orders}}"
   }
 }

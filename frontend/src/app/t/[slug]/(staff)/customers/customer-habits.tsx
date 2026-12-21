@@ -1,0 +1,176 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { useSession } from "@/components/auth/session-gate";
+import { authFetch } from "@/lib/session";
+
+type Habits = {
+  orders: number;
+  by_weekday: number[];
+  by_daypart: Record<"morning" | "afternoon" | "evening", number>;
+  by_month: [string, number][];
+  top_weekday: number | null;
+  top_daypart: "morning" | "afternoon" | "evening" | null;
+};
+
+const DAYPARTS = ["morning", "afternoon", "evening"] as const;
+// 2024-01-01 was a Monday: day names in the user's language, Monday first.
+const weekdayName = (i: number, locale: string, style: "long" | "narrow" | "short") =>
+  new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(
+    new Date(Date.UTC(2024, 0, 1 + i)),
+  );
+
+/** "Suele venir los sábados por la mañana" plus its parts, for the POS panel too. */
+export function useHabitSentence() {
+  const t = useTranslations("habits");
+  const locale = useLocale();
+  return (weekday: number | null, daypart: string | null): string | null => {
+    if (weekday === null && daypart === null) return null;
+    // Plural day name: "los sábados" / "on Saturdays" ("lunes" is already plural).
+    const name = weekday === null ? null : weekdayName(weekday, locale, "long");
+    const day = name === null ? null : name.endsWith("s") ? name : `${name}s`;
+    if (day && daypart) return t("usualBoth", { day, part: t(`partWhen.${daypart}`) });
+    if (day) return t("usualDay", { day });
+    return t("usualPart", { part: t(`partWhen.${daypart}`) });
+  };
+}
+
+/** Clientes → a customer: which weekdays and times they come, and orders per month. */
+export function CustomerHabits({ customerId }: { customerId: string }) {
+  const t = useTranslations("habits");
+  const locale = useLocale();
+  const { apiPrefix } = useSession();
+  const sentence = useHabitSentence();
+  const [habits, setHabits] = useState<Habits | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    authFetch(apiPrefix, `/orders/customer-habits/${encodeURIComponent(customerId)}`)
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) return setFailed(true);
+        const data = (await res.json()) as Habits;
+        if (!cancelled) setHabits(data);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiPrefix, customerId]);
+
+  if (failed) return null;
+  if (!habits) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
+
+  const usual = sentence(habits.top_weekday, habits.top_daypart);
+  const maxDay = Math.max(1, ...habits.by_weekday);
+  const maxMonth = Math.max(1, ...habits.by_month.map(([, n]) => n));
+  const month = (key: string, style: "short" | "narrow") =>
+    new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC" }).format(
+      new Date(`${key}-15T12:00:00Z`),
+    );
+
+  return (
+    <section className="flex flex-col gap-4" data-testid="customer-habits">
+      <div>
+        <h3 className="text-sm font-semibold">{t("title")}</h3>
+        <p className="text-sm text-muted-foreground" data-testid="habits-summary">
+          {habits.orders === 0 ? t("none") : (usual ?? t("noPattern", { count: habits.orders }))}
+        </p>
+      </div>
+      {habits.orders > 0 ? (
+        <>
+          <figure>
+            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
+              {t("byWeekday")}
+            </figcaption>
+            <ol className="flex h-28 items-end gap-1.5" data-testid="habits-weekday">
+              {habits.by_weekday.map((n, i) => (
+                <li
+                  key={i}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  title={`${weekdayName(i, locale, "long")}: ${t("orders", { count: n })}`}
+                >
+                  <span className="text-xs text-muted-foreground tabular-nums">{n || ""}</span>
+                  <span
+                    className="w-full max-w-7 rounded-t-[4px] bg-tenant-primary dark:bg-tenant-accent"
+                    style={{ height: n ? `${(n / maxDay) * 70}%` : "2px", opacity: n ? 1 : 0.25 }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={
+                      i === habits.top_weekday
+                        ? "text-xs font-semibold"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
+                    {weekdayName(i, locale, "short").replace(".", "")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </figure>
+
+          <figure>
+            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
+              {t("byDaypart")}
+            </figcaption>
+            <ul className="flex flex-col gap-1.5" data-testid="habits-daypart">
+              {DAYPARTS.map((p) => {
+                const n = habits.by_daypart[p];
+                const pct = Math.round((n / habits.orders) * 100);
+                return (
+                  <li
+                    key={p}
+                    className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-2 text-sm"
+                  >
+                    <span className={p === habits.top_daypart ? "font-semibold" : undefined}>
+                      {t(`part.${p}`)}
+                    </span>
+                    <span className="h-2.5 rounded-sm bg-muted/70">
+                      <span
+                        className="block h-full rounded-r-[4px] bg-tenant-primary dark:bg-tenant-accent"
+                        style={{ width: `${pct}%` }}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="text-right text-xs text-muted-foreground tabular-nums">
+                      {pct} %
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-1 text-xs text-muted-foreground">{t("partsHint")}</p>
+          </figure>
+
+          <figure>
+            <figcaption className="mb-2 text-xs font-medium text-muted-foreground">
+              {t("byMonth")}
+            </figcaption>
+            <ol className="flex h-20 items-end gap-1" data-testid="habits-month">
+              {habits.by_month.map(([key, n]) => (
+                <li
+                  key={key}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  title={`${month(key, "short")} ${key.slice(0, 4)}: ${t("orders", { count: n })}`}
+                >
+                  <span
+                    className="w-full rounded-t-[4px] bg-tenant-primary/70 dark:bg-tenant-accent/80"
+                    style={{ height: n ? `${(n / maxMonth) * 75}%` : "2px", opacity: n ? 1 : 0.3 }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-[10px] text-muted-foreground">{month(key, "narrow")}</span>
+                </li>
+              ))}
+            </ol>
+          </figure>
+        </>
+      ) : null}
+    </section>
+  );
+}
