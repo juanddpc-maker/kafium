@@ -2,7 +2,7 @@
 .env
 .env.*
 !.env.example
-apps/web/.env.local
+frontend/.env.local
 
 # Local data (storage, logs, pids, generated dev credentials)
 data/*

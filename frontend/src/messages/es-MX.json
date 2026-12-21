@@ -1,0 +1,100 @@
+{
+  "home": {
+    "metaTitle": "Kafium",
+    "descriptor": "Plataforma de gestión para negocios de café",
+    "intro": "Entorno local de Kafium. Todo corre en tu computadora, sin cuentas en la nube.",
+    "statusTitle": "Estado del sistema",
+    "api": "API",
+    "database": "Base de datos y migraciones",
+    "ok": "Funcionando",
+    "down": "Sin respuesta",
+    "notReady": "No está lista",
+    "demoTitle": "Cafeterías de demostración",
+    "demoBody": "Cada cafetería es un tenant aislado, con su propia marca y sucursales.",
+    "openMenu": "Ver menú",
+    "controlTitle": "Kafium Control",
+    "controlBody": "Administración de la plataforma.",
+    "open": "Abrir",
+    "openPanel": "Abrir panel"
+  },
+  "locale": {
+    "label": "Idioma",
+    "es-MX": "Español (México)",
+    "en-US": "English (US)"
+  },
+  "theme": {
+    "toggle": "Cambiar tema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "tenant": {
+    "nav": {
+      "menu": "Menú",
+      "club": "Club",
+      "admin": "Panel",
+      "pos": "Punto de venta",
+      "kitchen": "Cocina",
+      "products": "Productos",
+      "stock": "Inventario",
+      "reports": "Reportes",
+      "settings": "Configuración"
+    },
+    "comingIn": "Disponible en la fase {phase}.",
+    "branchesTitle": "Sucursales",
+    "timeZone": "Zona horaria: {tz}",
+    "desc": {
+      "menu": "El menú digital que ven tus clientes.",
+      "club": "Tarjeta de lealtad, sellos y recompensas.",
+      "admin": "Resumen de tu cafetería.",
+      "pos": "Cobra pedidos en mostrador.",
+      "kitchen": "Pedidos en preparación, en tiempo real."
+    },
+    "emptyTitle": "En construcción",
+    "stats": {
+      "salesToday": "Ventas de hoy",
+      "orders": "Pedidos",
+      "clubMembers": "Miembros del Club",
+      "avgTicket": "Ticket promedio"
+    },
+    "branchCount": "{count, plural, one {# sucursal} other {# sucursales}}"
+  },
+  "control": {
+    "title": "Kafium Control",
+    "body": "Aquí se administrarán tenants, planes, suscripciones y soporte.",
+    "nav": {
+      "home": "Inicio",
+      "tenants": "Cafeterías",
+      "plans": "Planes",
+      "support": "Soporte",
+      "audit": "Auditoría"
+    },
+    "stats": {
+      "tenants": "Cafeterías activas",
+      "subscriptions": "Suscripciones",
+      "support": "Accesos de soporte"
+    }
+  },
+  "notFound": {
+    "title": "No encontramos esta página",
+    "body": "La dirección no existe o la cafetería no está registrada en Kafium.",
+    "back": "Ir al inicio"
+  },
+  "unavailable": {
+    "title": "Cafetería no disponible",
+    "body": "Esta cafetería no está disponible por el momento. Intenta más tarde."
+  },
+  "apiDown": {
+    "title": "No pudimos conectar con el servidor",
+    "body": "La API de Kafium no responde. Revisa que esté corriendo (scripts/status.ps1)."
+  },
+  "shell": {
+    "soon": "Pronto",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "operation": "Operación",
+    "customers": "Clientes",
+    "management": "Gestión",
+    "platform": "Plataforma",
+    "poweredBy": "Powered by Kafium"
+  }
+}

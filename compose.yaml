@@ -1,0 +1,64 @@
+# Local infrastructure for Kafium. Run through scripts/start-local.ps1 (or
+# `python scripts/kafium_dev.py start`). Stopping never removes volumes.
+name: kafium
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run scripts/setup.ps1 to create .env}
+      POSTGRES_DB: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kafium_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Optional: run the API in a container instead of natively.
+  #   docker compose --profile containers up -d
+  api:
+    profiles: ["containers"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      LOCAL_DATABASE_HOST: postgres
+      LOCAL_DATABASE_PORT: "5432"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      LOCAL_STORAGE_PATH: /data/storage
+    volumes:
+      - ./data/storage:/data/storage
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+volumes:
+  kafium_pg:

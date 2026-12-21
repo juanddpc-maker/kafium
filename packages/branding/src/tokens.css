@@ -1,0 +1,68 @@
+/*
+ * Kafium design tokens (brief §3.1). Raw palette values live only here.
+ * Semantic tokens below are what components use; tenant layouts override the
+ * --tenant-* variables with validated colours from the API.
+ */
+:root {
+  --kafium-espresso: #29221d;
+  --kafium-roast: #6f4e37;
+  --kafium-caramel: #c69c6d;
+  --kafium-cream: #f5efe6;
+  --kafium-sage: #52796f;
+  --kafium-white: #ffffff;
+  --kafium-charcoal: #1c1917;
+  --kafium-muted: #78716c;
+  --kafium-border: #e7e0d7;
+  --kafium-success: #15803d;
+  --kafium-warning: #b45309;
+  --kafium-error: #b91c1c;
+  --kafium-info: #2563eb;
+
+  /* Tenant brand (defaults = Kafium) */
+  --tenant-primary: var(--kafium-espresso);
+  --tenant-primary-foreground: var(--kafium-cream);
+  --tenant-secondary: var(--kafium-roast);
+  --tenant-accent: var(--kafium-caramel);
+  --tenant-accent-foreground: var(--kafium-charcoal);
+  --tenant-background: var(--kafium-cream);
+
+  /* Semantic tokens: light */
+  --background: var(--kafium-white);
+  --foreground: var(--kafium-charcoal);
+  --surface: var(--kafium-cream);
+  --muted: #f3eee7;
+  --muted-foreground: var(--kafium-muted);
+  --border: var(--kafium-border);
+  --input: var(--kafium-border);
+  --ring: var(--kafium-caramel);
+  --primary: var(--tenant-primary);
+  --primary-foreground: var(--tenant-primary-foreground);
+  --secondary: var(--kafium-cream);
+  --secondary-foreground: var(--kafium-espresso);
+  --accent: var(--tenant-accent);
+  --accent-foreground: var(--tenant-accent-foreground);
+  --success: var(--kafium-success);
+  --warning: var(--kafium-warning);
+  --destructive: var(--kafium-error);
+  --info: var(--kafium-info);
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #14110f;
+  --foreground: var(--kafium-cream);
+  --surface: #1f1a16;
+  --muted: #26201b;
+  --muted-foreground: #a8a29e;
+  --border: #3a322b;
+  --input: #3a322b;
+  --secondary: #26201b;
+  --secondary-foreground: var(--kafium-cream);
+  --primary: var(--kafium-caramel);
+  --primary-foreground: var(--kafium-charcoal);
+  /* Lighter status colours so they stay readable on dark surfaces */
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --destructive: #f87171;
+  --info: #60a5fa;
+}

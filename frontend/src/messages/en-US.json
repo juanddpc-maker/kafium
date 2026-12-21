@@ -1,0 +1,100 @@
+{
+  "home": {
+    "metaTitle": "Kafium",
+    "descriptor": "Coffee Business Management Platform",
+    "intro": "Kafium local environment. Everything runs on your computer, with no cloud accounts.",
+    "statusTitle": "System status",
+    "api": "API",
+    "database": "Database and migrations",
+    "ok": "Running",
+    "down": "Not responding",
+    "notReady": "Not ready",
+    "demoTitle": "Demo cafeterias",
+    "demoBody": "Each cafeteria is an isolated tenant with its own brand and branches.",
+    "openMenu": "View menu",
+    "controlTitle": "Kafium Control",
+    "controlBody": "Platform administration.",
+    "open": "Open",
+    "openPanel": "Open dashboard"
+  },
+  "locale": {
+    "label": "Language",
+    "es-MX": "Español (México)",
+    "en-US": "English (US)"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "tenant": {
+    "nav": {
+      "menu": "Menu",
+      "club": "Club",
+      "admin": "Dashboard",
+      "pos": "Point of sale",
+      "kitchen": "Kitchen",
+      "products": "Products",
+      "stock": "Inventory",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "comingIn": "Available in phase {phase}.",
+    "branchesTitle": "Branches",
+    "timeZone": "Time zone: {tz}",
+    "desc": {
+      "menu": "The digital menu your customers see.",
+      "club": "Loyalty card, stamps and rewards.",
+      "admin": "Your cafeteria at a glance.",
+      "pos": "Take orders at the counter.",
+      "kitchen": "Orders being prepared, in real time."
+    },
+    "emptyTitle": "Under construction",
+    "stats": {
+      "salesToday": "Sales today",
+      "orders": "Orders",
+      "clubMembers": "Club members",
+      "avgTicket": "Average ticket"
+    },
+    "branchCount": "{count, plural, one {# branch} other {# branches}}"
+  },
+  "control": {
+    "title": "Kafium Control",
+    "body": "Tenants, plans, subscriptions and support will be managed here.",
+    "nav": {
+      "home": "Home",
+      "tenants": "Cafeterías",
+      "plans": "Plans",
+      "support": "Support",
+      "audit": "Audit log"
+    },
+    "stats": {
+      "tenants": "Active cafeterias",
+      "subscriptions": "Subscriptions",
+      "support": "Support sessions"
+    }
+  },
+  "notFound": {
+    "title": "We couldn't find this page",
+    "body": "The address doesn't exist or the cafeteria isn't registered on Kafium.",
+    "back": "Go home"
+  },
+  "unavailable": {
+    "title": "Cafeteria unavailable",
+    "body": "This cafeteria isn't available right now. Please try again later."
+  },
+  "apiDown": {
+    "title": "We couldn't reach the server",
+    "body": "The Kafium API isn't responding. Check that it's running (scripts/status.ps1)."
+  },
+  "shell": {
+    "soon": "Soon",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "operation": "Operations",
+    "customers": "Customers",
+    "management": "Management",
+    "platform": "Platform",
+    "poweredBy": "Powered by Kafium"
+  }
+}

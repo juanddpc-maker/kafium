@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+backend
+supabase
+docs
+*.md
+.next
+node_modules
+data
+packages/types/src/openapi.ts
+packages/types/openapi.json
