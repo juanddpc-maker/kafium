@@ -39,7 +39,8 @@
       "reports": "Reports",
       "settings": "Settings",
       "customerView": "Customer view",
-      "customers": "Customers"
+      "customers": "Customers",
+      "orders": "Orders"
     },
     "comingIn": "Available in phase {phase}.",
     "branchesTitle": "Branches",
@@ -314,7 +315,8 @@
         "extraHot": "Extra hot",
         "lightIce": "Light ice"
       }
-    }
+    },
+    "viewOrder": "See in Orders"
   },
   "kitchen": {
     "title": "Kitchen",
@@ -447,7 +449,8 @@
     "recent": "Last orders",
     "noOrders": "No orders yet.",
     "repeat": "Repeat",
-    "repeatSkipped": "{count, plural, one {# item is no longer sold and was skipped} other {# items are no longer sold and were skipped}}."
+    "repeatSkipped": "{count, plural, one {# item is no longer sold and was skipped} other {# items are no longer sold and were skipped}}.",
+    "viewOrder": "Details"
   },
   "club": {
     "title": "Club",
@@ -798,6 +801,101 @@
       "idempotency_key_reused": "That movement was already recorded with other data.",
       "auth_forbidden": "Your role can't make this change.",
       "generic": "Couldn't save. Check the connection and try again."
+    }
+  },
+  "orders": {
+    "title": "Orders",
+    "desc": "Find an order already paid or delivered and check what was ordered, how it was paid and the change.",
+    "noAccess": "Your role can't see orders.",
+    "loading": "Loading…",
+    "loadError": "We couldn't load the orders. Check the connection.",
+    "search": "Search orders",
+    "searchPlaceholder": "Order number, amount, customer or card code",
+    "find": "Search",
+    "when": "When",
+    "range": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "7d": "7 days",
+      "30d": "30 days",
+      "custom": "Pick dates"
+    },
+    "from": "From",
+    "to": "To",
+    "todayOnly": "As a cashier you see today's orders.",
+    "statusLabel": "Status",
+    "statusFilter": {
+      "all": "All",
+      "open": "In progress",
+      "completed": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "methodLabel": "Payment",
+    "method": {
+      "all": "All",
+      "CASH": "Cash",
+      "CARD": "Card"
+    },
+    "branch": "Branch",
+    "allBranches": "All",
+    "customerFilter": "Orders of {name}",
+    "clearCustomer": "See all",
+    "summary": "{count, plural, =0 {No orders} one {# order} other {# orders}} · {total}",
+    "empty": "No orders on these dates.",
+    "noMatch": "No order matches the search.",
+    "col": {
+      "number": "Order",
+      "time": "Time",
+      "customer": "Customer",
+      "total": "Total",
+      "payment": "Payment",
+      "change": "Change",
+      "status": "Status"
+    },
+    "noCustomer": "No name",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "open": "Open order #{number}",
+    "prev": "Previous",
+    "next": "More orders",
+    "status": {
+      "PENDING": "Pending",
+      "PREPARING": "Preparing",
+      "READY": "Ready",
+      "COMPLETED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "detail": {
+      "title": "Order #{number}",
+      "back": "Close",
+      "missing": "That order doesn't exist or you can't see it.",
+      "dineIn": "Dine in",
+      "takeaway": "Takeaway",
+      "rewardUsed": "Used their reward",
+      "stamps": "{count, plural, =0 {No stamps earned} one {Earned # stamp} other {Earned # stamps}}",
+      "customerOrders": "See all their orders",
+      "nameOnCup": "Name on the cup",
+      "notes": "Notes",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "reward": "Club reward",
+      "total": "Total",
+      "tax": "Tax included",
+      "paidWith": "Paid with",
+      "received": "Received",
+      "change": "Change",
+      "chargedBy": "Charged by",
+      "timeline": "What happened"
+    },
+    "step": {
+      "ORDER_PLACED": "Order placed",
+      "PAYMENT_PAID": "Paid",
+      "FULFILLMENT_PENDING": "Sent to the kitchen",
+      "FULFILLMENT_PREPARING": "Started preparing",
+      "FULFILLMENT_READY": "Ready to hand over",
+      "FULFILLMENT_COMPLETED": "Delivered",
+      "ORDER_COMPLETED": "Completed",
+      "ORDER_CANCELLED": "Cancelled",
+      "PAYMENT_REFUNDED": "Refunded"
     }
   }
 }

@@ -26,3 +26,4 @@
 - Catálogo: cada producto tiene sus propios tamaños con precio (12 oz $55 / 16 oz $65); vacío = no se vende en ese tamaño. Caja, menú, cocina, reportes y repetir pedido lo usan.
 - Productos: cada grupo de leche/jarabes/extras elige sus bebidas de una vez (por bebida, por categoría o todas) y avisa si no sale en caja.
 - Reportes: sección Clientes (los que más consumen, promedio mensual, nuevos vs. regresan, inactivos 30+ días, exportar CSV).
+- Pedidos: buscar un pedido ya cobrado o entregado (número, monto, cliente) y ver su detalle: productos, pago, recibido, cambio, quién cobró y qué pasó con él.

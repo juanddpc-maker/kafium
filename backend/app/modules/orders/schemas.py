@@ -178,3 +178,53 @@ class CustomerActivity(BaseModel):
     last_visit_at: str | None
     favourites: list[FavouriteProduct]
     recent: list[RecentOrder]
+
+
+class OrderRow(BaseModel):
+    """One line of the orders list (Pedidos)."""
+
+    id: str
+    number: int
+    branch_code: str
+    branch_name: str
+    business_date: str
+    placed_at: str
+    fulfillment_status: str
+    order_status: str
+    customer_name: str | None
+    customer_code: str | None
+    customer_label: str | None
+    items: int
+    total_minor: int
+    method: PaymentMethod | None
+    tendered_minor: int | None
+    change_minor: int
+    cashier: str | None
+
+
+class OrderList(BaseModel):
+    date_from: str
+    date_to: str
+    today: str
+    # A cashier (pos.access without orders.read) only sees today's orders.
+    today_only: bool
+    currency: str
+    count: int
+    total_minor: int
+    orders: list[OrderRow]
+    has_more: bool
+
+
+class TimelineEntry(BaseModel):
+    machine: str
+    from_status: str | None
+    to_status: str
+    at: str
+    by: str | None
+
+
+class OrderDetail(BaseModel):
+    order: OrderOut
+    order_status: str
+    cashier: str | None
+    timeline: list[TimelineEntry]

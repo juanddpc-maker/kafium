@@ -36,6 +36,7 @@ export default async function StaffLayout({
         { label: nav("admin"), icon: "dashboard", href: `${base}/admin` },
         { label: nav("pos"), icon: "pos", href: `${base}/pos` },
         { label: nav("kitchen"), icon: "kitchen", href: `${base}/kitchen` },
+        { label: nav("orders"), icon: "orders", href: `${base}/orders` },
       ],
     },
     {
