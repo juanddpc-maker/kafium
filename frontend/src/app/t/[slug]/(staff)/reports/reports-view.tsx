@@ -334,6 +334,23 @@ function SalesReport({ branch }: { branch: string }) {
                       </tr>
                     ))}
                   </tbody>
+                  {report.totals.discount_minor > 0 ? (
+                    <tfoot className="border-t border-border text-muted-foreground">
+                      <tr data-testid="report-discounts">
+                        <td className="pt-2" colSpan={2}>
+                          {t("sales.discounts")}
+                        </td>
+                        <td className="pt-2 text-right tabular-nums">
+                          −{money(report.totals.discount_minor)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="pt-1 text-xs" colSpan={3}>
+                          {t("sales.discountsHint")}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  ) : null}
                 </table>
               )}
             </Panel>

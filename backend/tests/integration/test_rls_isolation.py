@@ -35,6 +35,9 @@ TENANT_TABLES = [
     "modifier_options",
     "product_modifier_groups",
     "order_item_modifiers",
+    "cash_sessions",
+    "supplies",
+    "inventory_movements",
 ]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 

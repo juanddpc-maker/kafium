@@ -8,7 +8,6 @@ import { SidebarFrame } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { tenantApi } from "@/lib/session";
 
-import { pendingBadge } from "../section-placeholder";
 import { TenantBrand } from "../tenant-brand";
 import { loadTenant } from "../tenant-profile";
 
@@ -30,11 +29,6 @@ export default async function StaffLayout({
   const auth = await getTranslations("auth");
   const base = `/t/${profile.slug}`;
 
-  const pending = async (key: Parameters<typeof pendingBadge>[0]) => ({
-    href: `${base}/${key}`,
-    badge: await pendingBadge(key),
-  });
-
   const groups: NavGroup[] = [
     {
       label: shell("operation"),
@@ -48,7 +42,7 @@ export default async function StaffLayout({
       label: shell("management"),
       items: [
         { label: nav("products"), icon: "products", href: `${base}/products` },
-        { label: nav("stock"), icon: "stock", ...(await pending("stock")) },
+        { label: nav("stock"), icon: "stock", href: `${base}/stock` },
         { label: nav("reports"), icon: "reports", href: `${base}/reports` },
         { label: nav("settings"), icon: "settings", href: `${base}/settings` },
       ],

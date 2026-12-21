@@ -44,6 +44,8 @@ _MANAGER_PERMISSIONS = (
     "loyalty.adjust",
     "settings.manage",
     "cash.manage",
+    "inventory.read",
+    "inventory.write",
 )
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (
@@ -58,7 +60,10 @@ SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
         {"es-MX": "Cajero", "en-US": "Cashier"},
         ["pos.access", "catalog.read", "customers.read", "customers.write", "cash.manage"],
     ),
-    "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access", "catalog.read"]),
+    "barista": (
+        {"es-MX": "Barista", "en-US": "Barista"},
+        ["kitchen.access", "catalog.read", "inventory.read"],
+    ),
 }
 
 
@@ -101,6 +106,16 @@ class SeedModifierGroup:
 
 
 @dataclass(frozen=True)
+class SeedSupply:
+    name: str
+    unit: str
+    min_stock: int
+    # Opening stock received at every branch, and its unit cost in centavos.
+    opening: int
+    unit_cost_minor: int
+
+
+@dataclass(frozen=True)
 class SeedCustomer:
     name: str
     phone: str
@@ -130,6 +145,7 @@ class SeedTenant:
     catalog: list[SeedCategory] = field(default_factory=list)
     customers: list[SeedCustomer] = field(default_factory=list)
     modifiers: list[SeedModifierGroup] = field(default_factory=list)
+    supplies: list[SeedSupply] = field(default_factory=list)
 
 
 DEMO_TENANTS = [
@@ -193,6 +209,13 @@ DEMO_TENANTS = [
                     SeedProduct("Croissant", "Croissant", 42),
                 ],
             ),
+        ],
+        supplies=[
+            SeedSupply("Café en grano", "g", 2000, 5000, 45),
+            SeedSupply("Leche entera", "ml", 5000, 12000, 2),
+            SeedSupply("Leche de avena", "ml", 2000, 3000, 6),
+            SeedSupply("Vasos 12 oz", "pz", 100, 250, 150),
+            SeedSupply("Jarabe de vainilla", "ml", 300, 200, 25),
         ],
         modifiers=[
             SeedModifierGroup(
@@ -333,6 +356,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
             created["products"] += _seed_catalog(s, tenant_id, t.catalog)
             _seed_club(s, tenant_id, t.customers)
             _seed_modifiers(s, tenant_id, t.modifiers)
+            _seed_supplies(s, tenant_id, t.supplies)
         log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
 
     with tenant_tx(DbContext(scope=Scope.SYSTEM, actor_type=ActorType.SYSTEM), engine) as s:
@@ -440,6 +464,48 @@ def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) ->
             ),
             {"t": tenant_id, "g": gid, "o": order, "names": g.products},
         )
+
+
+def _seed_supplies(s, tenant_id: uuid.UUID, supplies: list[SeedSupply]) -> None:
+    """Demo supplies with opening stock, only for a cafeteria that has none yet."""
+    if not supplies or s.execute(text("SELECT 1 FROM kafium.supplies LIMIT 1")).first():
+        return
+    # Recorded as the owner's opening count.
+    actor = s.execute(
+        text(
+            "SELECT u.id FROM kafium.tenant_users u "
+            "JOIN kafium.tenant_user_roles ur ON ur.tenant_user_id = u.id "
+            "JOIN kafium.roles r ON r.id = ur.role_id "
+            "ORDER BY (r.key = 'owner') DESC, u.created_at LIMIT 1"
+        )
+    ).scalar_one()
+    branches = s.execute(text("SELECT id FROM kafium.branches WHERE archived_at IS NULL")).all()
+    for sp in supplies:
+        sid = s.execute(
+            text(
+                "INSERT INTO kafium.supplies (tenant_id, name, unit, min_stock) "
+                "VALUES (:t, :n, :u, :m) RETURNING id"
+            ),
+            {"t": tenant_id, "n": sp.name, "u": sp.unit, "m": sp.min_stock},
+        ).scalar_one()
+        for b in branches:
+            s.execute(
+                text(
+                    "INSERT INTO kafium.inventory_movements (tenant_id, branch_id, supply_id, "
+                    "kind, quantity_delta, unit_cost_minor, reason, created_by, "
+                    "idempotency_key, request_hash) VALUES (:t, :b, :s, 'RECEIPT', :q, :c, "
+                    "'Inventario inicial (demo)', :u, :k, 'seed')"
+                ),
+                {
+                    "t": tenant_id,
+                    "b": b.id,
+                    "s": sid,
+                    "q": sp.opening,
+                    "c": sp.unit_cost_minor,
+                    "u": actor,
+                    "k": uuid.uuid5(sid, str(b.id)),
+                },
+            )
 
 
 def _seed_club(s, tenant_id: uuid.UUID, customers: list[SeedCustomer]) -> None:

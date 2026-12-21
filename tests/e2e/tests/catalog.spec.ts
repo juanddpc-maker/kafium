@@ -89,13 +89,9 @@ test("a cashier sees the catalog read only", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Editar" })).toHaveCount(0);
 });
 
-test("unfinished sections stay visible and say when they arrive", async ({ page }) => {
+test("every staff section in the menu is built (no 'Después' badges left)", async ({ page }) => {
   await signIn(page, "casacafe", "admin", "CasaCafe-Demo-2026");
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link", { name: /Inventario.*Después/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Clientes", exact: true })).toBeVisible();
-  await page.goto("/t/casacafe/stock");
-  await expect(page.getByTestId("pending-arrives")).toHaveText(
-    "Todavía sin fecha: va después de las 3 entregas.",
-  );
+  await expect(nav.getByRole("link", { name: "Inventario", exact: true })).toBeVisible();
+  await expect(nav.getByText("Después")).toHaveCount(0);
 });

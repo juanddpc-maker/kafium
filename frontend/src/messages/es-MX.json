@@ -617,7 +617,9 @@
       "qty": "Cant.",
       "amount": "Importe",
       "empty": "Sin ventas en este periodo.",
-      "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}"
+      "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}",
+      "discounts": "Descuentos por recompensas",
+      "discountsHint": "Los importes por producto son antes de descuentos; las Ventas ya los restan."
     },
     "cash": {
       "title": "Corte de caja",
@@ -649,6 +651,75 @@
         "cash_not_found": "Esa caja ya no existe. Recargamos.",
         "generic": "No se pudo guardar. Revisa la conexión y vuelve a intentarlo: no se duplicará."
       }
+    }
+  },
+  "stock": {
+    "title": "Inventario",
+    "desc": "Insumos de cada sucursal: entradas, mermas y conteos. Te avisa cuando algo está por acabarse.",
+    "noAccess": "Tu rol no puede ver el inventario.",
+    "loading": "Cargando inventario…",
+    "loadError": "No pudimos cargar el inventario.",
+    "empty": "Todavía no hay insumos. Agrega el primero, por ejemplo café en grano o vasos.",
+    "saved": "Guardado.",
+    "newSupply": "Nuevo insumo",
+    "low": "Por acabarse",
+    "lowCount": "{count, plural, one {# insumo por acabarse} other {# insumos por acabarse}}",
+    "min": "Mínimo: {qty} {unit}",
+    "lastCost": "{cost} por {unit}",
+    "counted": "contado: {qty} {unit}",
+    "kinds": {
+      "RECEIPT": "Entrada",
+      "WASTE": "Merma",
+      "COUNT": "Conteo"
+    },
+    "qtyLabel": {
+      "RECEIPT": "Cantidad que llegó ({unit})",
+      "WASTE": "Cantidad perdida ({unit})",
+      "COUNT": "Lo que hay ahora ({unit})"
+    },
+    "unitCost": "Costo por {unit} (opcional)",
+    "reason": "Nota (opcional)",
+    "reasonRequired": "Motivo",
+    "reasonPlaceholder": {
+      "RECEIPT": "Ej. proveedor, factura",
+      "WASTE": "Ej. se cortó la leche",
+      "COUNT": "Ej. conteo de cierre"
+    },
+    "history": "Movimientos recientes",
+    "when": "Fecha",
+    "supply": "Insumo",
+    "kind": "Tipo",
+    "change": "Cambio",
+    "detail": "Detalle",
+    "name": "Nombre",
+    "namePlaceholder": "Café en grano",
+    "unit": "Unidad",
+    "minStock": "Mínimo para avisar",
+    "create": "Crear",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "units": {
+      "g": "gramos (g)",
+      "kg": "kilos (kg)",
+      "ml": "mililitros (ml)",
+      "l": "litros (l)",
+      "pz": "piezas (pz)"
+    },
+    "note": "Las existencias se calculan con los movimientos; nada se borra. Un conteo ajusta la diferencia. El descuento automático por receta al vender llega después.",
+    "errors": {
+      "name": "Escribe un nombre.",
+      "qty": "Escribe una cantidad válida, por ejemplo 500 o 2.5.",
+      "cost": "Escribe un costo válido, por ejemplo 0.45.",
+      "inventory_not_found": "Ese insumo ya no existe. Recargamos.",
+      "inventory_name_taken": "Ya hay un insumo con ese nombre.",
+      "inventory_version_conflict": "Alguien más lo cambió. Recargamos.",
+      "inventory_not_enough": "No hay tanto en existencia. Haz un conteo si el número no cuadra.",
+      "inventory_reason_required": "Escribe el motivo de la merma.",
+      "inventory_quantity_invalid": "La cantidad debe ser mayor a 0.",
+      "inventory_branch_invalid": "Elige una sucursal válida.",
+      "idempotency_key_reused": "Ese movimiento ya se registró con otros datos.",
+      "auth_forbidden": "Tu rol no puede hacer este cambio.",
+      "generic": "No se pudo guardar. Revisa la conexión e inténtalo de nuevo."
     }
   }
 }
