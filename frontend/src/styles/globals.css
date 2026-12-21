@@ -24,6 +24,10 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-info: var(--info);
+  /* Fixed Kafium brand colours (logo, platform hero): same in light and dark. */
+  --color-espresso: var(--kafium-espresso);
+  --color-caramel: var(--kafium-caramel);
+  --color-cream: var(--kafium-cream);
   --color-tenant-primary: var(--tenant-primary);
   --color-tenant-primary-foreground: var(--tenant-primary-foreground);
   --color-tenant-accent: var(--tenant-accent);

@@ -13,7 +13,11 @@ import { apiGet, type PublicTenantProfile } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-const DEMO_SLUGS = ["casacafe", "cafeorigen"];
+const DEMO_TENANTS = [
+  { slug: "casacafe", name: "Casa Café" },
+  { slug: "cafeorigen", name: "Café Origen" },
+];
+const DEMO_SLUGS = DEMO_TENANTS.map((d) => d.slug);
 
 function StatusRow({
   icon: Icon,
@@ -73,10 +77,10 @@ export default async function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <section className="relative overflow-hidden rounded-3xl bg-primary px-6 py-14 text-primary-foreground shadow-sm sm:px-12">
-          <div className="absolute -right-24 -top-24 size-80 rounded-full bg-accent/30 blur-3xl" />
-          <div className="absolute -bottom-32 left-1/3 size-72 rounded-full bg-accent/20 blur-3xl" />
-          <p className="relative text-sm font-medium uppercase tracking-[0.2em] text-accent">
+        <section className="relative overflow-hidden rounded-3xl bg-espresso px-6 py-14 text-cream shadow-sm sm:px-12">
+          <div className="absolute -right-24 -top-24 size-80 rounded-full bg-caramel/30 blur-3xl" />
+          <div className="absolute -bottom-32 left-1/3 size-72 rounded-full bg-caramel/20 blur-3xl" />
+          <p className="relative text-sm font-medium uppercase tracking-[0.2em] text-caramel">
             {brand.tagline}
           </p>
           <h1 className="relative mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -148,11 +152,13 @@ export default async function HomePage() {
                         <div className="absolute -right-6 -top-6 size-28 rounded-full bg-tenant-accent/40 blur-xl" />
                       </div>
                       <div className="absolute bottom-0 left-5 flex size-12 translate-y-1/2 items-center justify-center rounded-xl border-4 border-background bg-tenant-primary text-lg font-bold text-tenant-primary-foreground">
-                        {(p?.commercial_name ?? slug).charAt(0).toUpperCase()}
+                        {(p?.commercial_name ?? DEMO_TENANTS[i]!.name).charAt(0).toUpperCase()}
                       </div>
                     </div>
                     <div className="px-5 pb-5 pt-9">
-                      <h3 className="font-semibold">{p?.commercial_name ?? slug}</h3>
+                      <h3 className="font-semibold">
+                        {p?.commercial_name ?? DEMO_TENANTS[i]!.name}
+                      </h3>
                       <p className="text-sm text-muted-foreground">
                         {p ? tenantT("branchCount", { count: p.branches.length }) : `/t/${slug}`}
                       </p>
