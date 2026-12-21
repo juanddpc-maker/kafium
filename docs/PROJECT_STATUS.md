@@ -56,5 +56,5 @@ Owner's Windows PC (2026-12-21, before login): setup, 74 API + 21 web + 8 e2e te
 
 1. Owner runs Entrega 3 on the PC (`phase-1-club`) and says what to keep, change or remove.
 2. Next slices: sizes/extras, settings, reports + cash close, basic stock.
-3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; e2e tests leave "E2E …" sample sales and customers in the local dev DB; no camera QR scanning in the POS yet (USB scanners type the code).
+3. Known simplifications: no modifiers/sizes, cancellations, refunds, cash sessions or receipts yet; kitchen polls every 5 s (SSE later); IVA fixed at 16 % included; no camera QR scanning in the POS yet (USB scanners type the code).
 4. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.

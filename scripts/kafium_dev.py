@@ -414,6 +414,13 @@ def stop_managed(name: str) -> bool:
     return True
 
 
+def wait_port_free(port: int, timeout: float = 15.0) -> None:
+    """After stopping a server, wait until its port can be bound again."""
+    deadline = time.monotonic() + timeout
+    while port_in_use(port) and time.monotonic() < deadline:
+        time.sleep(0.25)
+
+
 def http_get(url: str, timeout: float = 2.0) -> tuple[int, str]:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310 - localhost only
@@ -452,15 +459,18 @@ def start_infra(env: dict[str, str]) -> None:
     ok("PostgreSQL and Mailpit are healthy")
 
 
-def db_cli(*args: str) -> None:
-    run([api_python(), "-m", "app.cli.db", *args], cwd=API_DIR)
+E2E_DATABASE = "kafium_e2e_test"
 
 
-def seed_cli(*args: str) -> None:
-    run([api_python(), "-m", "app.cli.seed", *args], cwd=API_DIR)
+def db_cli(*args: str, env: dict[str, str] | None = None) -> None:
+    run([api_python(), "-m", "app.cli.db", *args], cwd=API_DIR, env=env)
 
 
-def start_api(env: dict[str, str]) -> None:
+def seed_cli(*args: str, env: dict[str, str] | None = None) -> None:
+    run([api_python(), "-m", "app.cli.seed", *args], cwd=API_DIR, env=env)
+
+
+def start_api(env: dict[str, str], extra_env: dict[str, str] | None = None) -> None:
     port = ports(env)["api"]
     if managed_pid("api"):
         ok(f"API already running on :{port}")
@@ -485,6 +495,7 @@ def start_api(env: dict[str, str]) -> None:
             str(port),
         ],
         cwd=API_DIR,
+        env=extra_env,
     )
     wait_for(f"http://127.0.0.1:{port}/health", "api", timeout=60)
     ok(f"API running on http://localhost:{port}")
@@ -690,20 +701,33 @@ def cmd_test(args: argparse.Namespace) -> None:
     if args.no_e2e:
         warn("End-to-end tests skipped (--no-e2e)")
     else:
-        started: list[str] = []
+        # Playwright runs against a fresh, freshly seeded kafium_e2e_test database,
+        # so it neither depends on nor adds to the owner's kafium_dev data. The
+        # API is restarted on that database for the run and switched back after.
+        e2e_env = {"LOCAL_DATABASE_NAME": E2E_DATABASE}
+        info(f"Preparing a fresh {E2E_DATABASE} database for end-to-end tests")
+        db_cli("reset", "--database", E2E_DATABASE, "--confirm", E2E_DATABASE, env=e2e_env)
+        seed_cli(env=e2e_env)
+        dev_api_was_running = stop_managed("api")
+        web_started = False
         try:
-            for name, starter in (("api", start_api), ("web", start_web)):
-                if not managed_pid(name):
-                    starter(env)
-                    started.append(name)
+            wait_port_free(ports(env)["api"])
+            start_api(env, extra_env=e2e_env)
+            if not managed_pid("web"):
+                start_web(env)
+                web_started = True
             step(
-                "End-to-end smoke tests (Playwright)",
+                f"End-to-end tests (Playwright, {E2E_DATABASE} DB)",
                 [pnpm(), "--filter", "@kafium/e2e", "test"],
                 extra_env={"WEB_URL": f"http://localhost:{ports(env)['web']}"},
             )
         finally:
-            for name in started:
-                stop_managed(name)
+            stop_managed("api")
+            if web_started:
+                stop_managed("web")
+            if dev_api_was_running:
+                wait_port_free(ports(env)["api"])
+                start_api(env)
 
     print()
     print(_paint("1", "Test summary"))
