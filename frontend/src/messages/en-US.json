@@ -654,7 +654,19 @@
       "empty": "No sales in this period.",
       "ordersCount": "{count, plural, one {# order} other {# orders}}",
       "discounts": "Reward discounts",
-      "discountsHint": "Product amounts are before discounts; Sales already subtracts them."
+      "discountsHint": "Product amounts are before discounts; Sales already subtracts them.",
+      "view": "View",
+      "views": {
+        "chart": "Chart",
+        "table": "Table"
+      },
+      "kpi": {
+        "best": "Best seller",
+        "units": "Units sold",
+        "top3": "Top 3 share"
+      },
+      "units": "{count, plural, one {# unit} other {# units}}",
+      "moreInTable": "{count, plural, one {# more product} other {# more products}} in the table view."
     },
     "cash": {
       "title": "Cash close",

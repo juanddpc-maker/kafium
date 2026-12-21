@@ -654,7 +654,19 @@
       "empty": "Sin ventas en este periodo.",
       "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}",
       "discounts": "Descuentos por recompensas",
-      "discountsHint": "Los importes por producto son antes de descuentos; las Ventas ya los restan."
+      "discountsHint": "Los importes por producto son antes de descuentos; las Ventas ya los restan.",
+      "view": "Vista",
+      "views": {
+        "chart": "Gráfica",
+        "table": "Tabla"
+      },
+      "kpi": {
+        "best": "El más vendido",
+        "units": "Piezas vendidas",
+        "top3": "Los 3 primeros"
+      },
+      "units": "{count, plural, one {# pza} other {# pzas}}",
+      "moreInTable": "{count, plural, one {# producto más} other {# productos más}} en la vista de tabla."
     },
     "cash": {
       "title": "Corte de caja",

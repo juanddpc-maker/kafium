@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
 import { Button } from "@/components/ui/button";
+import { csvCell } from "@/lib/csv";
 import { formatMoney } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -63,12 +64,6 @@ function rangeDates(range: Range): { from: string; to: string } {
   if (range === "month") from.setDate(1);
   if (range === "year") from.setMonth(0, 1);
   return { from: isoDate(from), to: isoDate(today) };
-}
-
-/** Quote a CSV cell (Excel opens UTF-8 with the BOM added on download). */
-function csvCell(v: string | number): string {
-  const s = String(v);
-  return /[",\n;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 /** Reportes → Clientes: who buys most, how often, monthly average, who stopped coming. */

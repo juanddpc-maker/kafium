@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { newUuid } from "@/lib/uuid";
 
 import { CustomersReport } from "./customers-report";
+import { TopProducts } from "./top-products";
 
 type Report = {
   currency: string;
@@ -322,52 +323,12 @@ function SalesReport({ branch }: { branch: string }) {
           ) : null}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title={t("sales.byProduct")} testid="report-by-product">
-              {report.by_product.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("sales.empty")}</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="pb-2 font-medium">{t("sales.product")}</th>
-                      <th className="pb-2 text-right font-medium">{t("sales.qty")}</th>
-                      <th className="pb-2 text-right font-medium">{t("sales.amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {report.by_product.map((p, i) => (
-                      <tr key={i}>
-                        <td className="py-1.5">
-                          {text(p.name)}
-                          {p.variant ? (
-                            <span className="text-muted-foreground"> · {text(p.variant)}</span>
-                          ) : null}
-                        </td>
-                        <td className="py-1.5 text-right tabular-nums">{p.quantity}</td>
-                        <td className="py-1.5 text-right tabular-nums">{money(p.sales_minor)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  {report.totals.discount_minor > 0 ? (
-                    <tfoot className="border-t border-border text-muted-foreground">
-                      <tr data-testid="report-discounts">
-                        <td className="pt-2" colSpan={2}>
-                          {t("sales.discounts")}
-                        </td>
-                        <td className="pt-2 text-right tabular-nums">
-                          −{money(report.totals.discount_minor)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="pt-1 text-xs" colSpan={3}>
-                          {t("sales.discountsHint")}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  ) : null}
-                </table>
-              )}
-            </Panel>
+            <TopProducts
+              rows={report.by_product}
+              discountMinor={report.totals.discount_minor}
+              money={money}
+              text={text}
+            />
 
             <div className="flex flex-col gap-4">
               <Panel title={t("sales.byMethod")} testid="report-by-method">
