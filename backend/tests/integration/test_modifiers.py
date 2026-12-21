@@ -210,3 +210,19 @@ def test_owner_manages_groups_and_cashier_cannot(client: TestClient) -> None:
     h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
     r = client.post(f"{CASA}/catalog/modifier-groups", json={"name": {"es-MX": "No"}}, headers=h)
     assert r.status_code == 403
+
+
+def test_a_line_note_reaches_the_kitchen(client: TestClient) -> None:
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    latte = menu_product(client, CASA, "Latte")
+    r = sell(client, h, [{"product_id": latte["id"], "quantity": 1, "note": "  sin canela  "}])
+    assert r.status_code == 201, r.text
+    assert r.json()["items"][0]["note"] == "sin canela"
+    b = sign_in(client, CASA, "barista", "Barista-Demo-2026")
+    board = client.get(f"{CASA}/kitchen/orders", params={"branch": "centro"}, headers=b).json()
+    number = r.json()["number"]
+    order = next(o for o in board if o["number"] == number)
+    assert order["items"][0]["note"] == "sin canela"
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    too_long = {"product_id": latte["id"], "quantity": 1, "note": "x" * 141}
+    assert sell(client, h, [too_long]).status_code == 422

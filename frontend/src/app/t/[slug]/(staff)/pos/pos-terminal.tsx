@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Loader2, Minus, Plus, Trash2, X } from "lucide-react";
+import { CheckCircle2, Loader2, Minus, NotebookPen, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -48,7 +48,14 @@ type Catalog = {
   modifier_groups: Group[];
 };
 /** One cart line = a product with one set of options; key tells lines apart. */
-type Line = { key: string; product: Product; options: Option[]; unit: number; quantity: number };
+type Line = {
+  key: string;
+  product: Product;
+  options: Option[];
+  note: string;
+  unit: number;
+  quantity: number;
+};
 type Order = {
   number: number;
   total_minor: number;
@@ -74,6 +81,8 @@ const POS_ERRORS = new Set([
   "orders.option_too_many",
   "orders.option_required",
 ]);
+
+const QUICK_NOTES = ["noCinnamon", "noSugar", "extraHot", "lightIce"] as const;
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -169,18 +178,22 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
 
   function tap(product: Product) {
     if (groupsOf(product).length > 0) setChoosing(product);
-    else add(product, []);
+    else add(product, [], "");
   }
 
-  function add(product: Product, options: Option[]) {
-    const key = [product.id, ...options.map((o) => o.id).sort()].join("|");
+  function add(product: Product, options: Option[], note: string) {
+    const key = [product.id, ...options.map((o) => o.id).sort(), note.trim()].join("|");
     const unit = product.price_minor + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
     const found = lines.find((l) => l.key === key);
     edit(
       found
         ? lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l))
-        : [...lines, { key, product, options, unit, quantity: 1 }],
+        : [...lines, { key, product, options, note: note.trim(), unit, quantity: 1 }],
     );
+  }
+
+  function setNote(key: string, note: string) {
+    edit(lines.map((l) => (l.key === key ? { ...l, note: note.slice(0, 140) } : l)));
   }
 
   function step(key: string, delta: number) {
@@ -223,6 +236,7 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
             product_id: l.product.id,
             quantity: l.quantity,
             option_ids: l.options.map((o) => o.id),
+            note: l.note.trim() || null,
           })),
           payment:
             method === "CASH"
@@ -307,8 +321,8 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           money={money}
           text={text}
           onCancel={() => setChoosing(null)}
-          onAdd={(options) => {
-            add(choosing, options);
+          onAdd={(options, note) => {
+            add(choosing, options, note);
             setChoosing(null);
           }}
         />
@@ -389,6 +403,7 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
                     </p>
                   ) : null}
                   <p className="text-xs tabular-nums text-muted-foreground">{money(l.unit)}</p>
+                  <LineNote note={l.note} onChange={(v) => setNote(l.key, v)} />
                 </div>
                 <Button
                   variant="outline"
@@ -622,6 +637,25 @@ function ClubPicker({
   const [q, setQ] = useState("");
   const [results, setResults] = useState<ClubCustomer[] | null>(null);
 
+  // Suggest matches while typing (code, name, last name or phone).
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      authFetch(apiPrefix, `/customers?q=${encodeURIComponent(term)}`)
+        .then(async (res) => {
+          const found = res.ok ? ((await res.json()) as ClubCustomer[]) : [];
+          if (!cancelled) setResults(found.slice(0, 8));
+        })
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [q, apiPrefix]);
+
   async function find() {
     if (!q.trim()) return;
     const res = await authFetch(apiPrefix, `/customers?q=${encodeURIComponent(q.trim())}`).catch(
@@ -683,7 +717,10 @@ function ClubPicker({
         <input
           className={inputClass}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (e.target.value.trim().length < 2) setResults(null);
+          }}
           placeholder={tc("search")}
           aria-label={tc("title")}
           data-testid="pos-member-search"
@@ -695,7 +732,7 @@ function ClubPicker({
       {results && results.length === 0 ? (
         <p className="text-xs text-muted-foreground">{tc("noMatch")}</p>
       ) : null}
-      {results && results.length > 1 ? (
+      {results && results.length > 0 ? (
         <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border">
           {results.map((c) => (
             <li key={c.id}>
@@ -709,7 +746,10 @@ function ClubPicker({
                 }}
               >
                 <span className="truncate">{c.display_name}</span>
-                <span className="font-mono text-xs text-muted-foreground">{c.customer_code}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="font-mono">{c.customer_code}</span>
+                  <span>{tc("stampsShort", { count: c.balance_stamps })}</span>
+                </span>
               </button>
             </li>
           ))}
@@ -733,9 +773,10 @@ function OptionsChooser({
   money: (minor: number) => string;
   text: (v: Record<string, string>) => string;
   onCancel: () => void;
-  onAdd: (options: Option[]) => void;
+  onAdd: (options: Option[], note: string) => void;
 }) {
   const t = useTranslations("pos");
+  const [note, setNoteText] = useState("");
   const [picked, setPicked] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(
       groups.map((g) => [g.id, g.options.filter((o) => o.is_default).map((o) => o.id)]),
@@ -821,10 +862,42 @@ function OptionsChooser({
             </div>
           </fieldset>
         ))}
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          {t("note.label")}
+          <input
+            className={inputClass}
+            value={note}
+            maxLength={140}
+            placeholder={t("note.placeholder")}
+            onChange={(e) => setNoteText(e.target.value)}
+            data-testid="pos-options-note"
+          />
+        </label>
+        <div className="-mt-2 flex flex-wrap gap-1.5">
+          {QUICK_NOTES.map((k) => {
+            const label = t(`note.quick.${k}`);
+            return (
+              <button
+                key={k}
+                type="button"
+                className="rounded-full border border-border px-2.5 py-1 text-xs hover:border-tenant-accent"
+                onClick={() =>
+                  setNoteText((prev) =>
+                    prev.includes(label)
+                      ? prev
+                      : (prev ? `${prev}, ${label}` : label).slice(0, 140),
+                  )
+                }
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
         <Button
           className="w-full"
           disabled={missing.length > 0}
-          onClick={() => onAdd(chosen)}
+          onClick={() => onAdd(chosen, note)}
           data-testid="pos-options-add"
           autoFocus
         >
@@ -832,5 +905,37 @@ function OptionsChooser({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** A short note for the barista on one cart line, e.g. "sin canela". */
+function LineNote({ note, onChange }: { note: string; onChange: (v: string) => void }) {
+  const t = useTranslations("pos");
+  const [open, setOpen] = useState(false);
+  if (!open && !note) {
+    return (
+      <button
+        type="button"
+        className="mt-0.5 inline-flex items-center gap-1 text-xs text-tenant-accent hover:underline"
+        onClick={() => setOpen(true)}
+        data-testid="pos-line-add-note"
+      >
+        <NotebookPen className="size-3" aria-hidden="true" />
+        {t("note.add")}
+      </button>
+    );
+  }
+  return (
+    <input
+      className="mt-1 h-7 w-full rounded-md border border-border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      value={note}
+      maxLength={140}
+      placeholder={t("note.placeholder")}
+      aria-label={t("note.label")}
+      autoFocus={open && !note}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => setOpen(false)}
+      data-testid="pos-line-note"
+    />
   );
 }

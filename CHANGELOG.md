@@ -15,4 +15,5 @@
 - Entrega 2: POS sale with cash (change computed by the API) or card (reference only, card numbers refused), Idempotency-Key, name/price snapshots; kitchen board with forward-only statuses; today's sales, payment split and latest orders on the dashboard; each role lands on its own screen after login; demo `barista`.
 - Entrega 3: Club customers per cafeteria, card with QR and secret phone link, stamps earned per eligible item at the POS, reward redemption (dearest eligible item free), manual adjustments with reason, editable Club rules, Club members on the dashboard.
 - Sizes and extras: option groups per product (e.g. Tamaño, Leche, Extras) that change the price; the API validates choices and prices them, orders keep a snapshot; kitchen and dashboard show them, the customer menu lists them.
+- POS: a note per drink ("sin canela") with quick buttons, shown in the kitchen; customer search by code (or its start), name and last name in any order without accents, or phone, with suggestions while typing.
 - Unfinished sections stay visible with a badge and a page that says what they will do and in which delivery they arrive.

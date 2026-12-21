@@ -247,3 +247,27 @@ def test_demo_card_link_works(client: TestClient) -> None:
     assert r.status_code == 200 and r.json()["first_name"] == "Ana"
     r = client.post(f"{CASA}/public/club/card", json={"token": "x" * 30})
     assert r.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "q",
+    ["ANA7-K3QM", "ana7k3qm", "ANA7", "ana", "López", "lopez", "ana lopez", "LOPEZ ANA", "4567"],
+)
+def test_pos_finds_a_customer_by_code_name_or_phone(client: TestClient, q: str) -> None:
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    r = client.get(f"{CASA}/customers", params={"q": q}, headers=h)
+    assert r.status_code == 200, r.text
+    assert "Ana López" in [c["display_name"] for c in r.json()]
+
+
+def test_search_needs_every_word_and_stays_in_its_cafeteria(client: TestClient) -> None:
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    names = [
+        c["display_name"]
+        for c in client.get(f"{CASA}/customers", params={"q": "ana perez"}, headers=h).json()
+    ]
+    assert "Ana López" not in names and "Luis Pérez" not in names
+    h2 = sign_in(client, ORIGEN, "admin", "CafeOrigen-Demo-2026")
+    r = client.get(f"{ORIGEN}/customers", params={"q": "lopez"}, headers=h2)
+    assert r.status_code == 200
+    assert "Ana López" not in [c["display_name"] for c in r.json()]

@@ -112,7 +112,7 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
     for it in s.execute(
         text(
             "SELECT id, order_id, product_name_snapshot, quantity, unit_price_minor, "
-            "modifiers_total_minor, line_total_minor FROM kafium.order_items "
+            "modifiers_total_minor, line_total_minor, note FROM kafium.order_items "
             "WHERE order_id = ANY(:ids) ORDER BY order_id, line_no"
         ),
         {"ids": order_ids},
@@ -125,6 +125,7 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
                 modifiers_total_minor=it.modifiers_total_minor,
                 line_total_minor=it.line_total_minor,
                 modifiers=mods[it.id],
+                note=it.note,
             )
         )
     earned: dict[uuid.UUID, int] = {
@@ -363,9 +364,9 @@ def _insert_sale(
                 "INSERT INTO kafium.order_items (tenant_id, order_id, product_id, "
                 "category_id_snapshot, product_name_snapshot, sku_snapshot, quantity, "
                 "unit_price_minor, modifiers_total_minor, line_total_minor, "
-                "is_loyalty_eligible, line_no) "
+                "is_loyalty_eligible, line_no, note) "
                 "VALUES (:tid, :oid, :pid, :cid, CAST(:name AS jsonb), :sku, :qty, :unit, "
-                ":mods, :lt, :loyal, :no) RETURNING id"
+                ":mods, :lt, :loyal, :no, :note) RETURNING id"
             ),
             {
                 "tid": user.tenant_id,
@@ -380,6 +381,7 @@ def _insert_sale(
                 "lt": line_total,
                 "loyal": p.is_loyalty_eligible,
                 "no": line_no,
+                "note": body.items[line_no - 1].note,
             },
         ).scalar_one()
         for position, (group, option, delta) in enumerate(chosen):

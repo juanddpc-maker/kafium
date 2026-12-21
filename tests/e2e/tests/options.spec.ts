@@ -20,6 +20,7 @@ test("sizes and extras change the price at the POS and reach the kitchen", async
   await chooser.getByTestId("pos-option").filter({ hasText: "Grande" }).click();
   await chooser.getByTestId("pos-option").filter({ hasText: "Avena" }).click();
   await chooser.getByTestId("pos-option").filter({ hasText: "Shot extra" }).click();
+  await chooser.getByTestId("pos-options-note").fill("sin canela");
   await expect(cashier.getByTestId("pos-options-add")).toHaveText("Agregar · $99.00");
   await cashier.getByTestId("pos-options-add").click();
   await expect(cashier.getByTestId("pos-line-options")).toHaveText("Grande, Avena, Shot extra");
@@ -33,6 +34,7 @@ test("sizes and extras change the price at the POS and reach the kitchen", async
   await barista.getByTestId("branch-picker").selectOption({ label: "Centro" });
   const card = barista.getByTestId("kitchen-order").filter({ hasText: label });
   await expect(card.getByTestId("kitchen-modifiers")).toHaveText("Grande, Avena, Shot extra");
+  await expect(card.getByTestId("kitchen-note")).toHaveText("sin canela");
 });
 
 test("the customer menu lists sizes and extras with their price", async ({ page }) => {
@@ -52,4 +54,11 @@ test("the owner sees option groups on the products page", async ({ page }) => {
   );
   const latte = page.getByTestId("product-row").filter({ hasText: "Latte" });
   await expect(latte.getByTestId("product-groups")).toHaveText("Tamaño · Leche · Extras");
+});
+
+test("the POS suggests customers while typing, without accents", async ({ page }) => {
+  await signIn(page, "cajero", "Cajero-Demo-2026");
+  await page.getByTestId("pos-member-search").fill("lopez ana");
+  await page.getByRole("button", { name: /Ana López/ }).click();
+  await expect(page.getByTestId("pos-member")).toContainText("Ana López");
 });

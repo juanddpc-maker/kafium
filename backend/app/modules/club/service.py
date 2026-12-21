@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
+import unicodedata
 import uuid
 from typing import Any
 
@@ -104,29 +105,50 @@ def _duplicate(exc: IntegrityError) -> ProblemError:
     return ProblemError(409, "customers.conflict", "Customer conflicts with an existing one")
 
 
+# Lower-case and drop Spanish accents in SQL, the same way fold() does in Python.
+_ACCENTS_FROM = "áàäâéèëêíìïîóòöôúùüûñç"
+_ACCENTS_TO = "aaaaeeeeiiiioooouuuunc"
+_FOLDED_NAME = f"translate(lower(c.display_name), '{_ACCENTS_FROM}', '{_ACCENTS_TO}')"
+
+
+def fold(value: str) -> str:
+    """Lower-case without accents, so "López" and "lopez" match."""
+    decomposed = unicodedata.normalize("NFD", value.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def search_customers(user: AuthenticatedUser, q: str | None) -> list[CustomerOut]:
-    term = (q or "").strip()
+    """Find by card code (whole or its start), any words of the name in any order
+    (accents ignored), phone (4+ digits, matched at the end) or e-mail."""
+    term = (q or "").strip()[:80]
     with tenant_tx(tenant_context(user)) as s:
         if not term:
             rows = s.execute(text(_CUSTOMER_SELECT + "ORDER BY c.created_at DESC LIMIT 50")).all()
-        else:
-            digits = "".join(ch for ch in term if ch.isdigit())
-            rows = s.execute(
-                text(
-                    _CUSTOMER_SELECT + "WHERE c.customer_code = :code "
-                    "OR lower(c.display_name) LIKE :name "
-                    "OR (length(:digits) >= 4 AND c.phone_e164 LIKE :phone) "
-                    "OR c.email_normalized = :email "
-                    "ORDER BY (c.customer_code = :code) DESC, c.display_name LIMIT 50"
-                ),
-                {
-                    "code": normalize_code(term),
-                    "name": "%" + term.lower().replace("%", "").replace("_", "") + "%",
-                    "digits": digits,
-                    "phone": "%" + digits,
-                    "email": term.lower(),
-                },
-            ).all()
+            return [_customer_out(r) for r in rows]
+        words = [w.replace("%", "").replace("_", "") for w in fold(term).split()][:5]
+        words = [w for w in words if w]
+        params: dict[str, Any] = {f"w{i}": f"%{w}%" for i, w in enumerate(words)}
+        name_match = " AND ".join(f"{_FOLDED_NAME} LIKE :w{i}" for i in range(len(words)))
+        digits = "".join(ch for ch in term if ch.isdigit())
+        compact = "".join(ch for ch in term.upper() if ch.isalnum())
+        params.update(
+            code=normalize_code(term),
+            code_prefix=compact + "%" if len(compact) >= 3 and compact.isalnum() else "",
+            digits=digits,
+            phone="%" + digits,
+            email=term.lower(),
+        )
+        rows = s.execute(
+            text(
+                _CUSTOMER_SELECT + "WHERE c.customer_code = :code "
+                "OR (:code_prefix <> '' AND replace(c.customer_code, '-', '') LIKE :code_prefix) "
+                + (f"OR ({name_match}) " if words else "")
+                + "OR (length(:digits) >= 4 AND c.phone_e164 LIKE :phone) "
+                "OR c.email_normalized = :email "
+                "ORDER BY (c.customer_code = :code) DESC, c.display_name LIMIT 50"
+            ),
+            params,
+        ).all()
     return [_customer_out(r) for r in rows]
 
 
