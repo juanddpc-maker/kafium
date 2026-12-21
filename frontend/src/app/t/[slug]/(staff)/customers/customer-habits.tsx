@@ -1,7 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
 import { authFetch } from "@/lib/session";
@@ -77,7 +78,6 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
   return (
     <section className="flex flex-col gap-4" data-testid="customer-habits">
       <div>
-        <h3 className="text-sm font-semibold">{t("title")}</h3>
         <p className="text-sm text-muted-foreground" data-testid="habits-summary">
           {habits.orders === 0 ? t("none") : (usual ?? t("noPattern", { count: habits.orders }))}
         </p>
@@ -172,5 +172,56 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
         </>
       ) : null}
     </section>
+  );
+}
+
+/** "Cuándo viene" in a modal window (native <dialog>: focus trap, Esc closes). */
+export function HabitsDialog({
+  customer,
+  onClose,
+}: {
+  customer: { id: string; name: string } | null;
+  onClose: () => void;
+}) {
+  const t = useTranslations("habits");
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (customer && !dialog.open) dialog.showModal();
+    if (!customer && dialog.open) dialog.close();
+  }, [customer]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => {
+        // A click on the backdrop (outside the panel) closes it.
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/40"
+      aria-label={customer ? t("dialogTitle", { name: customer.name }) : t("title")}
+      data-testid="habits-dialog"
+    >
+      {customer ? (
+        <div className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-semibold">{t("dialogTitle", { name: customer.name })}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label={t("close")}
+              data-testid="habits-close"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <CustomerHabits key={customer.id} customerId={customer.id} />
+        </div>
+      ) : null}
+    </dialog>
   );
 }

@@ -423,7 +423,9 @@
       "auth_forbidden": "Tu rol no puede hacer esto.",
       "validation": "Revisa los datos: el teléfono debe tener 10 dígitos o empezar con +.",
       "generic": "No se pudo guardar. Inténtalo de nuevo."
-    }
+    },
+    "habits": "Cuándo viene",
+    "doubleClickHint": "Doble clic: ver cuándo viene"
   },
   "posClub": {
     "title": "Cliente del Club",
@@ -941,6 +943,8 @@
     "byWeekday": "Pedidos por día de la semana",
     "byDaypart": "Por horario",
     "byMonth": "Pedidos por mes (últimos 12)",
-    "orders": "{count, plural, one {# pedido} other {# pedidos}}"
+    "orders": "{count, plural, one {# pedido} other {# pedidos}}",
+    "dialogTitle": "Cuándo viene {name}",
+    "close": "Cerrar"
   }
 }

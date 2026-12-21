@@ -33,9 +33,13 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
   await detail.getByLabel("Motivo").fill("Tarjeta de papel");
   await detail.getByRole("button", { name: "Aplicar" }).click();
   await expect(detail.getByTestId("detail-stamps")).toContainText("9 de 10");
-  await expect(detail.getByTestId("habits-summary")).toHaveText(
+  await detail.getByTestId("habits-open").click();
+  const dialog = owner.getByTestId("habits-dialog");
+  await expect(dialog.getByTestId("habits-summary")).toHaveText(
     "Todavía no ha comprado con su tarjeta.",
   );
+  await owner.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
 
   // The customer opens the link on their phone.
   const phone = await (
@@ -82,11 +86,14 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
   await owner.reload();
   await owner.getByRole("search").getByRole("textbox").fill(name);
   await owner.getByRole("search").getByRole("textbox").press("Enter");
-  await owner.getByTestId("customer-row").filter({ hasText: name }).click();
-  const habits = owner.getByTestId("customer-habits");
+  await owner.getByTestId("customer-row").filter({ hasText: name }).dblclick();
+  const habits = owner.getByTestId("habits-dialog");
+  await expect(habits).toContainText(`Cuándo viene ${name}`);
   await expect(habits.getByTestId("habits-summary")).toContainText("2 pedidos");
   await expect(habits.getByTestId("habits-weekday")).toContainText("2");
   await expect(habits.getByTestId("habits-daypart")).toContainText("100 %");
+  await habits.getByTestId("habits-close").click();
+  await expect(habits).not.toBeVisible();
 });
 
 test("the Club page explains the rules and a bad card link says so", async ({ page }) => {

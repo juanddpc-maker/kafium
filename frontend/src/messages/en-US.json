@@ -423,7 +423,9 @@
       "auth_forbidden": "Your role can't do this.",
       "validation": "Check the data: the phone needs 10 digits or a leading +.",
       "generic": "Couldn't save. Try again."
-    }
+    },
+    "habits": "When they come",
+    "doubleClickHint": "Double click: see when they come"
   },
   "posClub": {
     "title": "Club customer",
@@ -941,6 +943,8 @@
     "byWeekday": "Orders by weekday",
     "byDaypart": "By time of day",
     "byMonth": "Orders per month (last 12)",
-    "orders": "{count, plural, one {# order} other {# orders}}"
+    "orders": "{count, plural, one {# order} other {# orders}}",
+    "dialogTitle": "When {name} comes",
+    "close": "Close"
   }
 }
