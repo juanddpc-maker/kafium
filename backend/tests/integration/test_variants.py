@@ -117,3 +117,49 @@ def test_sizes_need_catalog_write_and_stay_in_their_cafeteria(client: TestClient
         "12 oz",
         "16 oz",
     ]
+
+
+def test_a_group_is_assigned_to_many_drinks_at_once(client: TestClient) -> None:
+    h = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
+    r = client.post(
+        f"{CASA}/catalog/modifier-groups",
+        json={
+            "name": {"es-MX": f"Toppings {uuid.uuid4().hex[:4]}"},
+            "selection": "MULTIPLE",
+            "max_select": 2,
+        },
+        headers=h,
+    )
+    gid = r.json()["id"]
+    client.post(
+        f"{CASA}/catalog/modifier-groups/{gid}/options",
+        json={"name": {"es-MX": "Cold foam"}, "price_delta_minor": 1500},
+        headers=h,
+    )
+    latte = menu_product(client, CASA, "Latte")
+    americano = menu_product(client, CASA, "Americano")
+    url = f"{CASA}/catalog/modifier-groups/{gid}/products"
+    r = client.put(url, json={"product_ids": [latte["id"], americano["id"]]}, headers=h)
+    assert r.status_code == 204, r.text
+    latte = menu_product(client, CASA, "Latte")
+    # Its other groups stay, and the new one goes last.
+    assert [g["name"]["es-MX"] for g in latte["modifier_groups"]][:2] == ["Leche", "Extras"]
+    assert latte["modifier_groups"][-1]["id"] == gid
+    assert menu_product(client, CASA, "Americano")["modifier_groups"][-1]["id"] == gid
+
+    # Only the Americano now; the Latte loses it, keeps the rest.
+    assert client.put(url, json={"product_ids": [americano["id"]]}, headers=h).status_code == 204
+    assert gid not in [g["id"] for g in menu_product(client, CASA, "Latte")["modifier_groups"]]
+    assert gid in [g["id"] for g in menu_product(client, CASA, "Americano")["modifier_groups"]]
+    assert client.put(url, json={"product_ids": []}, headers=h).status_code == 204
+
+    r = client.put(url, json={"product_ids": ["nope"]}, headers=h)
+    assert r.json()["code"] == "catalog.product_invalid"
+    # Another cafeteria's product or group: refused.
+    origen = sign_in(client, ORIGEN, "admin", "CafeOrigen-Demo-2026")
+    r = client.put(
+        f"{ORIGEN}/catalog/modifier-groups/{gid}/products", json={"product_ids": []}, headers=origen
+    )
+    assert r.status_code == 404
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    assert client.put(url, json={"product_ids": []}, headers=h).status_code == 403

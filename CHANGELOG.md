@@ -24,3 +24,4 @@
 - POS: customer panel with stamps, stats, favourites and last orders; "Repetir" refills the cart at current prices.
 - Tests: `kafium_dev.py test` runs Playwright against a fresh `kafium_e2e_test` database, so the owner's data (renamed cafeterias, colours, sales) neither breaks nor gets polluted by e2e.
 - Catálogo: cada producto tiene sus propios tamaños con precio (12 oz $55 / 16 oz $65); vacío = no se vende en ese tamaño. Caja, menú, cocina, reportes y repetir pedido lo usan.
+- Productos: cada grupo de leche/jarabes/extras elige sus bebidas de una vez (por bebida, por categoría o todas) y avisa si no sale en caja.

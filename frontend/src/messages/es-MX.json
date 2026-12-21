@@ -473,8 +473,8 @@
     }
   },
   "modifiers": {
-    "title": "Tamaños y extras",
-    "desc": "Grupos de opciones como tamaño, leche o extras. El precio extra se suma al cobrar.",
+    "title": "Leche, jarabes y extras",
+    "desc": "Grupos de opciones que se suman al precio, como leche, jarabe o cold foam. Elige en qué bebidas sale cada grupo. Los tamaños se ponen en cada producto.",
     "newGroup": "Nuevo grupo",
     "newOption": "Agregar opción",
     "edit": "Editar",
@@ -486,7 +486,7 @@
     "saving": "Guardando…",
     "create": "Crear",
     "add": "Agregar",
-    "empty": "Todavía no hay grupos. Crea uno, por ejemplo «Tamaño» con Chico y Grande.",
+    "empty": "Todavía no hay grupos. Crea uno, por ejemplo «Leche» con Entera y Avena, o «Extras» con Cold foam.",
     "noOptions": "Sin opciones todavía.",
     "single": "Elige una",
     "multiple": "Hasta {max}",
@@ -494,21 +494,28 @@
     "default": "(predeterminada)",
     "noCharge": "Sin costo",
     "groupName": "Nombre del grupo",
-    "groupPlaceholder": "Tamaño",
+    "groupPlaceholder": "Leche",
     "selection": "Cómo se elige",
     "selectionSingle": "Una sola opción",
     "selectionMultiple": "Varias opciones",
     "maxSelect": "Máximo de opciones",
     "isRequired": "Obligatorio al vender",
     "optionName": "Opción",
-    "optionPlaceholder": "Grande",
+    "optionPlaceholder": "Avena",
     "priceDelta": "Precio extra (MXN)",
     "isDefault": "Predeterminada",
     "errors": {
       "name": "Escribe un nombre.",
       "max": "El máximo debe ser de 1 a 20.",
       "price": "Escribe un precio válido, por ejemplo 0 o 10.50."
-    }
+    },
+    "chooseProducts": "Bebidas",
+    "chooseProductsTitle": "¿En qué bebidas sale este grupo?",
+    "selectAll": "Todas",
+    "selectNone": "Ninguna",
+    "saveProducts": "Guardar ({count, plural, one {# bebida} other {# bebidas}})",
+    "reach": "En {count, plural, one {# bebida} other {# bebidas}}",
+    "reachNone": "No sale en caja: elige sus bebidas"
   },
   "settings": {
     "title": "Configuración",

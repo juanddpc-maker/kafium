@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.db import tenant_tx
 from app.core.errors import ProblemError
 from app.modules.catalog.schemas import (
+    GroupProductsIn,
     ModifierGroupIn,
     ModifierGroupOut,
     ModifierGroupPatch,
@@ -276,3 +277,55 @@ def set_product_groups(user: AuthenticatedUser, product_id: str, body: ProductGr
                 ),
                 {"t": user.tenant_id, "p": pid, "g": gid, "o": order},
             )
+
+
+def set_group_products(user: AuthenticatedUser, group_id: str, body: GroupProductsIn) -> None:
+    """Choose, from the group's side, which products offer it (e.g. "Extras" on every drink).
+
+    Products keep their other groups; a newly linked group goes last on that product.
+    """
+    gid = _uuid(group_id)
+    invalid = ProblemError(422, "catalog.product_invalid", "Unknown product")
+    ids: list[uuid.UUID] = []
+    for raw in body.product_ids:
+        try:
+            pid = uuid.UUID(raw)
+        except ValueError as exc:
+            raise invalid from exc
+        if pid not in ids:
+            ids.append(pid)
+    with tenant_tx(tenant_context(user)) as s:
+        if not s.execute(
+            text(
+                "SELECT 1 FROM kafium.modifier_groups WHERE id = :id AND archived_at IS NULL "
+                "FOR UPDATE"
+            ),
+            {"id": gid},
+        ).first():
+            raise _not_found()
+        found = set(
+            s.execute(
+                text("SELECT id FROM kafium.products WHERE id = ANY(:ids) AND archived_at IS NULL"),
+                {"ids": ids},
+            ).scalars()
+        )
+        if found != set(ids):
+            raise invalid
+        s.execute(
+            text(
+                "DELETE FROM kafium.product_modifier_groups "
+                "WHERE group_id = :g AND NOT (product_id = ANY(:ids))"
+            ),
+            {"g": gid, "ids": ids},
+        )
+        s.execute(
+            text(
+                "INSERT INTO kafium.product_modifier_groups "
+                "(tenant_id, product_id, group_id, display_order) "
+                "SELECT :t, p, :g, COALESCE((SELECT max(display_order) + 1 "
+                "FROM kafium.product_modifier_groups l WHERE l.product_id = p), 0) "
+                "FROM unnest(CAST(:ids AS uuid[])) AS p "
+                "ON CONFLICT (tenant_id, product_id, group_id) DO NOTHING"
+            ),
+            {"t": user.tenant_id, "g": gid, "ids": ids},
+        )
