@@ -207,6 +207,7 @@ DEMO_TENANTS = [
                 "SINGLE",
                 False,
                 [
+                    ("Entera", "Whole", 0, True),
                     ("Deslactosada", "Lactose-free", 0, False),
                     ("Avena", "Oat", 12, False),
                     ("Almendra", "Almond", 12, False),
@@ -380,28 +381,37 @@ def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
 def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) -> None:
     """Demo sizes/extras; each demo group is created once (matched by its Spanish name)."""
     for order, g in enumerate(groups):
-        exists = s.execute(
-            text("SELECT 1 FROM kafium.modifier_groups WHERE name_i18n ->> 'es-MX' = :n LIMIT 1"),
-            {"n": g.name},
-        ).first()
-        if exists:
-            continue
         gid = s.execute(
-            text(
-                "INSERT INTO kafium.modifier_groups (tenant_id, name_i18n, selection, "
-                "is_required, max_select, display_order) "
-                "VALUES (:t, CAST(:n AS jsonb), :sel, :req, :max, :o) RETURNING id"
-            ),
-            {
-                "t": tenant_id,
-                "n": json.dumps({"es-MX": g.name, "en-US": g.name_en}, ensure_ascii=False),
-                "sel": g.selection,
-                "req": g.required,
-                "max": g.max_select,
-                "o": order,
-            },
-        ).scalar_one()
+            text("SELECT id FROM kafium.modifier_groups WHERE name_i18n ->> 'es-MX' = :n LIMIT 1"),
+            {"n": g.name},
+        ).scalar()
+        new_group = gid is None
+        if new_group:
+            gid = s.execute(
+                text(
+                    "INSERT INTO kafium.modifier_groups (tenant_id, name_i18n, selection, "
+                    "is_required, max_select, display_order) "
+                    "VALUES (:t, CAST(:n AS jsonb), :sel, :req, :max, :o) RETURNING id"
+                ),
+                {
+                    "t": tenant_id,
+                    "n": json.dumps({"es-MX": g.name, "en-US": g.name_en}, ensure_ascii=False),
+                    "sel": g.selection,
+                    "req": g.required,
+                    "max": g.max_select,
+                    "o": order,
+                },
+            ).scalar_one()
+        # Demo options the group doesn't have yet (archived ones count as present).
         for i, (es, en, pesos, default) in enumerate(g.options):
+            if s.execute(
+                text(
+                    "SELECT 1 FROM kafium.modifier_options "
+                    "WHERE group_id = :g AND name_i18n ->> 'es-MX' = :n"
+                ),
+                {"g": gid, "n": es},
+            ).first():
+                continue
             s.execute(
                 text(
                     "INSERT INTO kafium.modifier_options (tenant_id, group_id, name_i18n, "
@@ -413,10 +423,12 @@ def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) ->
                     "g": gid,
                     "n": json.dumps({"es-MX": es, "en-US": en}, ensure_ascii=False),
                     "p": pesos * 100,
-                    "d": default,
+                    "d": default and new_group,
                     "o": i,
                 },
             )
+        if not new_group:
+            continue
         s.execute(
             text(
                 "INSERT INTO kafium.product_modifier_groups "

@@ -289,6 +289,17 @@
       "optional": "Optional",
       "upTo": "Up to {max}",
       "add": "Add · {price}"
+    },
+    "note": {
+      "label": "Note for the bar",
+      "placeholder": "E.g. no cinnamon, extra hot",
+      "add": "Note",
+      "quick": {
+        "noCinnamon": "No cinnamon",
+        "noSugar": "No sugar",
+        "extraHot": "Extra hot",
+        "lightIce": "Light ice"
+      }
     }
   },
   "kitchen": {
@@ -410,7 +421,8 @@
     "noMatch": "Nobody found. Register them in Customers.",
     "discount": "Reward",
     "earned": "{name} earned {count, plural, one {# stamp} other {# stamps}} · now has {balance}",
-    "redeemed": "Reward redeemed"
+    "redeemed": "Reward redeemed",
+    "stampsShort": "{count} stamps"
   },
   "club": {
     "title": "Club",

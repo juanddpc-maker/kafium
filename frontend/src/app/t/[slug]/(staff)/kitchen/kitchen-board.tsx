@@ -21,6 +21,7 @@ type KitchenOrder = {
     name: Record<string, string>;
     quantity: number;
     modifiers?: { group: Record<string, string>; name: Record<string, string> }[];
+    note?: string | null;
   }[];
   placed_at: string;
   version: number;
@@ -170,6 +171,14 @@ export function KitchenBoard({ slug, branches }: { slug: string; branches: Branc
                             data-testid="kitchen-modifiers"
                           >
                             {it.modifiers.map((m) => text(m.name)).join(", ")}
+                          </span>
+                        ) : null}
+                        {it.note ? (
+                          <span
+                            className="mt-0.5 block pl-5 text-xs font-semibold text-warning"
+                            data-testid="kitchen-note"
+                          >
+                            {it.note}
                           </span>
                         ) : null}
                       </li>

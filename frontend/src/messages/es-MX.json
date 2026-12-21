@@ -289,6 +289,17 @@
       "optional": "Opcional",
       "upTo": "Hasta {max}",
       "add": "Agregar · {price}"
+    },
+    "note": {
+      "label": "Nota para barra",
+      "placeholder": "Ej. sin canela, extra caliente",
+      "add": "Nota",
+      "quick": {
+        "noCinnamon": "Sin canela",
+        "noSugar": "Sin azúcar",
+        "extraHot": "Extra caliente",
+        "lightIce": "Poco hielo"
+      }
     }
   },
   "kitchen": {
@@ -410,7 +421,8 @@
     "noMatch": "No encontramos a nadie. Regístralo en Clientes.",
     "discount": "Recompensa",
     "earned": "{name} ganó {count, plural, one {# sello} other {# sellos}} · lleva {balance}",
-    "redeemed": "Recompensa canjeada"
+    "redeemed": "Recompensa canjeada",
+    "stampsShort": "{count} sellos"
   },
   "club": {
     "title": "Club",

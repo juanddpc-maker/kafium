@@ -22,6 +22,10 @@ class OrderLineIn(BaseModel):
     quantity: int = Field(ge=1, le=99)
     # Chosen sizes/extras; prices come from the catalog.
     option_ids: list[str] = Field(default_factory=list, max_length=20)
+    # Free text for the barista, e.g. "sin canela".
+    note: str | None = Field(default=None, max_length=140)
+
+    _note = field_validator("note")(_clean)
 
 
 class PaymentIn(BaseModel):
@@ -74,6 +78,7 @@ class OrderItemOut(BaseModel):
     modifiers_total_minor: int = 0
     line_total_minor: int
     modifiers: list[OrderItemModifierOut] = []
+    note: str | None = None
 
 
 class PaymentOut(BaseModel):
