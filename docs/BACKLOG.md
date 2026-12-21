@@ -8,6 +8,8 @@ Every item's "done" follows the brief's Definition of Done (§41): frontend + ba
 
 ---
 
+> **2026-12-21 (ADR-017):** thin slices of Phases 3, 4, 5 and 7 are pulled forward into three deliveries (Entrega 1 catalog, Entrega 2 POS + kitchen, Entrega 3 customers + Club). See `PROJECT_STATUS.md`.
+
 ## Roadmap at a glance
 
 ```mermaid

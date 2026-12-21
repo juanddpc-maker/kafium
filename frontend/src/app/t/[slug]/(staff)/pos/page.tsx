@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "../../section-placeholder";
+import { PendingSection } from "../../section-placeholder";
 
-export default function PosPage() {
-  return <SectionPlaceholder section="pos" phase={4} />;
+export default function Page() {
+  return <PendingSection section="pos" />;
 }

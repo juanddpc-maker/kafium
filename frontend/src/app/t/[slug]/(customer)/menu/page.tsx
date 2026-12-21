@@ -1,8 +1,10 @@
-import { MapPin } from "lucide-react";
+import { MapPin, Stamp } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { apiGet, type PublicMenu } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
 
 import { loadTenant } from "../../tenant-profile";
 
@@ -15,6 +17,11 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
   const nav = await getTranslations("tenant.nav");
   const locale = await getLocale();
   const tagline = profile.branding.tagline[locale] ?? profile.branding.tagline["es-MX"];
+  const m = await getTranslations("menu");
+  const menu = await apiGet<PublicMenu>(
+    `/api/v1/t/${encodeURIComponent(profile.slug)}/public/menu`,
+  );
+  const text = (v: Record<string, string>) => v[locale] ?? v["es-MX"] ?? "";
 
   return (
     <>
@@ -30,8 +37,51 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
         {tagline ? <p className="relative mt-2 text-lg opacity-90">{tagline}</p> : null}
       </section>
 
+      {!menu.ok ? (
+        <p role="alert" className="mb-10 text-sm text-destructive">
+          {m("loadError")}
+        </p>
+      ) : menu.data.categories.length === 0 ? (
+        <div className="mb-10">
+          <EmptyState title={nav("menu")} body={m("empty")} />
+        </div>
+      ) : (
+        <div className="mb-10 flex flex-col gap-8" data-testid="menu">
+          {menu.data.categories.map((c) => (
+            <section key={c.id} aria-labelledby={`cat-${c.id}`}>
+              <h2 id={`cat-${c.id}`} className="mb-3 text-lg font-semibold tracking-tight">
+                {text(c.name)}
+              </h2>
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+                {c.products.map((p) => (
+                  <li key={p.id} className="flex items-start gap-4 p-4" data-testid="menu-item">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{text(p.name)}</p>
+                      {text(p.description) ? (
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {text(p.description)}
+                        </p>
+                      ) : null}
+                      {p.is_loyalty_eligible ? (
+                        <p className="mt-1 inline-flex items-center gap-1 text-xs text-tenant-accent">
+                          <Stamp className="size-3.5" aria-hidden="true" />
+                          {m("loyalty")}
+                        </p>
+                      ) : null}
+                    </div>
+                    <p className="shrink-0 font-semibold tabular-nums" data-testid="menu-price">
+                      {formatMoney(p.price_minor, menu.data.currency, locale)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
       <PageHeader title={t("branchesTitle")} />
-      <ul className="mb-10 grid gap-4 sm:grid-cols-2" data-testid="branches">
+      <ul className="grid gap-4 sm:grid-cols-2" data-testid="branches">
         {profile.branches.map((b) => (
           <li
             key={b.code}
@@ -47,7 +97,6 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
           </li>
         ))}
       </ul>
-      <EmptyState title={t("emptyTitle")} body={t("comingIn", { phase: 3 })} />
     </>
   );
 }

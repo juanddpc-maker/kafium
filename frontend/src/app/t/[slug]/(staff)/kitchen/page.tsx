@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "../../section-placeholder";
+import { PendingSection } from "../../section-placeholder";
 
-export default function KitchenPage() {
-  return <SectionPlaceholder section="kitchen" phase={7} />;
+export default function Page() {
+  return <PendingSection section="kitchen" />;
 }

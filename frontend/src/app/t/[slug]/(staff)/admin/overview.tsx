@@ -20,8 +20,9 @@ type Labels = {
   role: string;
   forbidden: string;
   error: string;
-  soon: string;
   stats: Record<string, string>;
+  /** Per stat: what is pending and in which delivery real data arrives. */
+  hints: Record<string, string>;
   roles: Record<string, string>;
 };
 
@@ -107,7 +108,7 @@ export function AdminOverview({ labels }: { labels: Labels }) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries(labels.stats).map(([key, label]) => (
-          <StatCard key={key} label={label} hint={labels.soon} />
+          <StatCard key={key} label={label} hint={labels.hints[key] ?? ""} />
         ))}
       </div>
     </div>

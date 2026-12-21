@@ -38,7 +38,8 @@
       "stock": "Inventario",
       "reports": "Reportes",
       "settings": "Configuración",
-      "customerView": "Ver como cliente"
+      "customerView": "Ver como cliente",
+      "customers": "Clientes"
     },
     "comingIn": "Disponible en la fase {phase}.",
     "branchesTitle": "Sucursales",
@@ -142,6 +143,109 @@
       "administrator": "Administrador",
       "cashier": "Cajero",
       "barista": "Barista"
+    }
+  },
+  "products": {
+    "title": "Productos",
+    "desc": "Categorías, productos y precios. Lo que guardes aquí aparece en el menú del cliente y, en la entrega 2, en el punto de venta.",
+    "readOnly": "Solo lectura: tu rol puede ver el catálogo pero no cambiarlo.",
+    "loading": "Cargando catálogo…",
+    "loadError": "No pudimos cargar el catálogo.",
+    "retry": "Reintentar",
+    "newCategory": "Nueva categoría",
+    "newProduct": "Nuevo producto",
+    "categoryName": "Nombre de la categoría",
+    "emptyCatalog": "Todavía no hay categorías. Crea la primera para empezar a agregar productos.",
+    "emptyCategory": "Sin productos en esta categoría.",
+    "edit": "Editar",
+    "rename": "Renombrar",
+    "archive": "Archivar",
+    "confirmArchive": "¿Archivar?",
+    "yes": "Sí, archivar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "create": "Crear",
+    "inactive": "Oculto",
+    "loyalty": "Suma sellos",
+    "count": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
+    "form": {
+      "editTitle": "Editar producto",
+      "newTitle": "Nuevo producto",
+      "nameEs": "Nombre (español)",
+      "nameEn": "Nombre (inglés, opcional)",
+      "descEs": "Descripción (español, opcional)",
+      "descEn": "Descripción (inglés, opcional)",
+      "price": "Precio con IVA (MXN)",
+      "pricePlaceholder": "45.00",
+      "sku": "SKU (opcional)",
+      "category": "Categoría",
+      "active": "Visible en el menú",
+      "loyaltyEligible": "Suma sellos en el Club (entrega 3)"
+    },
+    "errors": {
+      "price": "Escribe un precio válido, por ejemplo 45 o 45.50.",
+      "name": "El nombre en español es obligatorio.",
+      "catalog_version_conflict": "Alguien más cambió esto mientras editabas. Recargamos los datos; vuelve a intentarlo.",
+      "catalog_not_found": "Ya no existe. Recargamos los datos.",
+      "catalog_category_not_empty": "No puedes archivar una categoría con productos. Mueve o archiva sus productos primero.",
+      "catalog_category_invalid": "Elige una categoría válida.",
+      "catalog_sku_taken": "Ese SKU ya lo usa otro producto.",
+      "auth_forbidden": "Tu rol no puede hacer este cambio.",
+      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
+    },
+    "saved": "Guardado."
+  },
+  "menu": {
+    "empty": "Esta cafetería todavía no tiene productos en el menú.",
+    "loadError": "No pudimos cargar el menú. Inténtalo más tarde.",
+    "loyalty": "Suma sellos"
+  },
+  "pending": {
+    "badge": "Entrega {n}",
+    "badgeLater": "Después",
+    "status": "Pendiente",
+    "arrives": "Llega en la entrega {n}.",
+    "later": "Todavía sin fecha: va después de las 3 entregas.",
+    "whatTitle": "Qué va a hacer esta sección",
+    "statsHint": "Datos reales en la entrega 2 (ventas del punto de venta).",
+    "statsHintClub": "Datos reales en la entrega 3 (clientes y Club).",
+    "items": {
+      "pos": [
+        "Elegir productos del catálogo y armar el pedido.",
+        "Cobrar en efectivo o tarjeta (solo se registra el pago, sin terminal).",
+        "Mandar el pedido a cocina y guardar la venta con nombres y precios del momento."
+      ],
+      "kitchen": [
+        "Ver los pedidos que llegan del punto de venta.",
+        "Moverlos de pendiente a preparando a listo.",
+        "Avisar en mostrador cuando un pedido está listo."
+      ],
+      "club": [
+        "Tarjeta del cliente con código QR.",
+        "Sellos por compra en productos que suman sellos.",
+        "Recompensa al completar la tarjeta."
+      ],
+      "customers": [
+        "Registrar clientes de esta cafetería.",
+        "Buscar un cliente por nombre o teléfono.",
+        "Ver sus sellos y su historial de compras."
+      ],
+      "stock": [
+        "Insumos y existencias por sucursal.",
+        "Entradas, mermas y ajustes con historial.",
+        "Descontar insumos con cada venta (recetas)."
+      ],
+      "reports": [
+        "Ventas por día, producto y método de pago.",
+        "Corte de caja.",
+        "Exportar a Excel."
+      ],
+      "settings": [
+        "Datos de la cafetería, logo y colores.",
+        "Sucursales y horarios.",
+        "Cuentas del personal y sus roles."
+      ]
     }
   }
 }

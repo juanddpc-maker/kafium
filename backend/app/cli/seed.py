@@ -30,17 +30,25 @@ from app.modules.identity.passwords import check_policy, hash_password
 
 # System roles every cafeteria gets (docs/DATABASE.md §4.2) and their
 # Phase 1 permissions. The permission catalog itself lives in migration 0004.
+_MANAGER_PERMISSIONS = (
+    "admin.dashboard.read",
+    "pos.access",
+    "kitchen.access",
+    "staff.manage",
+    "catalog.read",
+    "catalog.write",
+)
 SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "owner": (
         {"es-MX": "Propietario", "en-US": "Owner"},
-        ["admin.dashboard.read", "pos.access", "kitchen.access", "staff.manage"],
+        [*_MANAGER_PERMISSIONS],
     ),
     "administrator": (
         {"es-MX": "Administrador", "en-US": "Administrator"},
-        ["admin.dashboard.read", "pos.access", "kitchen.access", "staff.manage"],
+        [*_MANAGER_PERMISSIONS],
     ),
-    "cashier": ({"es-MX": "Cajero", "en-US": "Cashier"}, ["pos.access"]),
-    "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access"]),
+    "cashier": ({"es-MX": "Cajero", "en-US": "Cashier"}, ["pos.access", "catalog.read"]),
+    "barista": ({"es-MX": "Barista", "en-US": "Barista"}, ["kitchen.access", "catalog.read"]),
 }
 
 
@@ -52,6 +60,22 @@ class SeedUser:
     # Local demo only, published in README so anyone can try the app. The
     # seeder refuses non-local databases (assert_local_dev_database).
     password: str
+
+
+@dataclass(frozen=True)
+class SeedProduct:
+    name: str
+    name_en: str
+    price_pesos: int  # whole pesos for readability; stored as centavos
+    loyalty: bool = False
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class SeedCategory:
+    name: str
+    name_en: str
+    products: list[SeedProduct]
 
 
 @dataclass(frozen=True)
@@ -71,6 +95,7 @@ class SeedTenant:
     tagline: dict[str, str]
     branches: list[SeedBranch] = field(default_factory=list)
     users: list[SeedUser] = field(default_factory=list)
+    catalog: list[SeedCategory] = field(default_factory=list)
 
 
 DEMO_TENANTS = [
@@ -98,6 +123,34 @@ DEMO_TENANTS = [
             SeedUser("admin", "Admin Casa Café", "owner", "CasaCafe-Demo-2026"),
             SeedUser("cajero", "Cajero Centro", "cashier", "Cajero-Demo-2026"),
         ],
+        catalog=[
+            SeedCategory(
+                "Bebidas calientes",
+                "Hot drinks",
+                [
+                    SeedProduct("Americano", "Americano", 45, True, "Espresso doble con agua"),
+                    SeedProduct("Latte", "Latte", 62, True, "Espresso con leche vaporizada"),
+                    SeedProduct("Capuchino", "Cappuccino", 60, True),
+                    SeedProduct("Chocolate caliente", "Hot chocolate", 55, True),
+                ],
+            ),
+            SeedCategory(
+                "Bebidas frías",
+                "Cold drinks",
+                [
+                    SeedProduct("Cold brew", "Cold brew", 65, True, "Extracción en frío 18 h"),
+                    SeedProduct("Frappé de caramelo", "Caramel frappé", 75, True),
+                ],
+            ),
+            SeedCategory(
+                "Panadería",
+                "Bakery",
+                [
+                    SeedProduct("Concha", "Concha", 28),
+                    SeedProduct("Croissant", "Croissant", 42),
+                ],
+            ),
+        ],
     ),
     SeedTenant(
         slug="cafeorigen",
@@ -115,6 +168,22 @@ DEMO_TENANTS = [
         branches=[SeedBranch("principal", "Principal", "America/Mexico_City")],
         # Same username as Casa Café on purpose: a different, unrelated account.
         users=[SeedUser("admin", "Admin Café Origen", "owner", "CafeOrigen-Demo-2026")],
+        catalog=[
+            SeedCategory(
+                "Café de origen",
+                "Single origin",
+                [
+                    SeedProduct("Pour over Chiapas", "Chiapas pour over", 70, True),
+                    SeedProduct("Espresso Veracruz", "Veracruz espresso", 40, True),
+                    SeedProduct("Flat white", "Flat white", 64, True),
+                ],
+            ),
+            SeedCategory(
+                "Para comer",
+                "Food",
+                [SeedProduct("Pan de elote", "Corn bread", 38)],
+            ),
+        ],
     ),
 ]
 
@@ -124,7 +193,7 @@ DEMO_PLATFORM_USERS = [
 
 
 def seed(engine: Engine, log=print) -> dict[str, int]:
-    created = {"tenants": 0, "branches": 0, "users": 0}
+    created = {"tenants": 0, "branches": 0, "users": 0, "products": 0}
     platform = DbContext(scope=Scope.PLATFORM, actor_type=ActorType.SYSTEM)
     for t in DEMO_TENANTS:
         with tenant_tx(platform, engine) as s:
@@ -182,6 +251,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
             role_ids = _seed_roles(s, tenant_id)
             for u in t.users:
                 created["users"] += _seed_tenant_user(s, tenant_id, u, role_ids[u.role])
+            created["products"] += _seed_catalog(s, tenant_id, t.catalog)
         log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
 
     with tenant_tx(DbContext(scope=Scope.SYSTEM, actor_type=ActorType.SYSTEM), engine) as s:
@@ -229,6 +299,46 @@ def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
     return ids
 
 
+def _seed_catalog(s, tenant_id: uuid.UUID, catalog: list[SeedCategory]) -> int:
+    """Demo menu, only for a cafeteria that has no categories yet (never overwrites edits)."""
+    if s.execute(text("SELECT 1 FROM kafium.categories LIMIT 1")).first():
+        return 0
+    created = 0
+    for order, cat in enumerate(catalog):
+        cid = s.execute(
+            text(
+                "INSERT INTO kafium.categories (tenant_id, name_i18n, display_order) "
+                "VALUES (:tid, CAST(:n AS jsonb), :o) RETURNING id"
+            ),
+            {
+                "tid": tenant_id,
+                "n": json.dumps({"es-MX": cat.name, "en-US": cat.name_en}, ensure_ascii=False),
+                "o": order * 10,
+            },
+        ).scalar_one()
+        for p_order, p in enumerate(cat.products):
+            s.execute(
+                text(
+                    "INSERT INTO kafium.products (tenant_id, category_id, name_i18n, "
+                    "description_i18n, base_price_minor, is_loyalty_eligible, display_order) "
+                    "VALUES (:tid, :cid, CAST(:n AS jsonb), CAST(:d AS jsonb), :price, :loyal, :o)"
+                ),
+                {
+                    "tid": tenant_id,
+                    "cid": cid,
+                    "n": json.dumps({"es-MX": p.name, "en-US": p.name_en}, ensure_ascii=False),
+                    "d": json.dumps(
+                        {"es-MX": p.description} if p.description else {}, ensure_ascii=False
+                    ),
+                    "price": p.price_pesos * 100,
+                    "loyal": p.loyalty,
+                    "o": p_order * 10,
+                },
+            )
+            created += 1
+    return created
+
+
 def _seed_tenant_user(s, tenant_id: uuid.UUID, u: SeedUser, role_id: uuid.UUID) -> int:
     exists = s.execute(
         text("SELECT 1 FROM kafium.tenant_users WHERE username_normalized = :u"),
@@ -272,8 +382,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         engine.dispose()
     print(
-        f"seed complete: {created['tenants']} tenants, {created['branches']} branches and "
-        f"{created['users']} demo users created"
+        f"seed complete: {created['tenants']} tenants, {created['branches']} branches, "
+        f"{created['users']} demo users and {created['products']} products created"
     )
     return 0
 

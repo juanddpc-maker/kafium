@@ -15,6 +15,8 @@ from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.modules import media_router
+from app.modules.catalog.router import public_router as catalog_public_router
+from app.modules.catalog.router import router as catalog_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import control_router as auth_control_router
 from app.modules.identity.router import tenant_router as auth_tenant_router
@@ -98,6 +100,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_control_router)
     app.include_router(tenancy_admin_router)
     app.include_router(tenancy_control_router)
+    app.include_router(catalog_router)
+    app.include_router(catalog_public_router)
     app.include_router(media_router.router)
     return app
 

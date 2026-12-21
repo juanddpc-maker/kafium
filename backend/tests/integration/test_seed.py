@@ -25,7 +25,7 @@ def test_seed_is_idempotent(app_engine: Engine) -> None:
     before = _counts(app_engine)
     assert before == (2, 2, 2, 3)
     created = seed(app_engine, log=lambda *_: None)
-    assert created == {"tenants": 0, "branches": 0, "users": 0}
+    assert created == {"tenants": 0, "branches": 0, "users": 0, "products": 0}
     assert _counts(app_engine) == before
 
 

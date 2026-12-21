@@ -8,6 +8,7 @@ import { SidebarFrame } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { tenantApi } from "@/lib/session";
 
+import { pendingBadge } from "../section-placeholder";
 import { TenantBrand } from "../tenant-brand";
 import { loadTenant } from "../tenant-profile";
 
@@ -29,27 +30,35 @@ export default async function StaffLayout({
   const auth = await getTranslations("auth");
   const base = `/t/${profile.slug}`;
 
+  const pending = async (key: Parameters<typeof pendingBadge>[0]) => ({
+    href: `${base}/${key}`,
+    badge: await pendingBadge(key),
+  });
+
   const groups: NavGroup[] = [
     {
       label: shell("operation"),
       items: [
         { label: nav("admin"), icon: "dashboard", href: `${base}/admin` },
-        { label: nav("pos"), icon: "pos", href: `${base}/pos` },
-        { label: nav("kitchen"), icon: "kitchen", href: `${base}/kitchen` },
+        { label: nav("pos"), icon: "pos", ...(await pending("pos")) },
+        { label: nav("kitchen"), icon: "kitchen", ...(await pending("kitchen")) },
       ],
     },
     {
       label: shell("management"),
       items: [
-        { label: nav("products"), icon: "products" },
-        { label: nav("stock"), icon: "stock" },
-        { label: nav("reports"), icon: "reports" },
-        { label: nav("settings"), icon: "settings" },
+        { label: nav("products"), icon: "products", href: `${base}/products` },
+        { label: nav("stock"), icon: "stock", ...(await pending("stock")) },
+        { label: nav("reports"), icon: "reports", ...(await pending("reports")) },
+        { label: nav("settings"), icon: "settings", ...(await pending("settings")) },
       ],
     },
     {
       label: shell("customers"),
-      items: [{ label: nav("customerView"), icon: "menu", href: `${base}/menu` }],
+      items: [
+        { label: nav("customers"), icon: "club", ...(await pending("customers")) },
+        { label: nav("customerView"), icon: "menu", href: `${base}/menu` },
+      ],
     },
   ];
 

@@ -605,3 +605,14 @@ def logout(user: AuthenticatedUser) -> None:
             ),
             {"id": user.session_id},
         )
+
+
+def tenant_context(user: AuthenticatedUser) -> DbContext:
+    """The RLS context for an authenticated tenant request."""
+    assert user.tenant_id is not None
+    return DbContext(
+        scope=Scope.TENANT,
+        tenant_id=user.tenant_id,
+        actor_id=user.id,
+        actor_type=ActorType.TENANT_USER,
+    )

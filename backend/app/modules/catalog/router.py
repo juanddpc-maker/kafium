@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
+
+from app.core.tenant import CurrentTenant
+from app.modules.catalog import service
+from app.modules.catalog.schemas import (
+    CatalogOut,
+    CategoryIn,
+    CategoryPatch,
+    MenuOut,
+    ProductIn,
+    ProductPatch,
+)
+from app.modules.identity.security import CsrfProtected, require_permission
+from app.modules.identity.service import AuthenticatedUser
+
+router = APIRouter(prefix="/api/v1/t/{slug}/catalog", tags=["catalog"])
+public_router = APIRouter(prefix="/api/v1/t/{slug}/public", tags=["catalog"])
+
+Reader = Annotated[AuthenticatedUser, Depends(require_permission("catalog.read"))]
+Writer = Annotated[AuthenticatedUser, Depends(require_permission("catalog.write"))]
+
+
+@router.get("", response_model=CatalogOut)
+def get_catalog(_: CurrentTenant, user: Reader) -> CatalogOut:
+    return service.get_catalog(user)
+
+
+@router.post("/categories", status_code=201)
+def create_category(_: CurrentTenant, body: CategoryIn, user: Writer, __: CsrfProtected) -> dict:
+    return {"id": service.create_category(user, body)}
+
+
+@router.patch("/categories/{category_id}", status_code=204)
+def update_category(
+    _: CurrentTenant, category_id: str, body: CategoryPatch, user: Writer, __: CsrfProtected
+) -> Response:
+    service.update_category(user, category_id, body)
+    return Response(status_code=204)
+
+
+@router.post("/categories/{category_id}/archive", status_code=204)
+def archive_category(
+    _: CurrentTenant, category_id: str, user: Writer, __: CsrfProtected
+) -> Response:
+    service.archive_category(user, category_id)
+    return Response(status_code=204)
+
+
+@router.post("/products", status_code=201)
+def create_product(_: CurrentTenant, body: ProductIn, user: Writer, __: CsrfProtected) -> dict:
+    return {"id": service.create_product(user, body)}
+
+
+@router.patch("/products/{product_id}", status_code=204)
+def update_product(
+    _: CurrentTenant, product_id: str, body: ProductPatch, user: Writer, __: CsrfProtected
+) -> Response:
+    service.update_product(user, product_id, body)
+    return Response(status_code=204)
+
+
+@router.post("/products/{product_id}/archive", status_code=204)
+def archive_product(_: CurrentTenant, product_id: str, user: Writer, __: CsrfProtected) -> Response:
+    service.archive_product(user, product_id)
+    return Response(status_code=204)
+
+
+@public_router.get("/menu", response_model=MenuOut)
+def public_menu(tenant: CurrentTenant) -> MenuOut:
+    """Public menu: active categories and products of one cafeteria."""
+    return service.public_menu(tenant.id)
