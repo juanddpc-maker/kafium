@@ -28,3 +28,4 @@
 - Reportes: sección Clientes (los que más consumen, promedio mensual, nuevos vs. regresan, inactivos 30+ días, exportar CSV).
 - Pedidos: buscar un pedido ya cobrado o entregado (número, monto, cliente) y ver su detalle: productos, pago, recibido, cambio, quién cobró y qué pasó con él.
 - Reportes: "Productos más vendidos" con vista de gráfica (top 10, más vendido, piezas, % de los 3 primeros) o tabla. El CSV de clientes ya no deja pasar fórmulas de Excel.
+- Club: cuántas tarjetas llenas ha canjeado cada cliente (caja, Clientes, su tarjeta y Reportes → Clientes). Pedidos muestra la sucursal cuando ves todas.

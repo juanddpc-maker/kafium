@@ -12,6 +12,7 @@ type Card = {
   balance_stamps: number;
   stamps_required: number;
   reward: Record<string, string>;
+  rewards_redeemed: number;
   history: { type: "EARN" | "REDEEM" | "ADJUST"; stamps: number; at: string }[];
 };
 
@@ -90,6 +91,11 @@ export function ClubCard({ slug, name }: { slug: string; name: string }) {
           <StampGrid balance={card.balance_stamps} required={card.stamps_required} />
         </div>
         <p className="mt-3 text-sm opacity-90">{card.reward[locale] ?? card.reward["es-MX"]}</p>
+        {card.rewards_redeemed > 0 ? (
+          <p className="mt-1 text-sm font-medium" data-testid="card-rewards">
+            {t("rewardsRedeemed", { count: card.rewards_redeemed })}
+          </p>
+        ) : null}
       </section>
       {full ? (
         <p className="flex items-center gap-2 rounded-xl bg-success/15 p-4 text-sm font-medium text-success">

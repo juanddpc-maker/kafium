@@ -366,7 +366,8 @@ def customer_report(
                 "SELECT COALESCE(sum(o.total_minor), 0) AS sales, "  # noqa: S608 - fixed SQL fragments, values bound
                 "COALESCE(sum(o.total_minor) FILTER (WHERE o.customer_id IS NOT NULL), 0) AS club, "
                 "count(*) FILTER (WHERE o.customer_id IS NOT NULL) AS club_orders, "
-                "count(DISTINCT o.customer_id) AS customers "
+                "count(DISTINCT o.customer_id) AS customers, "
+                "count(*) FILTER (WHERE o.loyalty_reward_applied) AS rewards "
                 f"FROM kafium.orders o WHERE {where}"
             ),
             p,
@@ -388,7 +389,9 @@ def customer_report(
             text(
                 "WITH per AS (SELECT o.customer_id, count(*) AS visits, "  # noqa: S608 - fixed SQL fragments, values bound
                 "sum(o.total_minor) AS spent, min(o.business_date) AS first_in, "
-                "max(o.business_date) AS last_in FROM kafium.orders o "
+                "max(o.business_date) AS last_in, "
+                "count(*) FILTER (WHERE o.loyalty_reward_applied) AS rewards "
+                "FROM kafium.orders o "
                 f"WHERE {where} AND o.customer_id IS NOT NULL GROUP BY o.customer_id), "
                 "ever AS (SELECT o.customer_id, min(o.business_date) AS first_day, "
                 "max(o.business_date) AS last_day FROM kafium.orders o "
@@ -401,7 +404,8 @@ def customer_report(
                 "ORDER BY o.customer_id, sum(i.quantity) DESC, "
                 "i.product_name_snapshot ->> 'es-MX') "
                 "SELECT per.*, ever.first_day, ever.last_day, fav.name AS favourite, "
-                "c.display_name, c.customer_code, COALESCE(a.balance_stamps, 0) AS stamps "
+                "c.display_name, c.customer_code, COALESCE(a.balance_stamps, 0) AS stamps, "
+                "COALESCE(a.rewards_redeemed, 0) AS rewards_total "
                 "FROM per JOIN ever USING (customer_id) "
                 "JOIN kafium.customers c ON c.id = per.customer_id "
                 "LEFT JOIN kafium.loyalty_accounts a ON a.customer_id = per.customer_id "
@@ -445,6 +449,8 @@ def customer_report(
                 last_visit=r.last_day.isoformat(),
                 favourite=r.favourite,
                 balance_stamps=r.stamps,
+                rewards_in_period=r.rewards,
+                rewards_redeemed=r.rewards_total,
             )
         )
     return CustomerReport(
@@ -458,6 +464,7 @@ def customer_report(
             customers=agg.customers,
             new_customers=firsts.new or 0,
             returning_customers=firsts.returning or 0,
+            rewards_redeemed=agg.rewards,
         ),
         top=top,
         inactive=[

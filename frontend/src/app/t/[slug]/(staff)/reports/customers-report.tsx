@@ -24,6 +24,8 @@ type CustomerRow = {
   last_visit: string;
   favourite: Record<string, string> | null;
   balance_stamps: number;
+  rewards_in_period: number;
+  rewards_redeemed: number;
 };
 type InactiveRow = {
   id: string;
@@ -45,6 +47,7 @@ type Report = {
     customers: number;
     new_customers: number;
     returning_customers: number;
+    rewards_redeemed: number;
   };
   top: CustomerRow[];
   inactive: InactiveRow[];
@@ -123,6 +126,8 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
       t("col.lastVisit"),
       t("col.favourite"),
       t("col.stamps"),
+      t("col.rewards"),
+      t("col.rewardsPeriod"),
     ];
     const rows = report.top.map((r) => [
       r.name,
@@ -135,6 +140,8 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
       r.last_visit,
       text(r.favourite),
       r.balance_stamps,
+      r.rewards_redeemed,
+      r.rewards_in_period,
     ]);
     const csv = [head, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
@@ -174,7 +181,7 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
         </p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Stat
               label={t("clubSales")}
               value={money(report.summary.club_sales_minor)}
@@ -198,6 +205,12 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
               value={String(report.summary.returning_customers)}
               hint={t("returningHint")}
               testid="customers-returning"
+            />
+            <Stat
+              label={t("rewards")}
+              value={String(report.summary.rewards_redeemed)}
+              hint={t("rewardsHint")}
+              testid="customers-rewards"
             />
           </div>
 
@@ -243,6 +256,9 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
                       <th className="pb-2 pl-4 font-medium">{t("col.lastVisit")}</th>
                       <th className="pb-2 font-medium">{t("col.favourite")}</th>
                       <th className="pb-2 text-right font-medium">{t("col.stamps")}</th>
+                      <th className="pb-2 pl-3 text-right font-medium" title={t("col.rewardsHint")}>
+                        {t("col.rewards")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -273,6 +289,16 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
                         <td className="py-2 pl-4">{day(r.last_visit)}</td>
                         <td className="py-2">{text(r.favourite)}</td>
                         <td className="py-2 text-right tabular-nums">{r.balance_stamps}</td>
+                        <td
+                          className="py-2 pl-3 text-right tabular-nums"
+                          title={t("rewardsCell", {
+                            total: r.rewards_redeemed,
+                            period: r.rewards_in_period,
+                          })}
+                          data-testid="customers-row-rewards"
+                        >
+                          {r.rewards_redeemed}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

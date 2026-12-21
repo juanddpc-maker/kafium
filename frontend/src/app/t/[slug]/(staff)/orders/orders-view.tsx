@@ -214,6 +214,8 @@ export function OrdersView({ branches }: { branches: BranchOption[] }) {
       new Date(`${iso}T12:00:00`),
     );
   const multiDay = list ? list.date_from !== list.date_to : false;
+  // Each branch numbers its own orders, so say which branch when showing all.
+  const showBranch = !branch && branches.length > 1;
 
   return (
     <div className={cn("grid gap-6", selected && "xl:grid-cols-[minmax(0,1fr)_420px]")}>
@@ -427,6 +429,11 @@ export function OrdersView({ branches }: { branches: BranchOption[] }) {
                           >
                             #{o.number}
                           </button>
+                          {showBranch ? (
+                            <span className="block text-xs text-muted-foreground">
+                              {o.branch_name}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-2 py-2.5 whitespace-nowrap tabular-nums text-muted-foreground">
                           {multiDay ? `${day(o.business_date)} · ` : ""}

@@ -302,7 +302,7 @@ export function CustomersManager({ slug }: { slug: string }) {
               {t("stamps")}: {t("stampsOf", { balance: selected.balance_stamps, required })}
             </p>
             <StampGrid balance={selected.balance_stamps} required={required} />
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm font-medium" data-testid="detail-rewards">
               {t("rewards", { count: selected.rewards_redeemed })}
             </p>
           </div>

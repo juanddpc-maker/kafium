@@ -386,7 +386,7 @@
     "code": "Código",
     "stamps": "Sellos",
     "stampsOf": "{balance} de {required}",
-    "rewards": "{count, plural, =0 {Sin recompensas} one {# recompensa canjeada} other {# recompensas canjeadas}}",
+    "rewards": "{count, plural, =0 {Aún no ha canjeado tarjetas} one {# tarjeta canjeada} other {# tarjetas canjeadas}}",
     "blocked": "Bloqueado",
     "cardTitle": "Tarjeta del cliente",
     "cardHint": "Que el cliente escanee este código o le mandas el enlace. Guárdalo: por seguridad solo se muestra ahora.",
@@ -450,7 +450,9 @@
     "noOrders": "Todavía no tiene pedidos.",
     "repeat": "Repetir",
     "repeatSkipped": "{count, plural, one {# producto ya no está a la venta y no se agregó} other {# productos ya no están a la venta y no se agregaron}}.",
-    "viewOrder": "Ver detalle"
+    "viewOrder": "Ver detalle",
+    "rewardsRedeemed": "Canjes",
+    "lastReward": "Último canje: {date}"
   },
   "club": {
     "title": "Club",
@@ -473,7 +475,8 @@
       "EARN": "Compra",
       "REDEEM": "Recompensa",
       "ADJUST": "Ajuste"
-    }
+    },
+    "rewardsRedeemed": "{count, plural, one {Has canjeado # tarjeta} other {Has canjeado # tarjetas}}"
   },
   "modifiers": {
     "title": "Leche, jarabes y extras",
@@ -737,13 +740,19 @@
         "perMonth": "Visitas/mes",
         "lastVisit": "Última visita",
         "favourite": "Lo que más pide",
-        "stamps": "Sellos"
+        "stamps": "Sellos",
+        "rewards": "Canjes",
+        "rewardsHint": "Tarjetas llenas canjeadas desde que se registró",
+        "rewardsPeriod": "Canjes en el periodo"
       },
       "inactive": "Hace 30 días o más que no vienen",
       "inactiveHint": "Clientes que ya compraron y no han regresado. Buenos para invitarlos de nuevo.",
       "inactiveEmpty": "Todos tus clientes han venido en los últimos 30 días.",
       "away": "{days} días sin venir (última: {date})",
-      "lifetime": "{spent} en {visits, plural, one {# visita} other {# visitas}}"
+      "lifetime": "{spent} en {visits, plural, one {# visita} other {# visitas}}",
+      "rewards": "Tarjetas canjeadas",
+      "rewardsHint": "Recompensas dadas en este periodo",
+      "rewardsCell": "{total, plural, one {# tarjeta canjeada} other {# tarjetas canjeadas}} en total, {period} en este periodo"
     }
   },
   "stock": {

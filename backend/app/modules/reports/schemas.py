@@ -115,6 +115,7 @@ class CustomerSummary(BaseModel):
     customers: int  # Club customers who bought in the period
     new_customers: int  # first purchase ever in the period
     returning_customers: int  # bought before the period too
+    rewards_redeemed: int  # full cards redeemed in the period
 
 
 class CustomerRow(BaseModel):
@@ -130,6 +131,8 @@ class CustomerRow(BaseModel):
     last_visit: str
     favourite: dict[str, str] | None
     balance_stamps: int
+    rewards_in_period: int  # full cards redeemed in the period
+    rewards_redeemed: int  # full cards redeemed ever
 
 
 class InactiveRow(BaseModel):

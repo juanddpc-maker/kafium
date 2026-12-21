@@ -67,6 +67,13 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
 
   await phone.reload();
   await expect(phone.getByTestId("card-progress")).toHaveText("0 de 10 sellos");
+  await expect(phone.getByTestId("card-rewards")).toHaveText("Has canjeado 1 tarjeta");
+
+  // Next time the cashier picks them, the panel counts the redeemed card.
+  await cashier.getByRole("button", { name: "Nueva venta" }).click();
+  await cashier.getByTestId("pos-member-search").fill(code);
+  await cashier.getByRole("button", { name: "Buscar" }).click();
+  await expect(cashier.getByTestId("pos-member-stats")).toContainText("Canjes1");
 });
 
 test("the Club page explains the rules and a bad card link says so", async ({ page }) => {

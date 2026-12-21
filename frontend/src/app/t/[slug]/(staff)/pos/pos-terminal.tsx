@@ -76,6 +76,8 @@ type Activity = {
   spent_minor: number;
   avg_ticket_minor: number;
   last_visit_at: string | null;
+  rewards_redeemed: number;
+  last_reward_at: string | null;
   favourites: { product_id: string; name: Record<string, string>; quantity: number }[];
   recent: {
     id: string;
@@ -1177,14 +1179,21 @@ function CustomerPanel({
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="pos-member-stats">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="pos-member-stats">
             {[
               [tc("visits"), String(activity.visits)],
               [tc("spent"), money(activity.spent_minor)],
               [tc("avgTicket"), money(activity.avg_ticket_minor)],
               [tc("lastVisit"), activity.last_visit_at ? date(activity.last_visit_at) : "—"],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-background px-3 py-2">
+              [
+                tc("rewardsRedeemed"),
+                String(activity.rewards_redeemed),
+                activity.last_reward_at
+                  ? tc("lastReward", { date: date(activity.last_reward_at) })
+                  : undefined,
+              ],
+            ].map(([label, value, hint]) => (
+              <div key={label} className="rounded-lg bg-background px-3 py-2" title={hint}>
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="font-semibold tabular-nums">{value}</dd>
               </div>

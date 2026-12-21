@@ -176,6 +176,9 @@ class CustomerActivity(BaseModel):
     spent_minor: int
     avg_ticket_minor: int
     last_visit_at: str | None
+    # Full cards redeemed so far, and when the last one was.
+    rewards_redeemed: int = 0
+    last_reward_at: str | None = None
     favourites: list[FavouriteProduct]
     recent: list[RecentOrder]
 
