@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Minus, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -18,6 +18,22 @@ type Product = {
   price_minor: number;
   is_active: boolean;
   is_loyalty_eligible: boolean;
+  modifier_group_ids: string[];
+};
+type Option = {
+  id: string;
+  name: Record<string, string>;
+  price_delta_minor: number;
+  is_default: boolean;
+  is_active: boolean;
+};
+type Group = {
+  id: string;
+  name: Record<string, string>;
+  selection: "SINGLE" | "MULTIPLE";
+  is_required: boolean;
+  max_select: number;
+  options: Option[];
 };
 type ClubCustomer = {
   id: string;
@@ -29,8 +45,10 @@ type Rules = { is_active: boolean; stamps_required: number; reward: Record<strin
 type Catalog = {
   currency: string;
   categories: { id: string; name: Record<string, string>; products: Product[] }[];
+  modifier_groups: Group[];
 };
-type Line = { product: Product; quantity: number };
+/** One cart line = a product with one set of options; key tells lines apart. */
+type Line = { key: string; product: Product; options: Option[]; unit: number; quantity: number };
 type Order = {
   number: number;
   total_minor: number;
@@ -52,6 +70,9 @@ const POS_ERRORS = new Set([
   "loyalty.not_enough_stamps",
   "loyalty.no_eligible_item",
   "loyalty.inactive",
+  "orders.option_invalid",
+  "orders.option_too_many",
+  "orders.option_required",
 ]);
 
 const inputClass =
@@ -81,6 +102,7 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   const [rules, setRules] = useState<Rules | null>(null);
   const [member, setMember] = useState<ClubCustomer | null>(null);
   const [redeem, setRedeem] = useState(false);
+  const [choosing, setChoosing] = useState<Product | null>(null);
   const canClub = me.permissions.includes("customers.read");
 
   useEffect(() => {
@@ -121,13 +143,8 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   const currency = catalog?.currency ?? "MXN";
   const money = (minor: number) => formatMoney(minor, currency, locale);
   // Preview only: the API computes the real total from the catalog.
-  const subtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + l.product.price_minor * l.quantity, 0),
-    [lines],
-  );
-  const eligiblePrices = lines
-    .filter((l) => l.product.is_loyalty_eligible)
-    .map((l) => l.product.price_minor);
+  const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.unit * l.quantity, 0), [lines]);
+  const eligiblePrices = lines.filter((l) => l.product.is_loyalty_eligible).map((l) => l.unit);
   const canRedeem = Boolean(
     member && rules?.is_active && member.balance_stamps >= rules.stamps_required,
   );
@@ -142,21 +159,34 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
     setError(null);
   }
 
-  function add(product: Product) {
-    const found = lines.find((l) => l.product.id === product.id);
+  /** Groups (with active options) that this product offers, in catalog order. */
+  function groupsOf(product: Product): Group[] {
+    return (catalog?.modifier_groups ?? [])
+      .filter((g) => product.modifier_group_ids.includes(g.id))
+      .map((g) => ({ ...g, options: g.options.filter((o) => o.is_active) }))
+      .filter((g) => g.options.length > 0);
+  }
+
+  function tap(product: Product) {
+    if (groupsOf(product).length > 0) setChoosing(product);
+    else add(product, []);
+  }
+
+  function add(product: Product, options: Option[]) {
+    const key = [product.id, ...options.map((o) => o.id).sort()].join("|");
+    const unit = product.price_minor + options.reduce((sum, o) => sum + o.price_delta_minor, 0);
+    const found = lines.find((l) => l.key === key);
     edit(
       found
-        ? lines.map((l) =>
-            l.product.id === product.id ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l,
-          )
-        : [...lines, { product, quantity: 1 }],
+        ? lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l))
+        : [...lines, { key, product, options, unit, quantity: 1 }],
     );
   }
 
-  function step(id: string, delta: number) {
+  function step(key: string, delta: number) {
     edit(
       lines
-        .map((l) => (l.product.id === id ? { ...l, quantity: l.quantity + delta } : l))
+        .map((l) => (l.key === key ? { ...l, quantity: Math.min(99, l.quantity + delta) } : l))
         .filter((l) => l.quantity > 0),
     );
   }
@@ -189,7 +219,11 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
           branch_code: branch,
           fulfillment_type: dineIn ? "DINE_IN" : "TAKEAWAY",
           customer_label: customer.trim() || null,
-          items: lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity })),
+          items: lines.map((l) => ({
+            product_id: l.product.id,
+            quantity: l.quantity,
+            option_ids: l.options.map((o) => o.id),
+          })),
           payment:
             method === "CASH"
               ? { method, tendered_minor: receivedMinor }
@@ -266,6 +300,19 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      {choosing ? (
+        <OptionsChooser
+          product={choosing}
+          groups={groupsOf(choosing)}
+          money={money}
+          text={text}
+          onCancel={() => setChoosing(null)}
+          onAdd={(options) => {
+            add(choosing, options);
+            setChoosing(null);
+          }}
+        />
+      ) : null}
       <div className="flex flex-col gap-5">
         <BranchPicker branches={branches} value={branch} onChange={setBranch} />
         {!catalog ? (
@@ -293,13 +340,16 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => add(p)}
+                      onClick={() => tap(p)}
                       className="flex min-h-20 flex-col justify-between rounded-xl border border-border bg-background p-3 text-left shadow-sm transition-colors hover:border-tenant-accent hover:bg-tenant-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       data-testid="pos-product"
                     >
                       <span className="font-medium leading-tight">{text(p.name)}</span>
                       <span className="text-sm tabular-nums text-muted-foreground">
                         {money(p.price_minor)}
+                        {p.modifier_group_ids.length > 0 ? (
+                          <span className="ml-1 text-xs">· {t("options.has")}</span>
+                        ) : null}
                       </span>
                     </button>
                   ))}
@@ -330,23 +380,22 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
         ) : (
           <ul className="divide-y divide-border">
             {lines.map((l) => (
-              <li
-                key={l.product.id}
-                className="flex items-center gap-2 py-2"
-                data-testid="pos-line"
-              >
+              <li key={l.key} className="flex items-center gap-2 py-2" data-testid="pos-line">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{text(l.product.name)}</p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {money(l.product.price_minor)}
-                  </p>
+                  {l.options.length > 0 ? (
+                    <p className="text-xs text-muted-foreground" data-testid="pos-line-options">
+                      {l.options.map((o) => text(o.name)).join(", ")}
+                    </p>
+                  ) : null}
+                  <p className="text-xs tabular-nums text-muted-foreground">{money(l.unit)}</p>
                 </div>
                 <Button
                   variant="outline"
                   size="icon"
                   className="size-8"
                   aria-label={t("remove")}
-                  onClick={() => step(l.product.id, -1)}
+                  onClick={() => step(l.key, -1)}
                 >
                   <Minus className="size-4" aria-hidden="true" />
                 </Button>
@@ -358,12 +407,12 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
                   size="icon"
                   className="size-8"
                   aria-label={t("add")}
-                  onClick={() => step(l.product.id, 1)}
+                  onClick={() => step(l.key, 1)}
                 >
                   <Plus className="size-4" aria-hidden="true" />
                 </Button>
                 <span className="w-20 text-right text-sm font-medium tabular-nums">
-                  {money(l.product.price_minor * l.quantity)}
+                  {money(l.unit * l.quantity)}
                 </span>
               </li>
             ))}
@@ -666,6 +715,122 @@ function ClubPicker({
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/** Picks size/milk/extras for one product. Defaults start selected. */
+function OptionsChooser({
+  product,
+  groups,
+  money,
+  text,
+  onCancel,
+  onAdd,
+}: {
+  product: Product;
+  groups: Group[];
+  money: (minor: number) => string;
+  text: (v: Record<string, string>) => string;
+  onCancel: () => void;
+  onAdd: (options: Option[]) => void;
+}) {
+  const t = useTranslations("pos");
+  const [picked, setPicked] = useState<Record<string, string[]>>(() =>
+    Object.fromEntries(
+      groups.map((g) => [g.id, g.options.filter((o) => o.is_default).map((o) => o.id)]),
+    ),
+  );
+  const chosen = groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)));
+  const missing = groups.filter((g) => g.is_required && !(picked[g.id]?.length ?? 0));
+  const unit = product.price_minor + chosen.reduce((sum, o) => sum + o.price_delta_minor, 0);
+
+  function toggle(g: Group, optionId: string) {
+    setPicked((prev) => {
+      const current = prev[g.id] ?? [];
+      if (g.selection === "SINGLE") {
+        const next = current.includes(optionId) && !g.is_required ? [] : [optionId];
+        return { ...prev, [g.id]: next };
+      }
+      if (current.includes(optionId))
+        return { ...prev, [g.id]: current.filter((id) => id !== optionId) };
+      if (current.length >= g.max_select) return prev;
+      return { ...prev, [g.id]: [...current, optionId] };
+    });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={text(product.name)}
+      data-testid="pos-options"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onCancel();
+      }}
+    >
+      <div className="flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl bg-background p-5 shadow-lg">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-lg font-semibold">{text(product.name)}</p>
+            <p className="text-sm text-muted-foreground">{money(product.price_minor)}</p>
+          </div>
+          <Button variant="ghost" size="icon" aria-label={t("options.close")} onClick={onCancel}>
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+        {groups.map((g) => (
+          <fieldset key={g.id} className="flex flex-col gap-2">
+            <legend className="mb-1 flex items-center gap-2 text-sm font-semibold">
+              {text(g.name)}
+              <span className="text-xs font-normal text-muted-foreground">
+                {g.is_required
+                  ? t("options.required")
+                  : g.selection === "MULTIPLE"
+                    ? t("options.upTo", { max: g.max_select })
+                    : t("options.optional")}
+              </span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {g.options.map((o) => {
+                const on = picked[g.id]?.includes(o.id) ?? false;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(g, o.id)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      on
+                        ? "border-tenant-accent bg-tenant-accent/10 font-medium"
+                        : "border-border hover:border-tenant-accent",
+                    )}
+                    data-testid="pos-option"
+                  >
+                    {text(o.name)}
+                    {o.price_delta_minor > 0 ? (
+                      <span className="ml-1 tabular-nums text-muted-foreground">
+                        +{money(o.price_delta_minor)}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+        <Button
+          className="w-full"
+          disabled={missing.length > 0}
+          onClick={() => onAdd(chosen)}
+          data-testid="pos-options-add"
+          autoFocus
+        >
+          {t("options.add", { price: money(unit) })}
+        </Button>
+      </div>
     </div>
   );
 }

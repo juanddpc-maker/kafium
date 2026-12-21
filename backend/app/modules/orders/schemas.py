@@ -20,6 +20,8 @@ class OrderLineIn(BaseModel):
 
     product_id: str
     quantity: int = Field(ge=1, le=99)
+    # Chosen sizes/extras; prices come from the catalog.
+    option_ids: list[str] = Field(default_factory=list, max_length=20)
 
 
 class PaymentIn(BaseModel):
@@ -59,11 +61,19 @@ class StatusChangeIn(BaseModel):
     version: int = Field(ge=1)
 
 
+class OrderItemModifierOut(BaseModel):
+    group: dict[str, str]
+    name: dict[str, str]
+    price_delta_minor: int
+
+
 class OrderItemOut(BaseModel):
     name: dict[str, str]
     quantity: int
     unit_price_minor: int
+    modifiers_total_minor: int = 0
     line_total_minor: int
+    modifiers: list[OrderItemModifierOut] = []
 
 
 class PaymentOut(BaseModel):

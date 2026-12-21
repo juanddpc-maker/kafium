@@ -16,8 +16,11 @@ test("sell at the POS, prepare in the kitchen, see it on the dashboard", async (
   await expect(cashier).toHaveURL(/\/t\/casacafe\/pos$/);
   await cashier.getByTestId("branch-picker").selectOption({ label: "Centro" });
   const americano = cashier.getByTestId("pos-product").filter({ hasText: "Americano" });
+  // Americano has sizes: the chooser opens with "Chico" already picked.
   await americano.click();
+  await cashier.getByTestId("pos-options-add").click();
   await americano.click();
+  await cashier.getByTestId("pos-options-add").click();
   await cashier.getByTestId("pos-product").filter({ hasText: "Concha" }).click();
   await expect(cashier.getByTestId("pos-total")).toHaveText("$118.00");
   await cashier.getByLabel("Nombre del cliente (opcional)").fill(label);
@@ -57,6 +60,7 @@ test("sell at the POS, prepare in the kitchen, see it on the dashboard", async (
 test("a card payment never takes a card number", async ({ page }) => {
   await signIn(page, "cajero", "Cajero-Demo-2026");
   await page.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  await page.getByTestId("pos-options-add").click();
   await page.getByRole("radio", { name: "Tarjeta" }).click();
   await page.getByLabel("Referencia del voucher (opcional)").fill("4111 1111 1111 1111");
   await page.getByTestId("pos-charge").click();

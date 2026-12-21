@@ -21,11 +21,13 @@ from sqlalchemy.orm import Session
 
 from app.core.db import tenant_tx
 from app.core.errors import ProblemError
+from app.modules.catalog.modifiers import load_groups, load_links
 from app.modules.club.service import loyalty_settings_in, post_ledger
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.orders.schemas import (
     MethodTotal,
     OrderCustomer,
+    OrderItemModifierOut,
     OrderItemOut,
     OrderOut,
     PaymentOut,
@@ -88,21 +90,41 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
     rows = s.execute(text(_ORDER_SELECT + where), params).all()
     if not rows:
         return []
+    order_ids = [r.id for r in rows]
+    mods: dict[uuid.UUID, list[OrderItemModifierOut]] = defaultdict(list)
+    for m in s.execute(
+        text(
+            "SELECT m.order_item_id, m.group_name_snapshot, m.option_name_snapshot, "
+            "m.price_delta_minor FROM kafium.order_item_modifiers m "
+            "JOIN kafium.order_items i ON i.id = m.order_item_id "
+            "WHERE i.order_id = ANY(:ids) ORDER BY m.order_item_id, m.position"
+        ),
+        {"ids": order_ids},
+    ):
+        mods[m.order_item_id].append(
+            OrderItemModifierOut(
+                group=m.group_name_snapshot,
+                name=m.option_name_snapshot,
+                price_delta_minor=m.price_delta_minor,
+            )
+        )
     items: dict[uuid.UUID, list[OrderItemOut]] = defaultdict(list)
     for it in s.execute(
         text(
-            "SELECT order_id, product_name_snapshot, quantity, unit_price_minor, "
-            "line_total_minor FROM kafium.order_items WHERE order_id = ANY(:ids) "
-            "ORDER BY order_id, line_no"
+            "SELECT id, order_id, product_name_snapshot, quantity, unit_price_minor, "
+            "modifiers_total_minor, line_total_minor FROM kafium.order_items "
+            "WHERE order_id = ANY(:ids) ORDER BY order_id, line_no"
         ),
-        {"ids": [r.id for r in rows]},
+        {"ids": order_ids},
     ):
         items[it.order_id].append(
             OrderItemOut(
                 name=it.product_name_snapshot,
                 quantity=it.quantity,
                 unit_price_minor=it.unit_price_minor,
+                modifiers_total_minor=it.modifiers_total_minor,
                 line_total_minor=it.line_total_minor,
+                modifiers=mods[it.id],
             )
         )
     earned: dict[uuid.UUID, int] = {
@@ -232,11 +254,17 @@ def _insert_sale(
     if any(pid not in products for pid in ids):
         raise unavailable
 
-    lines = [
-        (products[pid], line.quantity, products[pid].base_price_minor * line.quantity)
-        for pid, line in zip(ids, body.items, strict=True)
-    ]
-    subtotal = sum(total for _, _, total in lines)
+    groups = load_groups(s, active_only=True)
+    links = load_links(s)
+    lines = []
+    for pid, line in zip(ids, body.items, strict=True):
+        chosen = _choose_options(
+            line.option_ids, [groups[g] for g in links.get(pid, []) if g in groups]
+        )
+        mod_total = sum(delta for _, _, delta in chosen)
+        unit = products[pid].base_price_minor
+        lines.append((products[pid], line.quantity, (unit + mod_total) * line.quantity, chosen))
+    subtotal = sum(total for _, _, total, _ in lines)
 
     # Club: stamps for each eligible unit; a reward makes the dearest one free.
     customer = None
@@ -257,7 +285,7 @@ def _insert_sale(
     club = loyalty_settings_in(s, user.tenant_id) if customer else None  # type: ignore[arg-type]
     club_active = bool(club and club.is_active)
     eligible = [
-        p.base_price_minor for p, qty, _ in lines if p.is_loyalty_eligible for _ in range(qty)
+        total // qty for p, qty, total, _ in lines if p.is_loyalty_eligible for _ in range(qty)
     ]
     discount = 0
     if body.redeem_reward:
@@ -329,14 +357,15 @@ def _insert_sale(
         },
     ).scalar_one()
 
-    for line_no, (p, qty, line_total) in enumerate(lines, start=1):
-        s.execute(
+    for line_no, (p, qty, line_total, chosen) in enumerate(lines, start=1):
+        item_id = s.execute(
             text(
                 "INSERT INTO kafium.order_items (tenant_id, order_id, product_id, "
                 "category_id_snapshot, product_name_snapshot, sku_snapshot, quantity, "
-                "unit_price_minor, line_total_minor, is_loyalty_eligible, line_no) "
+                "unit_price_minor, modifiers_total_minor, line_total_minor, "
+                "is_loyalty_eligible, line_no) "
                 "VALUES (:tid, :oid, :pid, :cid, CAST(:name AS jsonb), :sku, :qty, :unit, "
-                ":lt, :loyal, :no)"
+                ":mods, :lt, :loyal, :no) RETURNING id"
             ),
             {
                 "tid": user.tenant_id,
@@ -347,11 +376,30 @@ def _insert_sale(
                 "sku": p.sku,
                 "qty": qty,
                 "unit": p.base_price_minor,
+                "mods": sum(delta for _, _, delta in chosen),
                 "lt": line_total,
                 "loyal": p.is_loyalty_eligible,
                 "no": line_no,
             },
-        )
+        ).scalar_one()
+        for position, (group, option, delta) in enumerate(chosen):
+            s.execute(
+                text(
+                    "INSERT INTO kafium.order_item_modifiers (tenant_id, order_item_id, "
+                    "option_id, group_name_snapshot, option_name_snapshot, price_delta_minor, "
+                    "position) VALUES (:tid, :iid, :opt, CAST(:g AS jsonb), "
+                    "CAST(:o AS jsonb), :d, :pos)"
+                ),
+                {
+                    "tid": user.tenant_id,
+                    "iid": item_id,
+                    "opt": uuid.UUID(option.id),
+                    "g": json.dumps(group.name, ensure_ascii=False),
+                    "o": json.dumps(option.name, ensure_ascii=False),
+                    "d": delta,
+                    "pos": position,
+                },
+            )
 
     if total > 0:
         s.execute(
@@ -394,6 +442,33 @@ def _insert_sale(
     for machine, to in (("ORDER", "PLACED"), ("PAYMENT", "PAID"), ("FULFILLMENT", "PENDING")):
         _history(s, user, order_id, machine, None, to)
     return order_id
+
+
+def _choose_options(raw_ids: list[str], product_groups: list[Any]) -> list[tuple[Any, Any, int]]:
+    """Validate chosen sizes/extras against the product's groups; returns
+    (group, option, price delta) with prices from the catalog."""
+    invalid = _problem(422, "orders.option_invalid", "An option doesn't belong to this product")
+    wanted: list[str] = []
+    for raw in raw_ids:
+        if str(_uuid_or(raw, invalid)) not in wanted:
+            wanted.append(str(_uuid_or(raw, invalid)))
+    by_id = {o.id: (g, o) for g in product_groups for o in g.options}
+    if any(w not in by_id for w in wanted):
+        raise invalid
+    chosen = [(by_id[w][0], by_id[w][1], by_id[w][1].price_delta_minor) for w in wanted]
+    for g in product_groups:
+        n = sum(1 for cg, _, _ in chosen if cg.id == g.id)
+        if n > g.max_select:
+            raise _problem(422, "orders.option_too_many", "Too many options in one group")
+        if g.is_required and g.options and n == 0:
+            # A required group with a default (e.g. size "Chico") uses it when nothing is chosen.
+            default = next((o for o in g.options if o.is_default), None)
+            if default is None:
+                raise _problem(422, "orders.option_required", "A required option is missing")
+            chosen.append((g, default, default.price_delta_minor))
+    # Snapshot in menu order (size, milk, extras…), whatever order the client sent.
+    rank = {o.id: i for i, (_, o) in enumerate(by_id.values())}
+    return sorted(chosen, key=lambda c: rank[c[1].id])
 
 
 def _history(

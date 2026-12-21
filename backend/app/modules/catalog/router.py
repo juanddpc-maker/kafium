@@ -5,12 +5,17 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 
 from app.core.tenant import CurrentTenant
-from app.modules.catalog import service
+from app.modules.catalog import modifiers, service
 from app.modules.catalog.schemas import (
     CatalogOut,
     CategoryIn,
     CategoryPatch,
     MenuOut,
+    ModifierGroupIn,
+    ModifierGroupPatch,
+    ModifierOptionIn,
+    ModifierOptionPatch,
+    ProductGroupsIn,
     ProductIn,
     ProductPatch,
 )
@@ -66,6 +71,54 @@ def update_product(
 @router.post("/products/{product_id}/archive", status_code=204)
 def archive_product(_: CurrentTenant, product_id: str, user: Writer, __: CsrfProtected) -> Response:
     service.archive_product(user, product_id)
+    return Response(status_code=204)
+
+
+@router.post("/modifier-groups", status_code=201)
+def create_group(_: CurrentTenant, body: ModifierGroupIn, user: Writer, __: CsrfProtected) -> dict:
+    return {"id": modifiers.create_group(user, body)}
+
+
+@router.patch("/modifier-groups/{group_id}", status_code=204)
+def update_group(
+    _: CurrentTenant, group_id: str, body: ModifierGroupPatch, user: Writer, __: CsrfProtected
+) -> Response:
+    modifiers.update_group(user, group_id, body)
+    return Response(status_code=204)
+
+
+@router.post("/modifier-groups/{group_id}/archive", status_code=204)
+def archive_group(_: CurrentTenant, group_id: str, user: Writer, __: CsrfProtected) -> Response:
+    modifiers.archive_group(user, group_id)
+    return Response(status_code=204)
+
+
+@router.post("/modifier-groups/{group_id}/options", status_code=201)
+def create_option(
+    _: CurrentTenant, group_id: str, body: ModifierOptionIn, user: Writer, __: CsrfProtected
+) -> dict:
+    return {"id": modifiers.create_option(user, group_id, body)}
+
+
+@router.patch("/modifier-options/{option_id}", status_code=204)
+def update_option(
+    _: CurrentTenant, option_id: str, body: ModifierOptionPatch, user: Writer, __: CsrfProtected
+) -> Response:
+    modifiers.update_option(user, option_id, body)
+    return Response(status_code=204)
+
+
+@router.post("/modifier-options/{option_id}/archive", status_code=204)
+def archive_option(_: CurrentTenant, option_id: str, user: Writer, __: CsrfProtected) -> Response:
+    modifiers.archive_option(user, option_id)
+    return Response(status_code=204)
+
+
+@router.put("/products/{product_id}/modifier-groups", status_code=204)
+def set_product_groups(
+    _: CurrentTenant, product_id: str, body: ProductGroupsIn, user: Writer, __: CsrfProtected
+) -> Response:
+    modifiers.set_product_groups(user, product_id, body)
     return Response(status_code=204)
 
 

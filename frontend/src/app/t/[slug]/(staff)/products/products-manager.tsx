@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { formatMoney, minorToInput, parseToMinor } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 
+import { ModifiersManager, type ModifierGroup } from "./modifiers-manager";
+
 type Product = {
   id: string;
   category_id: string;
@@ -20,6 +22,7 @@ type Product = {
   is_loyalty_eligible: boolean;
   display_order: number;
   version: number;
+  modifier_group_ids: string[];
 };
 type Category = {
   id: string;
@@ -29,7 +32,7 @@ type Category = {
   version: number;
   products: Product[];
 };
-type Catalog = { currency: string; categories: Category[] };
+type Catalog = { currency: string; categories: Category[]; modifier_groups: ModifierGroup[] };
 
 type Editing =
   | { kind: "product"; categoryId: string; product?: Product }
@@ -43,6 +46,7 @@ const KNOWN_ERRORS = new Set([
   "catalog.category_not_empty",
   "catalog.category_invalid",
   "catalog.sku_taken",
+  "catalog.group_invalid",
   "auth.forbidden",
 ]);
 
@@ -90,8 +94,15 @@ export function ProductsManager() {
 
   const text = (v: Record<string, string>) => v[locale] ?? v["es-MX"] ?? "";
 
-  /** Sends a write; on success reloads, on failure shows the API's error code. */
-  async function write(path: string, method: "POST" | "PATCH", body?: unknown) {
+  /**
+   * Sends a write; on success reloads and returns the response body ({} when empty),
+   * on failure shows the API's error code and returns null.
+   */
+  async function write(
+    path: string,
+    method: "POST" | "PATCH" | "PUT",
+    body?: unknown,
+  ): Promise<{ id?: string } | null> {
     setBusy(true);
     setNotice(null);
     try {
@@ -100,9 +111,10 @@ export function ProductsManager() {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { id?: string };
         setNotice({ tone: "ok", text: t("saved") });
         await load();
-        return true;
+        return data ?? {};
       }
       const problem = (await res.json().catch(() => null)) as { code?: string } | null;
       const code = problem?.code ?? "";
@@ -113,10 +125,10 @@ export function ProductsManager() {
           : t("errors.generic"),
       });
       if (code === "catalog.version_conflict" || code === "catalog.not_found") await load();
-      return false;
+      return null;
     } catch {
       setNotice({ tone: "error", text: t("errors.generic") });
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -272,8 +284,15 @@ export function ProductsManager() {
               categoryId={c.id}
               busy={busy}
               onCancel={() => setEditing(null)}
-              onSubmit={async (body) => {
-                if (await write("/catalog/products", "POST", body)) setEditing(null);
+              groups={catalog.modifier_groups}
+              onSubmit={async (body, groupIds) => {
+                const created = await write("/catalog/products", "POST", body);
+                if (!created) return;
+                if (created.id && groupIds.length > 0)
+                  await write(`/catalog/products/${created.id}/modifier-groups`, "PUT", {
+                    group_ids: groupIds,
+                  });
+                setEditing(null);
               }}
             />
           ) : null}
@@ -291,10 +310,16 @@ export function ProductsManager() {
                       product={p}
                       busy={busy}
                       onCancel={() => setEditing(null)}
-                      onSubmit={async (body) => {
+                      groups={catalog.modifier_groups}
+                      onSubmit={async (body, groupIds) => {
                         const patch = { ...body, version: p.version };
-                        if (await write(`/catalog/products/${p.id}`, "PATCH", patch))
-                          setEditing(null);
+                        if (!(await write(`/catalog/products/${p.id}`, "PATCH", patch))) return;
+                        const before = [...p.modifier_group_ids].sort().join();
+                        if ([...groupIds].sort().join() !== before)
+                          await write(`/catalog/products/${p.id}/modifier-groups`, "PUT", {
+                            group_ids: groupIds,
+                          });
+                        setEditing(null);
                       }}
                     />
                   </li>
@@ -322,6 +347,14 @@ export function ProductsManager() {
                           </span>
                         ) : null}
                       </p>
+                      {p.modifier_group_ids.length > 0 ? (
+                        <p className="text-xs text-muted-foreground" data-testid="product-groups">
+                          {catalog.modifier_groups
+                            .filter((g) => p.modifier_group_ids.includes(g.id))
+                            .map((g) => text(g.name))
+                            .join(" · ")}
+                        </p>
+                      ) : null}
                       {text(p.description) ? (
                         <p className="truncate text-sm text-muted-foreground">
                           {text(p.description)}
@@ -354,6 +387,14 @@ export function ProductsManager() {
           )}
         </section>
       ))}
+
+      <ModifiersManager
+        groups={catalog.modifier_groups}
+        currency={catalog.currency}
+        canWrite={canWrite}
+        busy={busy}
+        write={(path, method, body) => write(path, method, body)}
+      />
     </div>
   );
 }
@@ -421,6 +462,7 @@ function ProductForm({
   categories,
   categoryId,
   product,
+  groups,
   busy,
   onSubmit,
   onCancel,
@@ -428,8 +470,9 @@ function ProductForm({
   categories: Category[];
   categoryId: string;
   product?: Product;
+  groups: ModifierGroup[];
   busy: boolean;
-  onSubmit: (body: ProductBody) => Promise<void>;
+  onSubmit: (body: ProductBody, groupIds: string[]) => Promise<void>;
   onCancel: () => void;
 }) {
   const t = useTranslations("products");
@@ -444,6 +487,7 @@ function ProductForm({
     active: product?.is_active ?? true,
     loyalty: product?.is_loyalty_eligible ?? true,
   });
+  const [groupIds, setGroupIds] = useState<string[]>(product?.modifier_group_ids ?? []);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) =>
     setF((prev) => ({ ...prev, [key]: value }));
@@ -456,15 +500,18 @@ function ProductForm({
     setError(null);
     const name: Record<string, string> = { "es-MX": f.nameEs.trim() };
     if (f.nameEn.trim()) name["en-US"] = f.nameEn.trim();
-    void onSubmit({
-      category_id: f.category,
-      name,
-      description: { "es-MX": f.descEs.trim() || null, "en-US": f.descEn.trim() || null },
-      price_minor: price,
-      sku: f.sku.trim() || null,
-      is_active: f.active,
-      is_loyalty_eligible: f.loyalty,
-    });
+    void onSubmit(
+      {
+        category_id: f.category,
+        name,
+        description: { "es-MX": f.descEs.trim() || null, "en-US": f.descEn.trim() || null },
+        price_minor: price,
+        sku: f.sku.trim() || null,
+        is_active: f.active,
+        is_loyalty_eligible: f.loyalty,
+      },
+      groupIds,
+    );
   }
 
   const field = "flex flex-col gap-1 text-sm font-medium";
@@ -566,6 +613,27 @@ function ProductForm({
           {t("form.loyaltyEligible")}
         </label>
       </div>
+      {groups.length > 0 ? (
+        <fieldset className="flex flex-col gap-2 text-sm sm:col-span-2">
+          <legend className="mb-1 font-medium">{t("form.groups")}</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {groups.map((g) => (
+              <label key={g.id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={groupIds.includes(g.id)}
+                  onChange={(e) =>
+                    setGroupIds((prev) =>
+                      e.target.checked ? [...prev, g.id] : prev.filter((id) => id !== g.id),
+                    )
+                  }
+                />
+                {g.name["es-MX"]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive sm:col-span-2">
           {error}

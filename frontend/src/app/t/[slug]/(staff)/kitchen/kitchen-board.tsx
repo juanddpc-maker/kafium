@@ -17,7 +17,11 @@ type KitchenOrder = {
   fulfillment_status: "PENDING" | "PREPARING" | "READY";
   customer_label: string | null;
   notes: string | null;
-  items: { name: Record<string, string>; quantity: number }[];
+  items: {
+    name: Record<string, string>;
+    quantity: number;
+    modifiers?: { group: Record<string, string>; name: Record<string, string> }[];
+  }[];
   placed_at: string;
   version: number;
 };
@@ -160,6 +164,14 @@ export function KitchenBoard({ slug, branches }: { slug: string; branches: Branc
                       <li key={i}>
                         <span className="font-semibold tabular-nums">{it.quantity}×</span>{" "}
                         {text(it.name)}
+                        {it.modifiers?.length ? (
+                          <span
+                            className="block pl-5 text-xs text-muted-foreground"
+                            data-testid="kitchen-modifiers"
+                          >
+                            {it.modifiers.map((m) => text(m.name)).join(", ")}
+                          </span>
+                        ) : null}
                       </li>
                     ))}
                   </ul>

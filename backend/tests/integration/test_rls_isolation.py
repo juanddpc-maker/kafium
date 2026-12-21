@@ -28,6 +28,10 @@ TENANT_TABLES = [
     "customers",
     "loyalty_accounts",
     "loyalty_transactions",
+    "modifier_groups",
+    "modifier_options",
+    "product_modifier_groups",
+    "order_item_modifiers",
 ]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 

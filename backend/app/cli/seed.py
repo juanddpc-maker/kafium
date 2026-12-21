@@ -87,6 +87,18 @@ class SeedCategory:
 
 
 @dataclass(frozen=True)
+class SeedModifierGroup:
+    name: str
+    name_en: str
+    selection: str  # SINGLE | MULTIPLE
+    required: bool
+    # (es-MX, en-US, price delta in whole pesos, default)
+    options: list[tuple[str, str, int, bool]]
+    products: list[str]  # es-MX product names that use this group
+    max_select: int = 1
+
+
+@dataclass(frozen=True)
 class SeedCustomer:
     name: str
     phone: str
@@ -115,6 +127,7 @@ class SeedTenant:
     users: list[SeedUser] = field(default_factory=list)
     catalog: list[SeedCategory] = field(default_factory=list)
     customers: list[SeedCustomer] = field(default_factory=list)
+    modifiers: list[SeedModifierGroup] = field(default_factory=list)
 
 
 DEMO_TENANTS = [
@@ -177,6 +190,41 @@ DEMO_TENANTS = [
                     SeedProduct("Concha", "Concha", 28),
                     SeedProduct("Croissant", "Croissant", 42),
                 ],
+            ),
+        ],
+        modifiers=[
+            SeedModifierGroup(
+                "Tamaño",
+                "Size",
+                "SINGLE",
+                True,
+                [("Chico", "Small", 0, True), ("Grande", "Large", 10, False)],
+                ["Americano", "Latte", "Capuchino", "Chocolate caliente", "Cold brew"],
+            ),
+            SeedModifierGroup(
+                "Leche",
+                "Milk",
+                "SINGLE",
+                False,
+                [
+                    ("Deslactosada", "Lactose-free", 0, False),
+                    ("Avena", "Oat", 12, False),
+                    ("Almendra", "Almond", 12, False),
+                ],
+                ["Latte", "Capuchino", "Chocolate caliente", "Frappé de caramelo"],
+            ),
+            SeedModifierGroup(
+                "Extras",
+                "Extras",
+                "MULTIPLE",
+                False,
+                [
+                    ("Shot extra", "Extra shot", 15, False),
+                    ("Jarabe de vainilla", "Vanilla syrup", 8, False),
+                    ("Crema batida", "Whipped cream", 10, False),
+                ],
+                ["Americano", "Latte", "Capuchino", "Cold brew", "Frappé de caramelo"],
+                max_select=3,
             ),
         ],
     ),
@@ -281,6 +329,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
                 created["users"] += _seed_tenant_user(s, tenant_id, u, role_ids[u.role])
             created["products"] += _seed_catalog(s, tenant_id, t.catalog)
             _seed_club(s, tenant_id, t.customers)
+            _seed_modifiers(s, tenant_id, t.modifiers)
         log(f"tenant {t.slug}: ok ({len(t.branches)} branches, {len(t.users)} demo users)")
 
     with tenant_tx(DbContext(scope=Scope.SYSTEM, actor_type=ActorType.SYSTEM), engine) as s:
@@ -326,6 +375,57 @@ def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
             )
         ids[key] = role_id
     return ids
+
+
+def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) -> None:
+    """Demo sizes/extras; each demo group is created once (matched by its Spanish name)."""
+    for order, g in enumerate(groups):
+        exists = s.execute(
+            text("SELECT 1 FROM kafium.modifier_groups WHERE name_i18n ->> 'es-MX' = :n LIMIT 1"),
+            {"n": g.name},
+        ).first()
+        if exists:
+            continue
+        gid = s.execute(
+            text(
+                "INSERT INTO kafium.modifier_groups (tenant_id, name_i18n, selection, "
+                "is_required, max_select, display_order) "
+                "VALUES (:t, CAST(:n AS jsonb), :sel, :req, :max, :o) RETURNING id"
+            ),
+            {
+                "t": tenant_id,
+                "n": json.dumps({"es-MX": g.name, "en-US": g.name_en}, ensure_ascii=False),
+                "sel": g.selection,
+                "req": g.required,
+                "max": g.max_select,
+                "o": order,
+            },
+        ).scalar_one()
+        for i, (es, en, pesos, default) in enumerate(g.options):
+            s.execute(
+                text(
+                    "INSERT INTO kafium.modifier_options (tenant_id, group_id, name_i18n, "
+                    "price_delta_minor, is_default, display_order) "
+                    "VALUES (:t, :g, CAST(:n AS jsonb), :p, :d, :o)"
+                ),
+                {
+                    "t": tenant_id,
+                    "g": gid,
+                    "n": json.dumps({"es-MX": es, "en-US": en}, ensure_ascii=False),
+                    "p": pesos * 100,
+                    "d": default,
+                    "o": i,
+                },
+            )
+        s.execute(
+            text(
+                "INSERT INTO kafium.product_modifier_groups "
+                "(tenant_id, product_id, group_id, display_order) "
+                "SELECT :t, p.id, :g, :o FROM kafium.products p "
+                "WHERE p.name_i18n ->> 'es-MX' = ANY(:names) AND p.archived_at IS NULL"
+            ),
+            {"t": tenant_id, "g": gid, "o": order, "names": g.products},
+        )
 
 
 def _seed_club(s, tenant_id: uuid.UUID, customers: list[SeedCustomer]) -> None:
