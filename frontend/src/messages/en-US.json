@@ -411,7 +411,7 @@
   },
   "posClub": {
     "title": "Club customer",
-    "search": "Code, phone or name",
+    "search": "Scan the card or type code, name, last name or mobile",
     "find": "Find",
     "none": "No customer",
     "change": "Change",
@@ -422,7 +422,18 @@
     "discount": "Reward",
     "earned": "{name} earned {count, plural, one {# stamp} other {# stamps}} · now has {balance}",
     "redeemed": "Reward redeemed",
-    "stampsShort": "{count} stamps"
+    "stampsShort": "{count} stamps",
+    "activityLoading": "Loading their orders…",
+    "activityError": "We couldn't load their orders.",
+    "visits": "Visits",
+    "spent": "Spent",
+    "avgTicket": "Average ticket",
+    "lastVisit": "Last visit",
+    "favourites": "Usual order (tap to add)",
+    "recent": "Last orders",
+    "noOrders": "No orders yet.",
+    "repeat": "Repeat",
+    "repeatSkipped": "{count, plural, one {# item is no longer sold and was skipped} other {# items are no longer sold and were skipped}}."
   },
   "club": {
     "title": "Club",

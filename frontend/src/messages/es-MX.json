@@ -411,7 +411,7 @@
   },
   "posClub": {
     "title": "Cliente del Club",
-    "search": "Código, teléfono o nombre",
+    "search": "Escanea la tarjeta o escribe código, nombre, apellido o celular",
     "find": "Buscar",
     "none": "Sin cliente",
     "change": "Cambiar",
@@ -422,7 +422,18 @@
     "discount": "Recompensa",
     "earned": "{name} ganó {count, plural, one {# sello} other {# sellos}} · lleva {balance}",
     "redeemed": "Recompensa canjeada",
-    "stampsShort": "{count} sellos"
+    "stampsShort": "{count} sellos",
+    "activityLoading": "Cargando sus pedidos…",
+    "activityError": "No pudimos cargar sus pedidos.",
+    "visits": "Visitas",
+    "spent": "Ha gastado",
+    "avgTicket": "Ticket promedio",
+    "lastVisit": "Última visita",
+    "favourites": "Lo que más pide (toca para agregar)",
+    "recent": "Últimos pedidos",
+    "noOrders": "Todavía no tiene pedidos.",
+    "repeat": "Repetir",
+    "repeatSkipped": "{count, plural, one {# producto ya no está a la venta y no se agregó} other {# productos ya no están a la venta y no se agregaron}}."
   },
   "club": {
     "title": "Club",

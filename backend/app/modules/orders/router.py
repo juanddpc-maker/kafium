@@ -8,7 +8,13 @@ from app.core.tenant import CurrentTenant
 from app.modules.identity.security import CsrfProtected, require_permission
 from app.modules.identity.service import AuthenticatedUser
 from app.modules.orders import service
-from app.modules.orders.schemas import OrderOut, PosOrderIn, SalesToday, StatusChangeIn
+from app.modules.orders.schemas import (
+    CustomerActivity,
+    OrderOut,
+    PosOrderIn,
+    SalesToday,
+    StatusChangeIn,
+)
 
 pos_router = APIRouter(prefix="/api/v1/t/{slug}/pos", tags=["orders"])
 kitchen_router = APIRouter(prefix="/api/v1/t/{slug}/kitchen", tags=["orders"])
@@ -34,6 +40,11 @@ def place_order(
         response.status_code = 200
         response.headers["Idempotent-Replayed"] = "true"
     return order
+
+
+@pos_router.get("/customers/{customer_id}/activity", response_model=CustomerActivity)
+def customer_activity(_: CurrentTenant, customer_id: str, user: Cashier) -> CustomerActivity:
+    return service.customer_activity(user, customer_id)
 
 
 @kitchen_router.get("/orders", response_model=list[OrderOut])

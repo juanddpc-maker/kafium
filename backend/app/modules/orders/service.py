@@ -25,6 +25,8 @@ from app.modules.catalog.modifiers import load_groups, load_links
 from app.modules.club.service import loyalty_settings_in, post_ledger
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.orders.schemas import (
+    CustomerActivity,
+    FavouriteProduct,
     MethodTotal,
     OrderCustomer,
     OrderItemModifierOut,
@@ -32,6 +34,8 @@ from app.modules.orders.schemas import (
     OrderOut,
     PaymentOut,
     PosOrderIn,
+    RecentOrder,
+    RepeatLine,
     SalesToday,
     StatusChangeIn,
 )
@@ -573,4 +577,110 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
         ],
         club_members=members,
         recent=recent,
+    )
+
+
+RECENT_ORDERS = 5
+
+
+def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActivity:
+    """Last orders (to repeat), favourites and totals for one customer of this cafeteria.
+
+    Cancelled orders are left out. Every query runs under the tenant's RLS, so
+    a customer id from another cafeteria simply is not found.
+    """
+    not_found = _problem(404, "customers.not_found", "Customer not found")
+    cid = _uuid_or(customer_id, not_found)
+    with tenant_tx(tenant_context(user)) as s:
+        if (
+            s.execute(
+                text("SELECT 1 FROM kafium.customers WHERE id = :id"), {"id": cid}
+            ).one_or_none()
+            is None
+        ):
+            raise not_found
+        agg = s.execute(
+            text(
+                "SELECT count(*) AS visits, COALESCE(sum(total_minor), 0) AS spent, "
+                "max(placed_at) AS last_at FROM kafium.orders "
+                "WHERE customer_id = :id AND order_status <> 'CANCELLED'"
+            ),
+            {"id": cid},
+        ).one()
+        favourites = [
+            FavouriteProduct(product_id=str(r.product_id), name=r.name, quantity=int(r.qty))
+            for r in s.execute(
+                text(
+                    "SELECT i.product_id, (array_agg(i.product_name_snapshot "
+                    "ORDER BY o.placed_at DESC))[1] AS name, sum(i.quantity) AS qty "
+                    "FROM kafium.order_items i JOIN kafium.orders o ON o.id = i.order_id "
+                    "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED' "
+                    "GROUP BY i.product_id ORDER BY qty DESC, max(o.placed_at) DESC LIMIT 3"
+                ),
+                {"id": cid},
+            )
+        ]
+        orders = s.execute(
+            text(
+                "SELECT o.id, o.order_number, o.placed_at, o.total_minor, "
+                "o.loyalty_reward_applied, b.name AS branch_name FROM kafium.orders o "
+                "JOIN kafium.branches b ON b.id = o.branch_id "
+                "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED' "
+                "ORDER BY o.placed_at DESC LIMIT :n"
+            ),
+            {"id": cid, "n": RECENT_ORDERS},
+        ).all()
+        ids = [o.id for o in orders]
+        options: dict[uuid.UUID, list[tuple[str, dict[str, str]]]] = defaultdict(list)
+        for m in s.execute(
+            text(
+                "SELECT m.order_item_id, m.option_id, m.option_name_snapshot "
+                "FROM kafium.order_item_modifiers m "
+                "JOIN kafium.order_items i ON i.id = m.order_item_id "
+                "WHERE i.order_id = ANY(:ids) ORDER BY m.order_item_id, m.position"
+            ),
+            {"ids": ids},
+        ):
+            options[m.order_item_id].append((str(m.option_id), m.option_name_snapshot))
+        lines: dict[uuid.UUID, list[RepeatLine]] = defaultdict(list)
+        for it in s.execute(
+            text(
+                "SELECT id, order_id, product_id, product_name_snapshot, quantity, "
+                "line_total_minor, note FROM kafium.order_items "
+                "WHERE order_id = ANY(:ids) ORDER BY order_id, line_no"
+            ),
+            {"ids": ids},
+        ):
+            chosen = options[it.id]
+            lines[it.order_id].append(
+                RepeatLine(
+                    product_id=str(it.product_id),
+                    name=it.product_name_snapshot,
+                    quantity=it.quantity,
+                    option_ids=[o[0] for o in chosen],
+                    options=[o[1] for o in chosen],
+                    note=it.note,
+                    line_total_minor=it.line_total_minor,
+                )
+            )
+    visits = int(agg.visits)
+    spent = int(agg.spent)
+    return CustomerActivity(
+        visits=visits,
+        spent_minor=spent,
+        avg_ticket_minor=spent // visits if visits else 0,
+        last_visit_at=agg.last_at.isoformat() if agg.last_at else None,
+        favourites=favourites,
+        recent=[
+            RecentOrder(
+                id=str(o.id),
+                number=o.order_number,
+                placed_at=o.placed_at.isoformat(),
+                branch_name=o.branch_name,
+                total_minor=o.total_minor,
+                reward_redeemed=o.loyalty_reward_applied,
+                lines=lines[o.id],
+            )
+            for o in orders
+        ],
     )
