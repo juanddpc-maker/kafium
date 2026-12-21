@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LOCALES = ("es-MX", "en-US")
 
@@ -88,6 +90,97 @@ class ProductPatch(BaseModel):
     display_order: int | None = Field(default=None, ge=0, le=10000)
 
 
+def _short_name(v: I18nText) -> I18nText:
+    if len(v.es_mx) > 60 or (v.en_us and len(v.en_us) > 60):
+        raise ValueError("name too long (max 60)")
+    return v
+
+
+class ModifierGroupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: I18nText
+    selection: Literal["SINGLE", "MULTIPLE"] = "SINGLE"
+    is_required: bool = False
+    max_select: int = Field(default=1, ge=1, le=20)
+    display_order: int = Field(default=0, ge=0, le=10000)
+
+    _n = field_validator("name")(_short_name)
+
+    @model_validator(mode="after")
+    def _single_means_one(self) -> ModifierGroupIn:
+        if self.selection == "SINGLE":
+            self.max_select = 1
+        return self
+
+
+class ModifierGroupPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
+    name: I18nText | None = None
+    is_required: bool | None = None
+    max_select: int | None = Field(default=None, ge=1, le=20)
+    display_order: int | None = Field(default=None, ge=0, le=10000)
+
+    @field_validator("name")
+    @classmethod
+    def _n(cls, v: I18nText | None) -> I18nText | None:
+        return _short_name(v) if v is not None else None
+
+
+class ModifierOptionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: I18nText
+    price_delta_minor: int = Field(default=0, ge=0, le=10_000_000)
+    is_default: bool = False
+    display_order: int = Field(default=0, ge=0, le=10000)
+
+    _n = field_validator("name")(_short_name)
+
+
+class ModifierOptionPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
+    name: I18nText | None = None
+    price_delta_minor: int | None = Field(default=None, ge=0, le=10_000_000)
+    is_default: bool | None = None
+    is_active: bool | None = None
+    display_order: int | None = Field(default=None, ge=0, le=10000)
+
+    @field_validator("name")
+    @classmethod
+    def _n(cls, v: I18nText | None) -> I18nText | None:
+        return _short_name(v) if v is not None else None
+
+
+class ProductGroupsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    group_ids: list[str] = Field(max_length=10)
+
+
+class ModifierOptionOut(BaseModel):
+    id: str
+    name: dict[str, str]
+    price_delta_minor: int
+    is_default: bool
+    is_active: bool = True
+    version: int = 1
+
+
+class ModifierGroupOut(BaseModel):
+    id: str
+    name: dict[str, str]
+    selection: str
+    is_required: bool
+    max_select: int
+    version: int = 1
+    options: list[ModifierOptionOut]
+
+
 class ProductOut(BaseModel):
     id: str
     category_id: str
@@ -99,6 +192,7 @@ class ProductOut(BaseModel):
     is_loyalty_eligible: bool
     display_order: int
     version: int
+    modifier_group_ids: list[str] = []
 
 
 class CategoryOut(BaseModel):
@@ -113,6 +207,7 @@ class CategoryOut(BaseModel):
 class CatalogOut(BaseModel):
     currency: str
     categories: list[CategoryOut]
+    modifier_groups: list[ModifierGroupOut] = []
 
 
 class MenuProduct(BaseModel):
@@ -121,6 +216,7 @@ class MenuProduct(BaseModel):
     description: dict[str, str]
     price_minor: int
     is_loyalty_eligible: bool
+    modifier_groups: list[ModifierGroupOut] = []
 
 
 class MenuCategory(BaseModel):

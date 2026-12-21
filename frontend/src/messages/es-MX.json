@@ -181,7 +181,8 @@
       "sku": "SKU (opcional)",
       "category": "Categoría",
       "active": "Visible en el menú",
-      "loyaltyEligible": "Suma sellos en el Club (entrega 3)"
+      "loyaltyEligible": "Suma sellos en el Club (entrega 3)",
+      "groups": "Tamaños y extras que ofrece"
     },
     "errors": {
       "price": "Escribe un precio válido, por ejemplo 45 o 45.50.",
@@ -192,14 +193,16 @@
       "catalog_category_invalid": "Elige una categoría válida.",
       "catalog_sku_taken": "Ese SKU ya lo usa otro producto.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
-      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
+      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo.",
+      "catalog_group_invalid": "Uno de los grupos de opciones ya no existe. Recargamos los datos."
     },
     "saved": "Guardado."
   },
   "menu": {
     "empty": "Esta cafetería todavía no tiene productos en el menú.",
     "loadError": "No pudimos cargar el menú. Inténtalo más tarde.",
-    "loyalty": "Suma sellos"
+    "loyalty": "Suma sellos",
+    "from": "desde"
   },
   "pending": {
     "badge": "Entrega {n}",
@@ -274,7 +277,18 @@
       "orders_customer_invalid": "Ese cliente no existe o está bloqueado.",
       "loyalty_not_enough_stamps": "Todavía no tiene sellos suficientes.",
       "loyalty_no_eligible_item": "Agrega una bebida que sume sellos para canjear la recompensa.",
-      "loyalty_inactive": "El Club no está activo."
+      "loyalty_inactive": "El Club no está activo.",
+      "orders_option_invalid": "Una opción ya no existe para ese producto. Recargamos el catálogo.",
+      "orders_option_too_many": "Elegiste demasiadas opciones en un grupo.",
+      "orders_option_required": "Falta elegir una opción obligatoria (por ejemplo el tamaño)."
+    },
+    "options": {
+      "has": "opciones",
+      "close": "Cerrar",
+      "required": "Obligatorio",
+      "optional": "Opcional",
+      "upTo": "Hasta {max}",
+      "add": "Agregar · {price}"
     }
   },
   "kitchen": {
@@ -419,6 +433,44 @@
       "EARN": "Compra",
       "REDEEM": "Recompensa",
       "ADJUST": "Ajuste"
+    }
+  },
+  "modifiers": {
+    "title": "Tamaños y extras",
+    "desc": "Grupos de opciones como tamaño, leche o extras. El precio extra se suma al cobrar.",
+    "newGroup": "Nuevo grupo",
+    "newOption": "Agregar opción",
+    "edit": "Editar",
+    "archive": "Archivar",
+    "confirmArchive": "¿Archivar?",
+    "yes": "Sí, archivar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "create": "Crear",
+    "add": "Agregar",
+    "empty": "Todavía no hay grupos. Crea uno, por ejemplo «Tamaño» con Chico y Grande.",
+    "noOptions": "Sin opciones todavía.",
+    "single": "Elige una",
+    "multiple": "Hasta {max}",
+    "required": "Obligatorio",
+    "default": "(predeterminada)",
+    "noCharge": "Sin costo",
+    "groupName": "Nombre del grupo",
+    "groupPlaceholder": "Tamaño",
+    "selection": "Cómo se elige",
+    "selectionSingle": "Una sola opción",
+    "selectionMultiple": "Varias opciones",
+    "maxSelect": "Máximo de opciones",
+    "isRequired": "Obligatorio al vender",
+    "optionName": "Opción",
+    "optionPlaceholder": "Grande",
+    "priceDelta": "Precio extra (MXN)",
+    "isDefault": "Predeterminada",
+    "errors": {
+      "name": "Escribe un nombre.",
+      "max": "El máximo debe ser de 1 a 20.",
+      "price": "Escribe un precio válido, por ejemplo 0 o 10.50."
     }
   }
 }

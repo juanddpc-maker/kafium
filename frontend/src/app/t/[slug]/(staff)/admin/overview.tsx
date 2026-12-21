@@ -41,7 +41,11 @@ type SalesToday = {
     fulfillment_status: string;
     total_minor: number;
     placed_at: string;
-    items: { name: Record<string, string>; quantity: number }[];
+    items: {
+      name: Record<string, string>;
+      quantity: number;
+      modifiers?: { group: Record<string, string>; name: Record<string, string> }[];
+    }[];
   }[];
 };
 
@@ -223,7 +227,12 @@ function TodaySales({ stats }: { stats: Record<string, string> }) {
                     <td className="px-3 py-2">{o.branch_name}</td>
                     <td className="px-3 py-2">{o.customer_label ?? "—"}</td>
                     <td className="px-3 py-2">
-                      {o.items.map((i) => `${i.quantity}× ${text(i.name)}`).join(", ")}
+                      {o.items
+                        .map((i) => {
+                          const extras = (i.modifiers ?? []).map((m) => text(m.name)).join(", ");
+                          return `${i.quantity}× ${text(i.name)}${extras ? ` (${extras})` : ""}`;
+                        })
+                        .join(", ")}
                     </td>
                     <td className="px-3 py-2">{t(`statuses.${o.fulfillment_status}`)}</td>
                     <td className="px-5 py-2 text-right font-medium tabular-nums">

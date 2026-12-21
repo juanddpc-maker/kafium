@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import DbContext, Scope, tenant_tx
 from app.core.errors import ProblemError
+from app.modules.catalog.modifiers import load_groups, load_links
 from app.modules.catalog.schemas import (
     CatalogOut,
     CategoryIn,
@@ -81,11 +82,16 @@ def get_catalog(user: AuthenticatedUser) -> CatalogOut:
             )
         ).all()
         currency = _currency(s)
+        groups = load_groups(s, active_only=False)
+        links = load_links(s)
     by_cat: dict[uuid.UUID, list[ProductOut]] = {}
     for p in prods:
-        by_cat.setdefault(p.category_id, []).append(_product_out(p))
+        out = _product_out(p)
+        out.modifier_group_ids = [str(g) for g in links.get(p.id, []) if g in groups]
+        by_cat.setdefault(p.category_id, []).append(out)
     return CatalogOut(
         currency=currency,
+        modifier_groups=list(groups.values()),
         categories=[
             CategoryOut(
                 id=str(c.id),
@@ -312,6 +318,8 @@ def public_menu(tenant_id: uuid.UUID) -> MenuOut:
             )
         ).all()
         currency = _currency(s)
+        groups = load_groups(s, active_only=True)
+        links = load_links(s)
     by_cat: dict[uuid.UUID, list[MenuProduct]] = {}
     for p in prods:
         by_cat.setdefault(p.category_id, []).append(
@@ -321,6 +329,9 @@ def public_menu(tenant_id: uuid.UUID) -> MenuOut:
                 description=p.description_i18n,
                 price_minor=p.base_price_minor,
                 is_loyalty_eligible=p.is_loyalty_eligible,
+                modifier_groups=[
+                    groups[g] for g in links.get(p.id, []) if g in groups and groups[g].options
+                ],
             )
         )
     return MenuOut(

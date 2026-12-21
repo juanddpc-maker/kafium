@@ -181,7 +181,8 @@
       "sku": "SKU (optional)",
       "category": "Category",
       "active": "Visible on the menu",
-      "loyaltyEligible": "Earns Club stamps (delivery 3)"
+      "loyaltyEligible": "Earns Club stamps (delivery 3)",
+      "groups": "Sizes and extras it offers"
     },
     "errors": {
       "price": "Enter a valid price, for example 45 or 45.50.",
@@ -192,14 +193,16 @@
       "catalog_category_invalid": "Choose a valid category.",
       "catalog_sku_taken": "Another product already uses that SKU.",
       "auth_forbidden": "Your role can't make this change.",
-      "generic": "Couldn't save. Check the data and try again."
+      "generic": "Couldn't save. Check the data and try again.",
+      "catalog_group_invalid": "One of the option groups no longer exists. We reloaded the data."
     },
     "saved": "Saved."
   },
   "menu": {
     "empty": "This café has no products on the menu yet.",
     "loadError": "We couldn't load the menu. Try again later.",
-    "loyalty": "Earns stamps"
+    "loyalty": "Earns stamps",
+    "from": "from"
   },
   "pending": {
     "badge": "Delivery {n}",
@@ -274,7 +277,18 @@
       "orders_customer_invalid": "That customer doesn't exist or is blocked.",
       "loyalty_not_enough_stamps": "Not enough stamps yet.",
       "loyalty_no_eligible_item": "Add a stamp-earning drink to redeem the reward.",
-      "loyalty_inactive": "The Club is not active."
+      "loyalty_inactive": "The Club is not active.",
+      "orders_option_invalid": "An option no longer exists for that product. We reloaded the catalog.",
+      "orders_option_too_many": "Too many options chosen in one group.",
+      "orders_option_required": "A required option is missing (for example the size)."
+    },
+    "options": {
+      "has": "options",
+      "close": "Close",
+      "required": "Required",
+      "optional": "Optional",
+      "upTo": "Up to {max}",
+      "add": "Add · {price}"
     }
   },
   "kitchen": {
@@ -419,6 +433,44 @@
       "EARN": "Purchase",
       "REDEEM": "Reward",
       "ADJUST": "Adjustment"
+    }
+  },
+  "modifiers": {
+    "title": "Sizes and extras",
+    "desc": "Option groups such as size, milk or extras. The extra price is added at checkout.",
+    "newGroup": "New group",
+    "newOption": "Add option",
+    "edit": "Edit",
+    "archive": "Archive",
+    "confirmArchive": "Archive?",
+    "yes": "Yes, archive",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "create": "Create",
+    "add": "Add",
+    "empty": "No groups yet. Create one, for example “Size” with Small and Large.",
+    "noOptions": "No options yet.",
+    "single": "Pick one",
+    "multiple": "Up to {max}",
+    "required": "Required",
+    "default": "(default)",
+    "noCharge": "No charge",
+    "groupName": "Group name",
+    "groupPlaceholder": "Size",
+    "selection": "How it's chosen",
+    "selectionSingle": "Just one option",
+    "selectionMultiple": "Several options",
+    "maxSelect": "Maximum options",
+    "isRequired": "Required when selling",
+    "optionName": "Option",
+    "optionPlaceholder": "Large",
+    "priceDelta": "Extra price (MXN)",
+    "isDefault": "Default",
+    "errors": {
+      "name": "Enter a name.",
+      "max": "Maximum must be 1 to 20.",
+      "price": "Enter a valid price, for example 0 or 10.50."
     }
   }
 }

@@ -62,6 +62,24 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
                           {text(p.description)}
                         </p>
                       ) : null}
+                      {p.modifier_groups?.length ? (
+                        <dl className="mt-2 flex flex-col gap-1 text-xs" data-testid="menu-options">
+                          {p.modifier_groups.map((g) => (
+                            <div key={g.id} className="flex flex-wrap gap-x-1">
+                              <dt className="font-medium">{text(g.name)}:</dt>
+                              <dd className="text-muted-foreground">
+                                {g.options
+                                  .map((o) =>
+                                    o.price_delta_minor > 0
+                                      ? `${text(o.name)} +${formatMoney(o.price_delta_minor, menu.data.currency, locale)}`
+                                      : text(o.name),
+                                  )
+                                  .join(" · ")}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : null}
                       {p.is_loyalty_eligible ? (
                         <p className="mt-1 inline-flex items-center gap-1 text-xs text-tenant-accent">
                           <Stamp className="size-3.5" aria-hidden="true" />
@@ -69,8 +87,15 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
                         </p>
                       ) : null}
                     </div>
-                    <p className="shrink-0 font-semibold tabular-nums" data-testid="menu-price">
-                      {formatMoney(p.price_minor, menu.data.currency, locale)}
+                    <p className="shrink-0 font-semibold tabular-nums">
+                      {p.modifier_groups?.length ? (
+                        <span className="mr-1 text-xs font-normal text-muted-foreground">
+                          {m("from")}
+                        </span>
+                      ) : null}
+                      <span data-testid="menu-price">
+                        {formatMoney(p.price_minor, menu.data.currency, locale)}
+                      </span>
                     </p>
                   </li>
                 ))}

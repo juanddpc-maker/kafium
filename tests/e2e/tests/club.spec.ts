@@ -45,6 +45,7 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
   // The cashier finds them by code: a Latte gives the 10th stamp.
   const cashier = await signIn(browser, "cajero", "Cajero-Demo-2026");
   await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  await cashier.getByTestId("pos-options-add").click();
   await cashier.getByTestId("pos-member-search").fill(code);
   await cashier.getByRole("button", { name: "Buscar" }).click();
   await expect(cashier.getByTestId("pos-member")).toContainText("9 de 10 sellos");
@@ -54,6 +55,7 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
   // Next visit: Latte + Concha with the reward, the Latte is free.
   await cashier.getByRole("button", { name: "Nueva venta" }).click();
   await cashier.getByTestId("pos-product").filter({ hasText: "Latte" }).click();
+  await cashier.getByTestId("pos-options-add").click();
   await cashier.getByTestId("pos-product").filter({ hasText: "Concha" }).click();
   await cashier.getByTestId("pos-member-search").fill(code);
   await cashier.getByRole("button", { name: "Buscar" }).click();

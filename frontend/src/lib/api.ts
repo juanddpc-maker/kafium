@@ -61,6 +61,14 @@ export type PublicMenu = {
       description: Record<string, string>;
       price_minor: number;
       is_loyalty_eligible: boolean;
+      modifier_groups?: {
+        id: string;
+        name: Record<string, string>;
+        selection: "SINGLE" | "MULTIPLE";
+        is_required: boolean;
+        max_select: number;
+        options: { id: string; name: Record<string, string>; price_delta_minor: number }[];
+      }[];
     }[];
   }[];
 };
