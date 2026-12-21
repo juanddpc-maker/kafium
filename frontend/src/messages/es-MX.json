@@ -14,7 +14,8 @@
     "openMenu": "Ver menú",
     "controlTitle": "Kafium Control",
     "controlBody": "Administración de la plataforma.",
-    "open": "Abrir"
+    "open": "Abrir",
+    "openPanel": "Abrir panel"
   },
   "locale": {
     "label": "Idioma",
@@ -30,17 +31,48 @@
     "nav": {
       "menu": "Menú",
       "club": "Club",
-      "admin": "Administración",
+      "admin": "Panel",
       "pos": "Punto de venta",
-      "kitchen": "Cocina"
+      "kitchen": "Cocina",
+      "products": "Productos",
+      "stock": "Inventario",
+      "reports": "Reportes",
+      "settings": "Configuración"
     },
     "comingIn": "Disponible en la fase {phase}.",
     "branchesTitle": "Sucursales",
-    "timeZone": "Zona horaria: {tz}"
+    "timeZone": "Zona horaria: {tz}",
+    "desc": {
+      "menu": "El menú digital que ven tus clientes.",
+      "club": "Tarjeta de lealtad, sellos y recompensas.",
+      "admin": "Resumen de tu cafetería.",
+      "pos": "Cobra pedidos en mostrador.",
+      "kitchen": "Pedidos en preparación, en tiempo real."
+    },
+    "emptyTitle": "En construcción",
+    "stats": {
+      "salesToday": "Ventas de hoy",
+      "orders": "Pedidos",
+      "clubMembers": "Miembros del Club",
+      "avgTicket": "Ticket promedio"
+    },
+    "branchCount": "{count, plural, one {# sucursal} other {# sucursales}}"
   },
   "control": {
     "title": "Kafium Control",
-    "body": "Aquí se administrarán tenants, planes, suscripciones y soporte."
+    "body": "Aquí se administrarán tenants, planes, suscripciones y soporte.",
+    "nav": {
+      "home": "Inicio",
+      "tenants": "Cafeterías",
+      "plans": "Planes y suscripciones",
+      "support": "Soporte",
+      "audit": "Auditoría"
+    },
+    "stats": {
+      "tenants": "Cafeterías activas",
+      "subscriptions": "Suscripciones",
+      "support": "Accesos de soporte"
+    }
   },
   "notFound": {
     "title": "No encontramos esta página",
@@ -54,5 +86,15 @@
   "apiDown": {
     "title": "No pudimos conectar con el servidor",
     "body": "La API de Kafium no responde. Revisa que esté corriendo (scripts/status.ps1)."
+  },
+  "shell": {
+    "soon": "Pronto",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "operation": "Operación",
+    "customers": "Clientes",
+    "management": "Gestión",
+    "platform": "Plataforma",
+    "poweredBy": "Powered by Kafium"
   }
 }

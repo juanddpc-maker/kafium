@@ -7,9 +7,7 @@ import { apiGet, type PublicTenantProfile } from "@/lib/api";
 import { isValidTenantSlug } from "@/lib/tenant-slug";
 
 export type TenantLookup =
-  | { kind: "ok"; profile: PublicTenantProfile }
-  | { kind: "unavailable" }
-  | { kind: "api-down" };
+  { kind: "ok"; profile: PublicTenantProfile } | { kind: "unavailable" } | { kind: "api-down" };
 
 /** Resolve the tenant once per request (layout and pages share the result). */
 export const loadTenant = cache(async (slug: string): Promise<TenantLookup> => {

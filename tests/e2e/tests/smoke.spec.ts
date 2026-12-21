@@ -59,3 +59,21 @@ test("the API is reachable through the web origin", async ({ request }) => {
   expect(res.status()).toBe(200);
   expect((await res.json()).commercial_name).toBe("Casa Café");
 });
+
+test("left sidebar navigates between portals, and opens as a drawer on mobile", async ({
+  page,
+}) => {
+  await page.goto("/t/casacafe/menu");
+  await page.getByRole("link", { name: "Punto de venta" }).click();
+  await expect(page).toHaveURL(/\/t\/casacafe\/pos$/);
+  await expect(page.getByRole("link", { name: "Punto de venta" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("link", { name: "Cocina" })).toBeHidden();
+  await page.getByTestId("open-sidebar").click();
+  await page.getByRole("link", { name: "Cocina" }).click();
+  await expect(page).toHaveURL(/\/t\/casacafe\/kitchen$/);
+});

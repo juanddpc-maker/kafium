@@ -33,7 +33,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 - pytest: 74 passed (38 unit, 36 integration against PostgreSQL 17 + Mailpit)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 21 passed
-- Playwright: 7 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
+- Playwright: 8 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 

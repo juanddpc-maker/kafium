@@ -8,6 +8,7 @@ const apiInternalUrl = (process.env.API_INTERNAL_URL ?? "http://localhost:8000")
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  devIndicators: false,
   transpilePackages: ["@kafium/branding"],
   async rewrites() {
     return [

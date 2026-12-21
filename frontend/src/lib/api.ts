@@ -6,11 +6,13 @@ export function apiInternalUrl(): string {
 }
 
 export type ApiResult<T> =
-  | { ok: true; status: number; data: T }
-  | { ok: false; status: number; code: string | null };
+  { ok: true; status: number; data: T } | { ok: false; status: number; code: string | null };
 
 /** GET a JSON resource from the API. Network failures come back as status 0. */
-export async function apiGet<T>(path: string, init?: { revalidate?: number }): Promise<ApiResult<T>> {
+export async function apiGet<T>(
+  path: string,
+  init?: { revalidate?: number },
+): Promise<ApiResult<T>> {
   try {
     const res = await fetch(`${apiInternalUrl()}${path}`, {
       headers: { Accept: "application/json" },

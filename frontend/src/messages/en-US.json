@@ -14,7 +14,8 @@
     "openMenu": "View menu",
     "controlTitle": "Kafium Control",
     "controlBody": "Platform administration.",
-    "open": "Open"
+    "open": "Open",
+    "openPanel": "Open dashboard"
   },
   "locale": {
     "label": "Language",
@@ -30,17 +31,48 @@
     "nav": {
       "menu": "Menu",
       "club": "Club",
-      "admin": "Admin",
+      "admin": "Dashboard",
       "pos": "Point of sale",
-      "kitchen": "Kitchen"
+      "kitchen": "Kitchen",
+      "products": "Products",
+      "stock": "Inventory",
+      "reports": "Reports",
+      "settings": "Settings"
     },
     "comingIn": "Available in phase {phase}.",
     "branchesTitle": "Branches",
-    "timeZone": "Time zone: {tz}"
+    "timeZone": "Time zone: {tz}",
+    "desc": {
+      "menu": "The digital menu your customers see.",
+      "club": "Loyalty card, stamps and rewards.",
+      "admin": "Your cafeteria at a glance.",
+      "pos": "Take orders at the counter.",
+      "kitchen": "Orders being prepared, in real time."
+    },
+    "emptyTitle": "Under construction",
+    "stats": {
+      "salesToday": "Sales today",
+      "orders": "Orders",
+      "clubMembers": "Club members",
+      "avgTicket": "Average ticket"
+    },
+    "branchCount": "{count, plural, one {# branch} other {# branches}}"
   },
   "control": {
     "title": "Kafium Control",
-    "body": "Tenants, plans, subscriptions and support will be managed here."
+    "body": "Tenants, plans, subscriptions and support will be managed here.",
+    "nav": {
+      "home": "Home",
+      "tenants": "Cafeterías",
+      "plans": "Plans and subscriptions",
+      "support": "Support",
+      "audit": "Audit log"
+    },
+    "stats": {
+      "tenants": "Active cafeterias",
+      "subscriptions": "Subscriptions",
+      "support": "Support sessions"
+    }
   },
   "notFound": {
     "title": "We couldn't find this page",
@@ -54,5 +86,15 @@
   "apiDown": {
     "title": "We couldn't reach the server",
     "body": "The Kafium API isn't responding. Check that it's running (scripts/status.ps1)."
+  },
+  "shell": {
+    "soon": "Soon",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "operation": "Operations",
+    "customers": "Customers",
+    "management": "Management",
+    "platform": "Platform",
+    "poweredBy": "Powered by Kafium"
   }
 }
