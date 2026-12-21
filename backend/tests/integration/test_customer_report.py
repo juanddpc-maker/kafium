@@ -70,16 +70,23 @@ def test_customers_away_30_days_are_listed(
     order = sell(
         client, h, [{"product_id": concha["id"], "quantity": 1}], customer_id=customer["id"]
     )
-    # Test-only: move that sale 45 days back (superuser connection to the test DB).
+    # Test-only (superuser connection to the test DB): move that sale 120 days
+    # back, past the report's default 90-day window, and block the absent
+    # customers of earlier runs so they can't crowd this one out of the list.
     url = to_psycopg_url(settings.admin_database_url(prepared_db))
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(
-            "UPDATE kafium.orders SET business_date = business_date - 45 WHERE id = %s",
+            "UPDATE kafium.orders SET business_date = business_date - 120 WHERE id = %s",
             (order.json()["id"],),
+        )
+        conn.execute(
+            "UPDATE kafium.customers SET status = 'BLOCKED' "
+            "WHERE display_name LIKE 'Ausente %%' AND id <> %s",
+            (customer["id"],),
         )
     report = client.get(f"{CASA}/reports/customers").json()
     away = find(report["inactive"], customer["id"])
-    assert away is not None and away["days_away"] >= 45 and away["lifetime_visits"] == 1
+    assert away is not None and away["days_away"] >= 120 and away["lifetime_visits"] == 1
     assert find(report["top"], customer["id"]) is None  # no purchase in the last 90 days
 
 
