@@ -1,0 +1,58 @@
+{
+  "home": {
+    "metaTitle": "Kafium",
+    "descriptor": "Coffee Business Management Platform",
+    "intro": "Kafium local environment. Everything runs on your computer, with no cloud accounts.",
+    "statusTitle": "System status",
+    "api": "API",
+    "database": "Database and migrations",
+    "ok": "Running",
+    "down": "Not responding",
+    "notReady": "Not ready",
+    "demoTitle": "Demo cafeterias",
+    "demoBody": "Each cafeteria is an isolated tenant with its own brand and branches.",
+    "openMenu": "View menu",
+    "controlTitle": "Kafium Control",
+    "controlBody": "Platform administration.",
+    "open": "Open"
+  },
+  "locale": {
+    "label": "Language",
+    "es-MX": "Español (México)",
+    "en-US": "English (US)"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "tenant": {
+    "nav": {
+      "menu": "Menu",
+      "club": "Club",
+      "admin": "Admin",
+      "pos": "Point of sale",
+      "kitchen": "Kitchen"
+    },
+    "comingIn": "Available in phase {phase}.",
+    "branchesTitle": "Branches",
+    "timeZone": "Time zone: {tz}"
+  },
+  "control": {
+    "title": "Kafium Control",
+    "body": "Tenants, plans, subscriptions and support will be managed here."
+  },
+  "notFound": {
+    "title": "We couldn't find this page",
+    "body": "The address doesn't exist or the cafeteria isn't registered on Kafium.",
+    "back": "Go home"
+  },
+  "unavailable": {
+    "title": "Cafeteria unavailable",
+    "body": "This cafeteria isn't available right now. Please try again later."
+  },
+  "apiDown": {
+    "title": "We couldn't reach the server",
+    "body": "The Kafium API isn't responding. Check that it's running (scripts/status.ps1)."
+  }
+}

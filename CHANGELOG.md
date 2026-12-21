@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased — Phase 1: local foundation
+
+- Monorepo: FastAPI API, Next.js web, branding package, Playwright e2e, pnpm workspaces.
+- Local stack: PostgreSQL 17 + Mailpit in Docker Compose, local file storage with signed private URLs.
+- Migration runner with checksum ledger; migrations 0001–0003 (schemas, RLS context functions, tenants, settings, branding, branches) with forced RLS.
+- Runtime role `kafium_app` (no BYPASSRLS, owns nothing), migrations as `kafium_owner`.
+- Idempotent dev seed: Casa Café (Centro, Otay) and Café Origen (Principal).
+- Windows PowerShell scripts + cross-platform `scripts/kafium_dev.py`.
+- Phase 0 planning docs (approved) and ADR-011…014.

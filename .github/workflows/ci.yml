@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-superuser-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["8025:8025", "1025:1025"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Create CI .env (throwaway secrets)
+        run: |
+          sed -e "s/^POSTGRES_SUPERUSER_PASSWORD=.*/POSTGRES_SUPERUSER_PASSWORD=ci-superuser-password/" \
+              -e "s/=generate$/=$(openssl rand -hex 24)/" .env.example > .env
+          echo "API_INTERNAL_URL=http://localhost:8000" > apps/web/.env.local
+          mkdir -p data/storage/public data/storage/private
+
+      - name: Install
+        run: |
+          python -m venv apps/api/.venv
+          apps/api/.venv/bin/pip install -q -e "apps/api[dev]"
+          pnpm install --frozen-lockfile
+          pnpm --filter @kafium/e2e exec playwright install --with-deps chromium
+
+      - name: Databases (roles, kafium_dev, kafium_test) + migrate + seed
+        working-directory: apps/api
+        run: |
+          .venv/bin/python -m app.cli.db bootstrap
+          .venv/bin/python -m app.cli.db migrate
+          .venv/bin/python -m app.cli.seed
+
+      - name: API lint
+        working-directory: apps/api
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+          .venv/bin/ruff check --config pyproject.toml ../../scripts
+
+      - name: API tests (unit + integration, incl. RLS catalog and isolation)
+        working-directory: apps/api
+        run: .venv/bin/python -m pytest
+
+      - name: Web lint, typecheck, unit tests
+        run: |
+          pnpm --filter @kafium/web lint
+          pnpm -r typecheck
+          pnpm --filter @kafium/web test
+
+      - name: End-to-end smoke tests
+        run: |
+          (cd apps/api && .venv/bin/uvicorn app.main:app --port 8000 > ../../api.log 2>&1 &)
+          pnpm --filter @kafium/web build
+          (cd apps/web && PORT=3000 pnpm start > ../../web.log 2>&1 &)
+          npx --yes wait-on -t 60000 http://localhost:8000/ready http://localhost:3000/
+          pnpm --filter @kafium/e2e test
+
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 100 api.log web.log || true

@@ -1,0 +1,49 @@
+import "server-only";
+
+/** Base URL for server-side calls from Next.js to the API. */
+export function apiInternalUrl(): string {
+  return (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/$/, "");
+}
+
+export type ApiResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; code: string | null };
+
+/** GET a JSON resource from the API. Network failures come back as status 0. */
+export async function apiGet<T>(path: string, init?: { revalidate?: number }): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(`${apiInternalUrl()}${path}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: init?.revalidate ?? 0 },
+      signal: AbortSignal.timeout(5000),
+    });
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (res.ok) return { ok: true, status: res.status, data: body as T };
+    return {
+      ok: false,
+      status: res.status,
+      code: typeof body?.code === "string" ? body.code : null,
+    };
+  } catch {
+    return { ok: false, status: 0, code: "network.unreachable" };
+  }
+}
+
+export type PublicTenantProfile = {
+  slug: string;
+  commercial_name: string;
+  branding: {
+    color_primary: string;
+    color_secondary: string;
+    color_accent: string;
+    color_background: string;
+    tagline: Record<string, string>;
+  };
+  settings: {
+    currency: string;
+    default_locale: string;
+    enabled_locales: string[];
+    time_zone: string;
+  };
+  branches: { code: string; name: string; time_zone: string }[];
+};
