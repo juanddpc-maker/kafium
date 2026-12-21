@@ -50,7 +50,7 @@ export default async function StaffLayout({
         { label: nav("products"), icon: "products", href: `${base}/products` },
         { label: nav("stock"), icon: "stock", ...(await pending("stock")) },
         { label: nav("reports"), icon: "reports", ...(await pending("reports")) },
-        { label: nav("settings"), icon: "settings", ...(await pending("settings")) },
+        { label: nav("settings"), icon: "settings", href: `${base}/settings` },
       ],
     },
     {

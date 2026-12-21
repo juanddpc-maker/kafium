@@ -17,7 +17,9 @@ def _counts(engine: Engine) -> tuple[int, int, int, int]:
     branches = 0
     for tid in ids:
         with tenant_tx(DbContext(scope=Scope.SYSTEM, tenant_id=tid), engine) as s:
-            branches += s.execute(text("SELECT count(*) FROM kafium.branches")).scalar_one()
+            branches += s.execute(
+                text("SELECT count(*) FROM kafium.branches WHERE code NOT LIKE 'test-%'")
+            ).scalar_one()
     return tenants, settings, branding, branches
 
 

@@ -23,6 +23,8 @@ from app.modules.health.router import router as health_router
 from app.modules.identity.router import control_router as auth_control_router
 from app.modules.identity.router import tenant_router as auth_tenant_router
 from app.modules.orders.router import kitchen_router, pos_router, sales_router
+from app.modules.settings.router import router as settings_router
+from app.modules.staff.router import router as staff_router
 from app.modules.tenancy.admin_router import admin_router as tenancy_admin_router
 from app.modules.tenancy.admin_router import control_router as tenancy_control_router
 from app.modules.tenancy.router import router as tenancy_router
@@ -109,6 +111,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(kitchen_router)
     app.include_router(sales_router)
     app.include_router(club_router)
+    app.include_router(settings_router)
+    app.include_router(staff_router)
     app.include_router(club_public_router)
     app.include_router(media_router.router)
     return app

@@ -13,6 +13,9 @@ from sqlalchemy import Engine, text
 
 from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 
+# Branches the seed creates; tests (e.g. test_settings) may add "test-*" ones.
+SEEDED_BRANCHES = "SELECT code FROM kafium.branches WHERE code NOT LIKE 'test-%'"
+
 TENANT_TABLES = [
     "tenant_settings",
     "tenant_branding",
@@ -70,7 +73,7 @@ def test_each_tenant_sees_only_its_own_rows(app_engine: Engine, tenant_ids) -> N
     ):
         ctx = DbContext(scope=Scope.TENANT, tenant_id=tenant_ids[slug])
         with tenant_tx(ctx, app_engine) as s:
-            codes = set(s.execute(text("SELECT code FROM kafium.branches")).scalars())
+            codes = set(s.execute(text(SEEDED_BRANCHES)).scalars())
             tenants = list(s.execute(text("SELECT slug FROM kafium.tenants")).scalars())
             settings_ids = set(
                 s.execute(text("SELECT tenant_id FROM kafium.tenant_settings")).scalars()
@@ -116,8 +119,16 @@ def test_cannot_move_a_row_to_another_tenant(app_engine: Engine, tenant_ids) -> 
 def test_tenant_cannot_create_or_rename_tenants(app_engine: Engine, tenant_ids) -> None:
     ctx = DbContext(scope=Scope.TENANT, tenant_id=tenant_ids["casacafe"])
     with tenant_tx(ctx, app_engine) as s:
-        updated = s.execute(text("UPDATE kafium.tenants SET commercial_name = 'Hacked'")).rowcount
-    assert updated == 0
+        # A cafeteria may rename itself (Configuración) but never touch another one…
+        other = s.execute(
+            text("UPDATE kafium.tenants SET commercial_name = 'Hacked' WHERE id = :id"),
+            {"id": tenant_ids["cafeorigen"]},
+        ).rowcount
+    assert other == 0
+    # …nor change its own slug.
+    with pytest.raises(sqlalchemy.exc.DBAPIError):
+        with tenant_tx(ctx, app_engine) as s:
+            s.execute(text("UPDATE kafium.tenants SET slug = 'hacked'"))
     with pytest.raises(sqlalchemy.exc.ProgrammingError, match="row-level security"):
         with tenant_tx(ctx, app_engine) as s:
             s.execute(
@@ -165,10 +176,10 @@ def test_context_does_not_leak_through_a_pooled_connection(
         b = DbContext(scope=Scope.TENANT, tenant_id=tenant_ids["cafeorigen"])
         with tenant_tx(a, engine) as s:
             pid_a = s.execute(text("SELECT pg_backend_pid()")).scalar_one()
-            assert s.execute(text("SELECT count(*) FROM kafium.branches")).scalar_one() == 2
+            assert len(s.execute(text(SEEDED_BRANCHES)).all()) == 2
         with tenant_tx(b, engine) as s:
             assert s.execute(text("SELECT pg_backend_pid()")).scalar_one() == pid_a
-            assert s.execute(text("SELECT count(*) FROM kafium.branches")).scalar_one() == 1
+            assert len(s.execute(text(SEEDED_BRANCHES)).all()) == 1
         with engine.connect() as conn:  # same physical connection, no context
             assert conn.execute(text("SELECT pg_backend_pid()")).scalar_one() == pid_a
             assert conn.execute(text("SELECT current_setting('app.tenant_id', true)")).scalar() in (
