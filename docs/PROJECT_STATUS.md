@@ -23,24 +23,26 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | F-13 | Test foundation: pytest (real Postgres), Vitest, Playwright | Done (pgTAP replaced by pytest-as-`kafium_app`, ADR-011) |
 | F-14 | GitHub Actions CI | Workflow written (`.github/workflows/ci.yml`), first run happens on push |
 | F-15 | OpenAPI → `packages/types` | Not started (next) |
-| Q-8 | Minimal login (I-1…I-4) inside Phase 1 | Agreed, **to be revisited with the owner before it is built** |
+| Q-8 / I-1…I-4 | Minimal login inside Phase 1 | Done (ADR-016): staff login per cafeteria, Kafium Control login, sessions, refresh rotation, CSRF, lockout, permissions. MFA and per-IP throttle deferred |
+| UX | Customer view (menu, Club) separated from the staff area (sidebar, needs login) | Done |
 
 ### Last verified test run (2026-12-21, Linux container, Docker 29, Node 22, Python 3.13)
 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 74 passed (38 unit, 36 integration against PostgreSQL 17 + Mailpit)
+- pytest: 135 passed (55 unit, 80 integration against PostgreSQL 17 + Mailpit, incl. login, isolation of identity tables, CSRF, lockout)
 - ESLint + colour-token check, `tsc` typecheck
-- Vitest: 21 passed
-- Playwright: 8 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
+- Vitest: 31 passed
+- Playwright: 14 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
 
 Also verified by hand: setup from scratch (no `.env`, no volume), setup run twice (no duplicates, no data loss), data persists across stop/start, reset refuses without typed confirmation, port conflict reported with fix, `APP_ENV=production` refuses `DATABASE_MODE=local`.
 
-**Not yet verified:** a run on the owner's Windows machine; the optional API container (`docker compose --profile containers`) build, which failed in the build sandbox only because of its HTTPS proxy.
+Owner's Windows PC (2026-12-21, before login): setup, 74 API + 21 web + 8 e2e tests passed.
+
+**Not yet verified:** the login build on the owner's Windows PC; the optional API container (`docker compose --profile containers`) build, which failed in the build sandbox only because of its HTTPS proxy.
 
 ### Next
 
-1. Run setup on the owner's Windows PC (`C:\Users\juand\Documents\Projects\kafium`).
-2. Revisit Q-8 with the owner, then minimal login (I-1…I-4) with `admin` in both tenants.
-3. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.
+1. Owner reviews the login and the separated customer view; design feedback.
+2. F-15 OpenAPI types; design system doc (brief §3.3) before Phase 3 UI.

@@ -12,6 +12,9 @@ import os
 os.environ["APP_ENV"] = "test"
 os.environ["LOCAL_DATABASE_NAME"] = "kafium_test"
 os.environ.setdefault("LOG_LEVEL", "WARNING")
+# Cheap Argon2 in tests; real cost comes from .env / the server.
+os.environ["ARGON2_TIME_COST"] = "1"
+os.environ["ARGON2_MEMORY_KIB"] = "8192"
 
 import pytest
 

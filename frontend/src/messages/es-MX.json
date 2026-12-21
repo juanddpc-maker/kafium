@@ -37,7 +37,8 @@
       "products": "Productos",
       "stock": "Inventario",
       "reports": "Reportes",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "customerView": "Ver como cliente"
     },
     "comingIn": "Disponible en la fase {phase}.",
     "branchesTitle": "Sucursales",
@@ -72,6 +73,19 @@
       "tenants": "Cafeterías activas",
       "subscriptions": "Suscripciones",
       "support": "Accesos de soporte"
+    },
+    "table": {
+      "name": "Cafetería",
+      "slug": "Identificador",
+      "status": "Estado",
+      "open": "Ver",
+      "error": "No pudimos cargar las cafeterías."
+    },
+    "status": {
+      "ACTIVE": "Activa",
+      "PENDING": "Pendiente",
+      "SUSPENDED": "Suspendida",
+      "ARCHIVED": "Archivada"
     }
   },
   "notFound": {
@@ -95,6 +109,39 @@
     "customers": "Clientes",
     "management": "Gestión",
     "platform": "Plataforma",
-    "poweredBy": "Powered by Kafium"
+    "poweredBy": "Powered by Kafium",
+    "sections": "Secciones"
+  },
+  "auth": {
+    "staffTitle": "Acceso del personal",
+    "staffBody": "Inicia sesión con tu cuenta de {name}.",
+    "controlTitle": "Iniciar sesión",
+    "controlBody": "Acceso para el equipo de Kafium.",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "checking": "Verificando tu sesión…",
+    "logout": "Cerrar sesión",
+    "staffAccess": "Acceso del personal",
+    "backToMenu": "Volver al menú",
+    "errors": {
+      "invalid": "Usuario o contraseña incorrectos.",
+      "network": "No pudimos conectar con el servidor. Intenta de nuevo.",
+      "generic": "No pudimos iniciar sesión. Intenta de nuevo."
+    }
+  },
+  "admin": {
+    "welcome": "Hola, {name}",
+    "role": "Tu rol",
+    "branches": "Sucursales",
+    "staff": "Cuentas del personal",
+    "forbidden": "Tu rol no tiene acceso al panel de administración. Pide acceso al dueño de la cafetería.",
+    "error": "No pudimos cargar el resumen.",
+    "roles": {
+      "owner": "Propietario",
+      "administrator": "Administrador",
+      "cashier": "Cajero",
+      "barista": "Barista"
+    }
   }
 }

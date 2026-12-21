@@ -116,6 +116,19 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000"
     migrations_dir: Path = Field(default_factory=lambda: REPO_ROOT / "supabase" / "migrations")
 
+    # Kafium Identity (docs/AUTHENTICATION.md)
+    auth_signing_key: SecretStr | None = None
+    auth_signing_key_previous: SecretStr | None = None  # accepted while rotating keys
+    auth_access_token_minutes: int = Field(default=15, ge=1, le=60)
+    argon2_time_cost: int = Field(default=3, ge=1)
+    argon2_memory_kib: int = Field(default=65536, ge=8192)
+    argon2_parallelism: int = Field(default=1, ge=1)
+    # Session lifetimes (Q-7): idle timeout and absolute maximum, in minutes.
+    staff_session_idle_minutes: int = 12 * 60
+    staff_session_max_minutes: int = 14 * 24 * 60
+    platform_session_idle_minutes: int = 30
+    platform_session_max_minutes: int = 8 * 60
+
     # ------------------------------------------------------------------ rules
 
     @model_validator(mode="after")
@@ -171,6 +184,13 @@ class Settings(BaseSettings):
                 raise ConfigurationError(
                     "STORAGE_SIGNING_KEY is missing. Run scripts/setup.ps1 to create .env."
                 )
+
+        if self.auth_signing_key is None:
+            raise ConfigurationError(
+                "AUTH_SIGNING_KEY is missing. Run scripts/setup.ps1 to add it to .env."
+            )
+        if len(self.auth_signing_key.get_secret_value()) < 32:
+            raise ConfigurationError("AUTH_SIGNING_KEY must be at least 32 characters.")
         return self
 
     # --------------------------------------------------------------- derived
@@ -231,6 +251,18 @@ class Settings(BaseSettings):
     def storage_root(self) -> Path:
         path = Path(self.local_storage_path)
         return path if path.is_absolute() else (REPO_ROOT / path).resolve()
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Secure cookies everywhere except plain-http local development and tests."""
+        return not self.is_dev_like
+
+    @property
+    def trusted_origins(self) -> frozenset[str]:
+        """Origins allowed to send state-changing requests (CSRF Origin check)."""
+        origins = {o.rstrip("/") for o in self.allowed_origin_list}
+        origins.add(self.app_url.rstrip("/"))
+        return frozenset(origins)
 
     @property
     def allowed_origin_list(self) -> list[str]:

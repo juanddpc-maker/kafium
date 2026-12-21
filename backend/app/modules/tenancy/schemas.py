@@ -30,3 +30,16 @@ class PublicTenantProfile(BaseModel):
     branding: BrandingOut
     settings: LocaleSettingsOut
     branches: list[BranchOut]
+
+
+class AdminOverview(BaseModel):
+    commercial_name: str
+    branches: list[BranchOut]
+    staff_count: int
+
+
+class ControlTenantOut(BaseModel):
+    slug: str
+    commercial_name: str
+    status: str
+    created_at: str

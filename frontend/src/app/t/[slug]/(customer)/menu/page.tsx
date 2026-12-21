@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 
-import { loadTenant } from "../tenant-profile";
+import { loadTenant } from "../../tenant-profile";
 
 export default async function MenuPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -31,7 +31,7 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
       </section>
 
       <PageHeader title={t("branchesTitle")} />
-      <ul className="mb-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="branches">
+      <ul className="mb-10 grid gap-4 sm:grid-cols-2" data-testid="branches">
         {profile.branches.map((b) => (
           <li
             key={b.code}

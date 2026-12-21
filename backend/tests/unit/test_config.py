@@ -14,7 +14,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def make(**kwargs) -> Settings:
-    base = {"kafium_app_password": "pw", "storage_signing_key": KEY}
+    base = {"kafium_app_password": "pw", "storage_signing_key": KEY, "auth_signing_key": KEY}
     return Settings(_env_file=None, **{**base, **kwargs})
 
 
@@ -98,3 +98,21 @@ def test_ports_are_configurable() -> None:
     s = make(postgres_port=55432, mailpit_smtp_port=2025)
     assert ":55432/" in s.app_database_url()
     assert s.effective_smtp_port == 2025
+
+
+def test_auth_signing_key_is_required_and_long() -> None:
+    with pytest.raises(ConfigurationError, match="AUTH_SIGNING_KEY is missing"):
+        Settings(_env_file=None, kafium_app_password="pw", storage_signing_key=KEY)
+    with pytest.raises(ConfigurationError, match="at least 32"):
+        make(auth_signing_key="short")
+
+
+def test_cookies_are_secure_outside_local_development() -> None:
+    assert make(app_env="development").secure_cookies is False
+    prod = make(
+        app_env="production",
+        database_mode="supabase",
+        supabase_database_url="postgresql://u:p@db.example.com/postgres",
+        storage_provider="supabase",
+    )
+    assert prod.secure_cookies is True

@@ -16,6 +16,10 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.modules import media_router
 from app.modules.health.router import router as health_router
+from app.modules.identity.router import control_router as auth_control_router
+from app.modules.identity.router import tenant_router as auth_tenant_router
+from app.modules.tenancy.admin_router import admin_router as tenancy_admin_router
+from app.modules.tenancy.admin_router import control_router as tenancy_control_router
 from app.modules.tenancy.router import router as tenancy_router
 
 VERSION = "0.1.0"
@@ -90,6 +94,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(tenancy_router)
+    app.include_router(auth_tenant_router)
+    app.include_router(auth_control_router)
+    app.include_router(tenancy_admin_router)
+    app.include_router(tenancy_control_router)
     app.include_router(media_router.router)
     return app
 

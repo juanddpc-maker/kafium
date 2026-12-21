@@ -76,7 +76,7 @@ Exit gate for every phase: isolation test suite green, no open critical security
 | F-14 | P1 | S | GitHub Actions CI: lint, typecheck, unit, integration (service container Postgres), RLS catalog check | CI green on main |
 | F-15 | P1 | S | OpenAPI → `packages/types` generation | Web build fails if types are stale |
 
-**Exit demo (brief §42):** local startup, DB persistence across restart, API connectivity from web, two demo cafeterias present. (Login demo lands with Phase 2-A below; if the owner wants "initial authentication" inside Phase 1 as the brief's first milestone says, pull I-1…I-4 forward **[Q-8]**.)
+**Exit demo (brief §42):** local startup, DB persistence across restart, API connectivity from web, two demo cafeterias present. Login demo: I-1…I-4 were pulled into Phase 1 (Q-8, ADR-016).
 
 ---
 

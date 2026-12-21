@@ -37,7 +37,8 @@
       "products": "Products",
       "stock": "Inventory",
       "reports": "Reports",
-      "settings": "Settings"
+      "settings": "Settings",
+      "customerView": "Customer view"
     },
     "comingIn": "Available in phase {phase}.",
     "branchesTitle": "Branches",
@@ -72,6 +73,19 @@
       "tenants": "Active cafeterias",
       "subscriptions": "Subscriptions",
       "support": "Support sessions"
+    },
+    "table": {
+      "name": "Cafe",
+      "slug": "Identifier",
+      "status": "Status",
+      "open": "View",
+      "error": "We couldn't load the cafes."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "PENDING": "Pending",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived"
     }
   },
   "notFound": {
@@ -95,6 +109,39 @@
     "customers": "Customers",
     "management": "Management",
     "platform": "Platform",
-    "poweredBy": "Powered by Kafium"
+    "poweredBy": "Powered by Kafium",
+    "sections": "Sections"
+  },
+  "auth": {
+    "staffTitle": "Staff sign in",
+    "staffBody": "Sign in with your {name} account.",
+    "controlTitle": "Sign in",
+    "controlBody": "For the Kafium team.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "checking": "Checking your session…",
+    "logout": "Sign out",
+    "staffAccess": "Staff sign in",
+    "backToMenu": "Back to the menu",
+    "errors": {
+      "invalid": "Wrong username or password.",
+      "network": "We couldn't reach the server. Try again.",
+      "generic": "We couldn't sign you in. Try again."
+    }
+  },
+  "admin": {
+    "welcome": "Hi, {name}",
+    "role": "Your role",
+    "branches": "Branches",
+    "staff": "Staff accounts",
+    "forbidden": "Your role can't open the admin panel. Ask the cafe owner for access.",
+    "error": "We couldn't load the overview.",
+    "roles": {
+      "owner": "Owner",
+      "administrator": "Administrator",
+      "cashier": "Cashier",
+      "barista": "Barista"
+    }
   }
 }
