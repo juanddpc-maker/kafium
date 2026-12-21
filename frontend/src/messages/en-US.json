@@ -617,7 +617,9 @@
       "qty": "Qty",
       "amount": "Amount",
       "empty": "No sales in this period.",
-      "ordersCount": "{count, plural, one {# order} other {# orders}}"
+      "ordersCount": "{count, plural, one {# order} other {# orders}}",
+      "discounts": "Reward discounts",
+      "discountsHint": "Product amounts are before discounts; Sales already subtracts them."
     },
     "cash": {
       "title": "Cash close",

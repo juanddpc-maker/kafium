@@ -20,3 +20,4 @@
 - Reportes: sales by day, hour, product, payment method and sizes/extras for a period and branch; corte de caja per branch (opening float, expected cash, counted cash, difference, history).
 - Inventario básico: supplies, receipts (with cost), waste (with reason) and physical counts per branch, low-stock warnings, movement history; nothing is ever deleted.
 - Unfinished sections stay visible with a badge and a page that says what they will do and in which delivery they arrive.
+- Reportes: "Productos más vendidos" shows the reward discounts line, so product amounts reconcile with Ventas.

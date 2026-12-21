@@ -617,7 +617,9 @@
       "qty": "Cant.",
       "amount": "Importe",
       "empty": "Sin ventas en este periodo.",
-      "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}"
+      "ordersCount": "{count, plural, one {# pedido} other {# pedidos}}",
+      "discounts": "Descuentos por recompensas",
+      "discountsHint": "Los importes por producto son antes de descuentos; las Ventas ya los restan."
     },
     "cash": {
       "title": "Corte de caja",
