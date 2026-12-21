@@ -424,10 +424,16 @@ def http_get(url: str, timeout: float = 2.0) -> tuple[int, str]:
         return 0, ""
 
 
-def wait_for(url: str, name: str, timeout: float, accept: Sequence[int] = (200,)) -> None:
+def wait_for(
+    url: str,
+    name: str,
+    timeout: float,
+    accept: Sequence[int] = (200,),
+    request_timeout: float = 2.0,
+) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        status, _ = http_get(url)
+        status, _ = http_get(url, timeout=request_timeout)
         if status in accept:
             return
         time.sleep(0.5)
@@ -495,8 +501,9 @@ def start_web(env: dict[str, str]) -> None:
             "  Fix: stop it, or set WEB_PORT=<free port> in .env."
         )
     spawn("web", [pnpm(), "--filter", "@kafium/web", "dev"], cwd=ROOT, env={"PORT": str(port)})
-    # The first request compiles the page; give Next.js time.
-    wait_for(f"http://127.0.0.1:{port}/", "web", timeout=180)
+    # The first request compiles the page, and the home page itself waits on
+    # the API: allow slow single responses, not just a long overall wait.
+    wait_for(f"http://127.0.0.1:{port}/", "web", timeout=180, request_timeout=30)
     ok(f"Web running on http://localhost:{port}")
 
 
