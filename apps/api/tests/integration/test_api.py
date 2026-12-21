@@ -27,6 +27,10 @@ def test_ready_reports_database_and_migrations(client: TestClient) -> None:
     assert body["checks"]["migrations"]["pending"] == []
 
 
+def test_ready_answers_head(client: TestClient) -> None:
+    assert client.head("/ready").status_code == 200
+
+
 def test_public_profiles_are_isolated(client: TestClient) -> None:
     casa = client.get("/api/v1/t/casacafe/public/profile").json()
     origen = client.get("/api/v1/t/cafeorigen/public/profile").json()

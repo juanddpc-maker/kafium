@@ -16,13 +16,14 @@ router = APIRouter(tags=["health"])
 log = logging.getLogger("kafium.health")
 
 
-@router.get("/health")
+@router.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     """Liveness: the process is up. Never touches the database."""
     return {"status": "ok", "service": "kafium-api"}
 
 
-@router.get("/ready", responses={503: {"description": "Not ready"}})
+# HEAD is supported too: uptime monitors and wait tools often probe with HEAD.
+@router.api_route("/ready", methods=["GET", "HEAD"], responses={503: {"description": "Not ready"}})
 def ready() -> JSONResponse:
     """Readiness: database reachable as kafium_app and every migration applied."""
     settings = get_settings()

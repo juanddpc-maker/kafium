@@ -29,3 +29,10 @@ def test_invalid_slug_is_rejected_before_touching_the_database() -> None:
         r = client.get("/api/v1/t/Bad_Slug!/public/profile")
     assert r.status_code == 404
     assert r.json()["code"] == "tenant.not_found"
+
+
+def test_health_answers_head_for_uptime_monitors() -> None:
+    with TestClient(create_app()) as client:
+        r = client.head("/health")
+    assert r.status_code == 200
+    assert r.content == b""

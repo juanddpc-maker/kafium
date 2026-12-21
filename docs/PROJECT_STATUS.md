@@ -30,7 +30,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 72 passed (37 unit, 35 integration against PostgreSQL 17 + Mailpit)
+- pytest: 74 passed (38 unit, 36 integration against PostgreSQL 17 + Mailpit)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 21 passed
 - Playwright: 7 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`)
