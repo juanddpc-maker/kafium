@@ -31,6 +31,7 @@
   --color-tenant-primary: var(--tenant-primary);
   --color-tenant-primary-foreground: var(--tenant-primary-foreground);
   --color-tenant-accent: var(--tenant-accent);
+  --color-tenant-accent-foreground: var(--tenant-accent-foreground);
   --color-tenant-background: var(--tenant-background);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
