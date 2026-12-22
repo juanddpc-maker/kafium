@@ -16,6 +16,8 @@ type Habits = {
   top_weekday: number | null;
   top_daypart: "morning" | "afternoon" | "evening" | null;
   currency: string;
+  year: number | null;
+  years: number[];
   spent_minor: number;
   rewards_redeemed: number;
   last_reward_at: string | null;
@@ -49,12 +51,14 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
   const locale = useLocale();
   const { apiPrefix } = useSession();
   const sentence = useHabitSentence();
+  const [year, setYear] = useState<number | null>(null);
   const [habits, setHabits] = useState<Habits | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    authFetch(apiPrefix, `/orders/customer-habits/${encodeURIComponent(customerId)}`)
+    const query = year === null ? "" : `?year=${year}`;
+    authFetch(apiPrefix, `/orders/customer-habits/${encodeURIComponent(customerId)}${query}`)
       .then(async (res) => {
         if (cancelled) return;
         if (!res.ok) return setFailed(true);
@@ -67,7 +71,7 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [apiPrefix, customerId]);
+  }, [apiPrefix, customerId, year]);
 
   if (failed) return null;
   if (!habits) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
@@ -104,6 +108,34 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
 
   return (
     <section className="flex flex-col gap-4" data-testid="customer-habits">
+      {habits.years.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-2 text-sm"
+          role="radiogroup"
+          aria-label={t("yearLabel")}
+          data-testid="habits-years"
+        >
+          <span className="text-muted-foreground">{t("yearLabel")}</span>
+          <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+            {[null, ...habits.years].map((y) => (
+              <button
+                key={y ?? "all"}
+                type="button"
+                role="radio"
+                aria-checked={year === y}
+                onClick={() => setYear(y)}
+                className={
+                  year === y
+                    ? "rounded-md bg-background px-3 py-1 font-medium shadow-sm"
+                    : "rounded-md px-3 py-1 text-muted-foreground hover:text-foreground"
+                }
+              >
+                {y ?? t("allTime")}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="habits-kpis">
         {kpis.map((k) => (
           <div key={k.testid} className="rounded-xl bg-muted/60 p-4">
@@ -117,7 +149,11 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
       </dl>
       <div>
         <p className="text-base text-muted-foreground" data-testid="habits-summary">
-          {habits.orders === 0 ? t("none") : (usual ?? t("noPattern", { count: habits.orders }))}
+          {habits.orders === 0
+            ? habits.year === null
+              ? t("none")
+              : t("noneInYear", { year: habits.year })
+            : (usual ?? t("noPattern", { count: habits.orders }))}
         </p>
       </div>
       {habits.orders > 0 ? (
@@ -190,7 +226,7 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
 
           <figure>
             <figcaption className="mb-3 text-sm font-medium text-muted-foreground">
-              {t("byMonth")}
+              {habits.year === null ? t("byMonth") : t("byMonthYear", { year: habits.year })}
             </figcaption>
             <ol className="flex h-32 items-end gap-2" data-testid="habits-month">
               {habits.by_month.map(([key, n]) => (

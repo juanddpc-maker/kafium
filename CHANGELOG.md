@@ -30,3 +30,5 @@
 - Reportes: "Productos más vendidos" con vista de gráfica (top 10, más vendido, piezas, % de los 3 primeros) o tabla. El CSV de clientes ya no deja pasar fórmulas de Excel.
 - Club: cuántas tarjetas llenas ha canjeado cada cliente (caja, Clientes, su tarjeta y Reportes → Clientes). Pedidos muestra la sucursal cuando ves todas.
 - Clientes: "Cuándo viene" con pedidos por día de la semana, por horario y por mes, y un resumen ("Suele venir los sábados por la mañana") también en caja.
+- "Cuándo viene" se abre en una ventana (doble clic o botón), con tarjetas canjeadas, pedidos, gasto y ticket promedio, y un selector de año (Todo, 2026, 2025…).
+- Reportes de Ventas y Clientes: "Año pasado" y "Elegir fechas" (hasta un año por consulta).

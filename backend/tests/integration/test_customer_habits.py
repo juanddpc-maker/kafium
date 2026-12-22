@@ -72,6 +72,16 @@ def test_habits_show_the_usual_day_and_time(
     assert len(habits["by_month"]) == 12 and habits["by_month"][-1][0] == "2026-12"
     assert months["2026-12"] == 3 and months["2026-11"] == 1
 
+    assert habits["years"] == [2026] and habits["year"] is None
+
+    # One year at a time: months are January to December of that year.
+    y2026 = client.get(url, params={"year": 2026}).json()
+    assert y2026["orders"] == 4 and y2026["year"] == 2026
+    assert y2026["by_month"][0][0] == "2026-01"
+    assert dict((m, n) for m, n in y2026["by_month"])["2026-12"] == 3
+    y2025 = client.get(url, params={"year": 2025}).json()
+    assert y2025["orders"] == 0 and y2025["spent_minor"] == 0 and y2025["years"] == [2026]
+
     # The POS panel gets the one-line summary.
     sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
     act = client.get(f"{CASA}/pos/customers/{customer['id']}/activity").json()

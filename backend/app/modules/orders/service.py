@@ -618,12 +618,15 @@ DAYPARTS = ("morning", "afternoon", "evening")
 MIN_ORDERS_FOR_HABIT = 3
 
 
-def _habits(s: Session, cid: uuid.UUID) -> CustomerHabits:
+def _habits(s: Session, cid: uuid.UUID, year: int | None = None) -> CustomerHabits:
+    """All time (months = last 12 with orders) or one calendar year (months = Jan-Dec)."""
     rows = s.execute(
         text(
             "WITH local AS (SELECT o.placed_at AT TIME ZONE ts.time_zone AS at "
             "FROM kafium.orders o CROSS JOIN kafium.tenant_settings ts "
-            "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED') "
+            "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED' "
+            "AND (CAST(:y AS int) IS NULL OR "
+            "extract(year FROM o.placed_at AT TIME ZONE ts.time_zone) = :y)) "
             "SELECT 'w' AS k, (extract(isodow FROM at)::int - 1)::text AS v, count(*) AS n "
             "FROM local GROUP BY 2 "
             "UNION ALL SELECT 'p', CASE WHEN extract(hour FROM at) < 12 THEN 'morning' "
@@ -633,7 +636,7 @@ def _habits(s: Session, cid: uuid.UUID) -> CustomerHabits:
             "WHERE at >= date_trunc('month', (SELECT max(at) FROM local)) - interval '11 months' "
             "GROUP BY 2"
         ),
-        {"id": cid},
+        {"id": cid, "y": year},
     ).all()
     weekday = [0] * 7
     parts = dict.fromkeys(DAYPARTS, 0)
@@ -647,7 +650,11 @@ def _habits(s: Session, cid: uuid.UUID) -> CustomerHabits:
             months[r.v] = int(r.n)
     total = sum(weekday)
     by_month: list[tuple[str, int]] = []
-    if months:
+    if year is not None and months:
+        by_month = [
+            (f"{year:04d}-{m:02d}", months.get(f"{year:04d}-{m:02d}", 0)) for m in range(1, 13)
+        ]
+    elif months:
         y, m = map(int, max(months).split("-"))
         for _ in range(12):
             key = f"{y:04d}-{m:02d}"
@@ -673,7 +680,9 @@ def _habits(s: Session, cid: uuid.UUID) -> CustomerHabits:
     )
 
 
-def customer_habits(user: AuthenticatedUser, customer_id: str) -> CustomerHabits:
+def customer_habits(
+    user: AuthenticatedUser, customer_id: str, year: int | None = None
+) -> CustomerHabits:
     not_found = _problem(404, "customers.not_found", "Customer not found")
     cid = _uuid_or(customer_id, not_found)
     with tenant_tx(tenant_context(user)) as s:
@@ -682,20 +691,37 @@ def customer_habits(user: AuthenticatedUser, customer_id: str) -> CustomerHabits
         ).one_or_none()
         if found is None:
             raise not_found
-        habits = _habits(s, cid)
+        habits = _habits(s, cid, year)
+        # Same year filter, in the cafeteria's time zone, for money and rewards.
+        in_year = (
+            "(CAST(:y AS int) IS NULL OR extract(year FROM {col} AT TIME ZONE "
+            "(SELECT time_zone FROM kafium.tenant_settings)) = :y)"
+        )
         extra = s.execute(
             text(
-                "SELECT (SELECT COALESCE(sum(total_minor), 0) FROM kafium.orders "
-                "WHERE customer_id = :id AND order_status <> 'CANCELLED') AS spent, "
-                "(SELECT COALESCE(max(a.rewards_redeemed), 0) FROM kafium.loyalty_accounts a "
-                "WHERE a.customer_id = :id) AS rewards, "
+                "SELECT (SELECT COALESCE(sum(total_minor), 0) FROM kafium.orders "  # noqa: S608 - fixed SQL fragments, values bound
+                "WHERE customer_id = :id AND order_status <> 'CANCELLED' AND "
+                + in_year.format(col="placed_at")
+                + ") AS spent, "
+                "(SELECT count(*) FROM kafium.loyalty_transactions t "
+                "JOIN kafium.loyalty_accounts a ON a.id = t.account_id "
+                "WHERE a.customer_id = :id AND t.type = 'REDEEM' AND "
+                + in_year.format(col="t.created_at")
+                + ") AS rewards, "
                 "(SELECT max(t.created_at) FROM kafium.loyalty_transactions t "
                 "JOIN kafium.loyalty_accounts a ON a.id = t.account_id "
-                "WHERE a.customer_id = :id AND t.type = 'REDEEM') AS last_at, "
-                "(SELECT currency FROM kafium.tenant_settings) AS currency"
+                "WHERE a.customer_id = :id AND t.type = 'REDEEM' AND "
+                + in_year.format(col="t.created_at")
+                + ") AS last_at, "
+                "(SELECT currency FROM kafium.tenant_settings) AS currency, "
+                "(SELECT array_agg(DISTINCT extract(year FROM o.placed_at AT TIME ZONE "
+                "ts.time_zone)::int) FROM kafium.orders o CROSS JOIN kafium.tenant_settings ts "
+                "WHERE o.customer_id = :id AND o.order_status <> 'CANCELLED') AS years"
             ),
-            {"id": cid},
+            {"id": cid, "y": year},
         ).one()
+    habits.year = year
+    habits.years = sorted(extra.years or [], reverse=True)
     habits.currency = extra.currency
     habits.spent_minor = int(extra.spent)
     habits.rewards_redeemed = int(extra.rewards)

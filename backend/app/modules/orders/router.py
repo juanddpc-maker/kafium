@@ -100,8 +100,13 @@ def list_orders(
 
 
 @orders_router.get("/customer-habits/{customer_id}", response_model=CustomerHabits)
-def customer_habits(_: CurrentTenant, customer_id: str, user: CustomerReader) -> CustomerHabits:
-    return service.customer_habits(user, customer_id)
+def customer_habits(
+    _: CurrentTenant,
+    customer_id: str,
+    user: CustomerReader,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+) -> CustomerHabits:
+    return service.customer_habits(user, customer_id, year)
 
 
 @orders_router.get("/{order_id}", response_model=OrderDetail)

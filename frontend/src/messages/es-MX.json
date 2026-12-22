@@ -641,7 +641,9 @@
         "today": "Hoy",
         "7d": "7 días",
         "30d": "30 días",
-        "month": "Este mes"
+        "month": "Este mes",
+        "lastYear": "Año pasado",
+        "custom": "Elegir fechas"
       },
       "allBranches": "Todas las sucursales",
       "total": "Ventas",
@@ -712,7 +714,9 @@
         "30d": "30 días",
         "90d": "3 meses",
         "month": "Este mes",
-        "year": "Este año"
+        "year": "Este año",
+        "lastYear": "Año pasado",
+        "custom": "Elegir fechas"
       },
       "loading": "Cargando clientes…",
       "loadError": "No pudimos cargar el reporte de clientes.",
@@ -755,6 +759,11 @@
       "rewards": "Tarjetas canjeadas",
       "rewardsHint": "Recompensas dadas en este periodo",
       "rewardsCell": "{total, plural, one {# tarjeta canjeada} other {# tarjetas canjeadas}} en total, {period} en este periodo"
+    },
+    "period": {
+      "from": "Desde",
+      "to": "Hasta",
+      "maxYear": "Hasta un año por consulta"
     }
   },
   "stock": {
@@ -953,6 +962,10 @@
       "avgTicket": "Ticket promedio",
       "lastReward": "Último canje: {date}",
       "noReward": "Aún sin canjes"
-    }
+    },
+    "yearLabel": "Año",
+    "allTime": "Todo",
+    "byMonthYear": "Pedidos por mes en {year}",
+    "noneInYear": "No compró con su tarjeta en {year}."
   }
 }

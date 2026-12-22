@@ -249,6 +249,9 @@ class CustomerHabits(BaseModel):
     top_weekday: int | None
     top_daypart: str | None
     currency: str = "MXN"
+    # The year shown (None = all time) and the years with orders, newest first.
+    year: int | None = None
+    years: list[int] = []
     spent_minor: int = 0
     # Full cards redeemed so far, and when the last one was.
     rewards_redeemed: int = 0

@@ -641,7 +641,9 @@
         "today": "Today",
         "7d": "7 days",
         "30d": "30 days",
-        "month": "This month"
+        "month": "This month",
+        "lastYear": "Last year",
+        "custom": "Pick dates"
       },
       "allBranches": "All branches",
       "total": "Sales",
@@ -712,7 +714,9 @@
         "30d": "30 days",
         "90d": "3 months",
         "month": "This month",
-        "year": "This year"
+        "year": "This year",
+        "lastYear": "Last year",
+        "custom": "Pick dates"
       },
       "loading": "Loading customers…",
       "loadError": "We couldn't load the customer report.",
@@ -755,6 +759,11 @@
       "rewards": "Cards redeemed",
       "rewardsHint": "Rewards given in this period",
       "rewardsCell": "{total, plural, one {# card redeemed} other {# cards redeemed}} in total, {period} in this period"
+    },
+    "period": {
+      "from": "From",
+      "to": "To",
+      "maxYear": "Up to one year per query"
     }
   },
   "stock": {
@@ -953,6 +962,10 @@
       "avgTicket": "Average ticket",
       "lastReward": "Last redeemed: {date}",
       "noReward": "None redeemed yet"
-    }
+    },
+    "yearLabel": "Year",
+    "allTime": "All time",
+    "byMonthYear": "Orders per month in {year}",
+    "noneInYear": "No purchases with their card in {year}."
   }
 }
