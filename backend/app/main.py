@@ -27,6 +27,7 @@ from app.modules.orders.router import (
     kitchen_router,
     orders_router,
     pos_router,
+    public_orders_router,
     sales_router,
 )
 from app.modules.reports.router import router as reports_router
@@ -118,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(kitchen_router)
     app.include_router(sales_router)
     app.include_router(orders_router)
+    app.include_router(public_orders_router)
     app.include_router(club_router)
     app.include_router(settings_router)
     app.include_router(reports_router)

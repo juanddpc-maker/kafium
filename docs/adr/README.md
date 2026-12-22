@@ -11,3 +11,5 @@ ADR-001 … ADR-010 are listed with their reasons in [ARCHITECTURE.md §1.1](../
 | [015](015-backend-frontend-folders.md) | `backend/` and `frontend/` at the repository root | Accepted (owner) |
 | [016](016-minimal-identity-slice.md) | Minimal Kafium Identity slice inside Phase 1 | Accepted (owner, Q-8) |
 | [017](017-thin-end-to-end-flow.md) | Thin end-to-end flow (3 entregas) before deep phases | Accepted (owner) |
+| [018](018-cafeteria-self-service-settings.md) | Cafeterias manage their own settings and staff | Accepted (owner) |
+| [019](019-online-orders-pay-at-pickup.md) | Orders from the customer's link, pay at pickup | Accepted (owner) |

@@ -37,7 +37,7 @@ def get_settings_for(user: AuthenticatedUser) -> SettingsOut:
             text(
                 "SELECT t.slug, t.commercial_name, b.tagline, b.color_primary, "
                 "b.color_secondary, b.color_accent, b.color_background, b.version, "
-                "st.time_zone FROM kafium.tenants t "
+                "st.time_zone, st.online_ordering_enabled FROM kafium.tenants t "
                 "JOIN kafium.tenant_branding b ON b.tenant_id = t.id "
                 "JOIN kafium.tenant_settings st ON st.tenant_id = t.id"
             )
@@ -54,7 +54,21 @@ def get_settings_for(user: AuthenticatedUser) -> SettingsOut:
             background=row.color_background,
         ),
         version=row.version,
+        online_ordering_enabled=row.online_ordering_enabled,
     )
+
+
+def set_online_ordering(user: AuthenticatedUser, enabled: bool) -> SettingsOut:
+    """Turn orders from the customer's link on or off."""
+    with tenant_tx(tenant_context(user)) as s:
+        s.execute(
+            text(
+                "UPDATE kafium.tenant_settings SET online_ordering_enabled = :e, "
+                "version = version + 1"
+            ),
+            {"e": enabled},
+        )
+    return get_settings_for(user)
 
 
 def update_settings(user: AuthenticatedUser, body: SettingsIn) -> SettingsOut:

@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { formatMoney, parseToMinor } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
+
+import { OnlineQueue } from "./online-queue";
 import { newUuid } from "@/lib/uuid";
 
 import { useHabitSentence } from "../customers/customer-habits";
@@ -404,295 +406,302 @@ export function PosTerminal({ slug, branches }: { slug: string; branches: Branch
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      {choosing ? (
-        <OptionsChooser
-          product={choosing}
-          groups={groupsOf(choosing)}
-          money={money}
-          text={text}
-          onCancel={() => setChoosing(null)}
-          onAdd={(variant, options, note) => {
-            add(choosing, variant, options, note);
-            setChoosing(null);
-          }}
-        />
-      ) : null}
-      <div className="flex flex-col gap-5">
-        <BranchPicker branches={branches} value={branch} onChange={setBranch} />
-        {canClub && rules?.is_active ? (
-          <ClubPicker
-            member={member}
-            rules={rules}
+    <div className="flex flex-col gap-6">
+      {branch ? <OnlineQueue branch={branch} /> : null}
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        {choosing ? (
+          <OptionsChooser
+            product={choosing}
+            groups={groupsOf(choosing)}
             money={money}
             text={text}
-            onPick={(c) => {
-              setMember(c);
-              setRedeem(false);
-              if (c && !customer.trim()) setCustomer(c.display_name.split(" ")[0] ?? "");
-              setAttemptKey(null);
+            onCancel={() => setChoosing(null)}
+            onAdd={(variant, options, note) => {
+              add(choosing, variant, options, note);
+              setChoosing(null);
             }}
-            onRepeat={repeat}
-            onFavourite={addFavourite}
           />
         ) : null}
-        {!catalog ? (
-          loadFailed ? (
-            <p role="alert" className="text-sm text-destructive">
-              {t("loadError")}
-            </p>
-          ) : (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              {t("loading")}
-            </p>
-          )
-        ) : catalog.categories.every((c) => c.products.every((p) => !p.is_active)) ? (
-          <p className="text-sm text-muted-foreground">{t("noProducts")}</p>
-        ) : (
-          catalog.categories.map((c) => {
-            const active = c.products.filter((p) => p.is_active);
-            if (active.length === 0) return null;
-            return (
-              <section key={c.id} aria-label={text(c.name)}>
-                <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{text(c.name)}</h2>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {active.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => tap(p)}
-                      className="flex min-h-20 flex-col justify-between rounded-xl border border-border bg-background p-3 text-left shadow-sm transition-colors hover:border-tenant-accent hover:bg-tenant-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      data-testid="pos-product"
-                    >
-                      <span className="font-medium leading-tight">{text(p.name)}</span>
-                      <span className="text-sm tabular-nums text-muted-foreground">
-                        {p.variants.length > 1
-                          ? t("options.from", {
-                              price: money(Math.min(...p.variants.map((v) => v.price_minor))),
-                            })
-                          : money(p.variants[0]?.price_minor ?? p.price_minor)}
-                        {p.modifier_group_ids.length > 0 || p.variants.length > 1 ? (
-                          <span className="ml-1 text-xs">· {t("options.has")}</span>
-                        ) : null}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            );
-          })
-        )}
-      </div>
-
-      <aside
-        className="flex flex-col gap-4 self-start rounded-2xl border border-border bg-background p-5 shadow-sm lg:sticky lg:top-20"
-        aria-label={t("order")}
-        data-testid="pos-cart"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t("order")}</h2>
-          {lines.length ? (
-            <Button variant="ghost" size="sm" onClick={() => edit([])}>
-              <Trash2 className="size-4" aria-hidden="true" />
-              {t("clear")}
-            </Button>
-          ) : null}
-        </div>
-
-        {lines.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {lines.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 py-2" data-testid="pos-line">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{text(l.product.name)}</p>
-                  {l.variant || l.options.length > 0 ? (
-                    <p className="text-xs text-muted-foreground" data-testid="pos-line-options">
-                      {[l.variant, ...l.options]
-                        .filter((x) => x !== null)
-                        .map((x) => text(x.name))
-                        .join(", ")}
-                    </p>
-                  ) : null}
-                  <p className="text-xs tabular-nums text-muted-foreground">{money(l.unit)}</p>
-                  <LineNote note={l.note} onChange={(v) => setNote(l.key, v)} />
-                </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-8"
-                  aria-label={t("remove")}
-                  onClick={() => step(l.key, -1)}
-                >
-                  <Minus className="size-4" aria-hidden="true" />
-                </Button>
-                <span className="w-6 text-center tabular-nums" data-testid="pos-qty">
-                  {l.quantity}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-8"
-                  aria-label={t("add")}
-                  onClick={() => step(l.key, 1)}
-                >
-                  <Plus className="size-4" aria-hidden="true" />
-                </Button>
-                <span className="w-20 text-right text-sm font-medium tabular-nums">
-                  {money(l.unit * l.quantity)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          {t("customer")}
-          <input
-            className={inputClass}
-            value={customer}
-            maxLength={40}
-            placeholder={t("customerPlaceholder")}
-            onChange={(e) => setCustomer(e.target.value)}
-          />
-        </label>
-
-        {member && canRedeem && rules ? (
-          <label className="flex items-start gap-2 rounded-xl border border-tenant-accent/40 bg-tenant-accent/5 p-3 text-sm">
-            <input
-              type="checkbox"
-              checked={redeem}
-              onChange={(e) => {
-                setRedeem(e.target.checked);
+        <div className="flex flex-col gap-5">
+          <BranchPicker branches={branches} value={branch} onChange={setBranch} />
+          {canClub && rules?.is_active ? (
+            <ClubPicker
+              member={member}
+              rules={rules}
+              money={money}
+              text={text}
+              onPick={(c) => {
+                setMember(c);
+                setRedeem(false);
+                if (c && !customer.trim()) setCustomer(c.display_name.split(" ")[0] ?? "");
                 setAttemptKey(null);
               }}
-              data-testid="pos-redeem"
+              onRepeat={repeat}
+              onFavourite={addFavourite}
             />
-            <span>
-              {tc("redeem", { reward: text(rules.reward) })}
-              <span className="block text-xs text-muted-foreground">{tc("redeemHint")}</span>
-            </span>
-          </label>
-        ) : null}
-
-        <Segmented
-          options={[
-            { value: "TAKEAWAY", label: t("takeaway") },
-            { value: "DINE_IN", label: t("dineIn") },
-          ]}
-          value={dineIn ? "DINE_IN" : "TAKEAWAY"}
-          onChange={(v) => setDineIn(v === "DINE_IN")}
-        />
-
-        {discount ? (
-          <p
-            className="flex justify-between border-t border-border pt-3 text-sm"
-            data-testid="pos-discount"
-          >
-            <span>{tc("discount")}</span>
-            <span className="font-medium tabular-nums">−{money(discount)}</span>
-          </p>
-        ) : null}
-        <div className="flex items-end justify-between border-t border-border pt-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{t("total")}</p>
-            <p className="text-xs text-muted-foreground">{t("taxIncluded")}</p>
-          </div>
-          <p className="text-3xl font-semibold tabular-nums" data-testid="pos-total">
-            {money(total)}
-          </p>
+          ) : null}
+          {!catalog ? (
+            loadFailed ? (
+              <p role="alert" className="text-sm text-destructive">
+                {t("loadError")}
+              </p>
+            ) : (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                {t("loading")}
+              </p>
+            )
+          ) : catalog.categories.every((c) => c.products.every((p) => !p.is_active)) ? (
+            <p className="text-sm text-muted-foreground">{t("noProducts")}</p>
+          ) : (
+            catalog.categories.map((c) => {
+              const active = c.products.filter((p) => p.is_active);
+              if (active.length === 0) return null;
+              return (
+                <section key={c.id} aria-label={text(c.name)}>
+                  <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
+                    {text(c.name)}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                    {active.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => tap(p)}
+                        className="flex min-h-20 flex-col justify-between rounded-xl border border-border bg-background p-3 text-left shadow-sm transition-colors hover:border-tenant-accent hover:bg-tenant-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        data-testid="pos-product"
+                      >
+                        <span className="font-medium leading-tight">{text(p.name)}</span>
+                        <span className="text-sm tabular-nums text-muted-foreground">
+                          {p.variants.length > 1
+                            ? t("options.from", {
+                                price: money(Math.min(...p.variants.map((v) => v.price_minor))),
+                              })
+                            : money(p.variants[0]?.price_minor ?? p.price_minor)}
+                          {p.modifier_group_ids.length > 0 || p.variants.length > 1 ? (
+                            <span className="ml-1 text-xs">· {t("options.has")}</span>
+                          ) : null}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })
+          )}
         </div>
 
-        <Segmented
-          options={[
-            { value: "CASH", label: t("cash") },
-            { value: "CARD", label: t("card") },
-          ]}
-          value={method}
-          onChange={(v) => {
-            setMethod(v as "CASH" | "CARD");
-            setAttemptKey(null);
-          }}
-        />
+        <aside
+          className="flex flex-col gap-4 self-start rounded-2xl border border-border bg-background p-5 shadow-sm lg:sticky lg:top-20"
+          aria-label={t("order")}
+          data-testid="pos-cart"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">{t("order")}</h2>
+            {lines.length ? (
+              <Button variant="ghost" size="sm" onClick={() => edit([])}>
+                <Trash2 className="size-4" aria-hidden="true" />
+                {t("clear")}
+              </Button>
+            ) : null}
+          </div>
 
-        {method === "CASH" ? (
-          <div className="flex flex-col gap-2">
+          {lines.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {lines.map((l) => (
+                <li key={l.key} className="flex items-center gap-2 py-2" data-testid="pos-line">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{text(l.product.name)}</p>
+                    {l.variant || l.options.length > 0 ? (
+                      <p className="text-xs text-muted-foreground" data-testid="pos-line-options">
+                        {[l.variant, ...l.options]
+                          .filter((x) => x !== null)
+                          .map((x) => text(x.name))
+                          .join(", ")}
+                      </p>
+                    ) : null}
+                    <p className="text-xs tabular-nums text-muted-foreground">{money(l.unit)}</p>
+                    <LineNote note={l.note} onChange={(v) => setNote(l.key, v)} />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-8"
+                    aria-label={t("remove")}
+                    onClick={() => step(l.key, -1)}
+                  >
+                    <Minus className="size-4" aria-hidden="true" />
+                  </Button>
+                  <span className="w-6 text-center tabular-nums" data-testid="pos-qty">
+                    {l.quantity}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-8"
+                    aria-label={t("add")}
+                    onClick={() => step(l.key, 1)}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                  </Button>
+                  <span className="w-20 text-right text-sm font-medium tabular-nums">
+                    {money(l.unit * l.quantity)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("customer")}
+            <input
+              className={inputClass}
+              value={customer}
+              maxLength={40}
+              placeholder={t("customerPlaceholder")}
+              onChange={(e) => setCustomer(e.target.value)}
+            />
+          </label>
+
+          {member && canRedeem && rules ? (
+            <label className="flex items-start gap-2 rounded-xl border border-tenant-accent/40 bg-tenant-accent/5 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={redeem}
+                onChange={(e) => {
+                  setRedeem(e.target.checked);
+                  setAttemptKey(null);
+                }}
+                data-testid="pos-redeem"
+              />
+              <span>
+                {tc("redeem", { reward: text(rules.reward) })}
+                <span className="block text-xs text-muted-foreground">{tc("redeemHint")}</span>
+              </span>
+            </label>
+          ) : null}
+
+          <Segmented
+            options={[
+              { value: "TAKEAWAY", label: t("takeaway") },
+              { value: "DINE_IN", label: t("dineIn") },
+            ]}
+            value={dineIn ? "DINE_IN" : "TAKEAWAY"}
+            onChange={(v) => setDineIn(v === "DINE_IN")}
+          />
+
+          {discount ? (
+            <p
+              className="flex justify-between border-t border-border pt-3 text-sm"
+              data-testid="pos-discount"
+            >
+              <span>{tc("discount")}</span>
+              <span className="font-medium tabular-nums">−{money(discount)}</span>
+            </p>
+          ) : null}
+          <div className="flex items-end justify-between border-t border-border pt-4">
+            <div>
+              <p className="text-sm text-muted-foreground">{t("total")}</p>
+              <p className="text-xs text-muted-foreground">{t("taxIncluded")}</p>
+            </div>
+            <p className="text-3xl font-semibold tabular-nums" data-testid="pos-total">
+              {money(total)}
+            </p>
+          </div>
+
+          <Segmented
+            options={[
+              { value: "CASH", label: t("cash") },
+              { value: "CARD", label: t("card") },
+            ]}
+            value={method}
+            onChange={(v) => {
+              setMethod(v as "CASH" | "CARD");
+              setAttemptKey(null);
+            }}
+          />
+
+          {method === "CASH" ? (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                {t("received")}
+                <input
+                  className={inputClass}
+                  inputMode="decimal"
+                  value={received}
+                  placeholder={money(total)}
+                  onChange={(e) => {
+                    setReceived(e.target.value);
+                    setAttemptKey(null);
+                  }}
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {[null, 10000, 20000, 50000].map((amount) => (
+                  <Button
+                    key={amount ?? "exact"}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setReceived(amount === null ? "" : String(amount / 100));
+                      setAttemptKey(null);
+                    }}
+                  >
+                    {amount === null ? t("exact") : money(amount)}
+                  </Button>
+                ))}
+              </div>
+              <p className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{t("change")}</span>
+                <span className="font-semibold tabular-nums" data-testid="pos-change">
+                  {change === null ? "—" : money(change)}
+                </span>
+              </p>
+            </div>
+          ) : (
             <label className="flex flex-col gap-1 text-sm font-medium">
-              {t("received")}
+              {t("reference")}
               <input
                 className={inputClass}
-                inputMode="decimal"
-                value={received}
-                placeholder={money(total)}
+                value={reference}
+                maxLength={40}
+                autoComplete="off"
                 onChange={(e) => {
-                  setReceived(e.target.value);
+                  setReference(e.target.value);
                   setAttemptKey(null);
                 }}
               />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {[null, 10000, 20000, 50000].map((amount) => (
-                <Button
-                  key={amount ?? "exact"}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setReceived(amount === null ? "" : String(amount / 100));
-                    setAttemptKey(null);
-                  }}
-                >
-                  {amount === null ? t("exact") : money(amount)}
-                </Button>
-              ))}
-            </div>
-            <p className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{t("change")}</span>
-              <span className="font-semibold tabular-nums" data-testid="pos-change">
-                {change === null ? "—" : money(change)}
+              <span className="text-xs font-normal text-muted-foreground">
+                {t("referenceHint")}
               </span>
+            </label>
+          )}
+
+          {error ? (
+            <p role="alert" className="text-sm text-destructive" data-testid="pos-error">
+              {error}
             </p>
-          </div>
-        ) : (
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            {t("reference")}
-            <input
-              className={inputClass}
-              value={reference}
-              maxLength={40}
-              autoComplete="off"
-              onChange={(e) => {
-                setReference(e.target.value);
-                setAttemptKey(null);
-              }}
-            />
-            <span className="text-xs font-normal text-muted-foreground">{t("referenceHint")}</span>
-          </label>
-        )}
+          ) : null}
 
-        {error ? (
-          <p role="alert" className="text-sm text-destructive" data-testid="pos-error">
-            {error}
-          </p>
-        ) : null}
-
-        <Button
-          className="h-12 text-base"
-          disabled={
-            busy ||
-            lines.length === 0 ||
-            !branch ||
-            (method === "CASH" && change === null) ||
-            (redeem && eligiblePrices.length === 0)
-          }
-          onClick={() => void charge()}
-          data-testid="pos-charge"
-        >
-          {busy ? t("charging") : t("charge", { total: money(total) })}
-        </Button>
-        <p className="text-xs text-muted-foreground">{t("paymentNote")}</p>
-      </aside>
+          <Button
+            className="h-12 text-base"
+            disabled={
+              busy ||
+              lines.length === 0 ||
+              !branch ||
+              (method === "CASH" && change === null) ||
+              (redeem && eligiblePrices.length === 0)
+            }
+            onClick={() => void charge()}
+            data-testid="pos-charge"
+          >
+            {busy ? t("charging") : t("charge", { total: money(total) })}
+          </Button>
+          <p className="text-xs text-muted-foreground">{t("paymentNote")}</p>
+        </aside>
+      </div>
     </div>
   );
 }

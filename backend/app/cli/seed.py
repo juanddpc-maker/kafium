@@ -344,10 +344,12 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
             created["tenants"] += 1 if inserted else 0
             s.execute(
                 text(
-                    "INSERT INTO kafium.tenant_settings (tenant_id, time_zone) "
-                    "VALUES (:tid, :tz) ON CONFLICT (tenant_id) DO NOTHING"
+                    "INSERT INTO kafium.tenant_settings (tenant_id, time_zone, "
+                    "online_ordering_enabled) VALUES (:tid, :tz, :online) "
+                    "ON CONFLICT (tenant_id) DO NOTHING"
                 ),
-                {"tid": tenant_id, "tz": t.time_zone},
+                # Demo: Casa Café takes orders from its link; existing data is never changed.
+                {"tid": tenant_id, "tz": t.time_zone, "online": t.slug == "casacafe"},
             )
             s.execute(
                 text(

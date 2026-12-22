@@ -214,7 +214,68 @@
     "empty": "Esta cafetería todavía no tiene productos en el menú.",
     "loadError": "No pudimos cargar el menú. Inténtalo más tarde.",
     "loyalty": "Suma sellos",
-    "from": "desde"
+    "from": "desde",
+    "order": {
+      "banner": "Pide aquí y paga al recoger. Te avisamos cuando esté listo.",
+      "add": "Agregar",
+      "addFor": "Agregar · {price}",
+      "close": "Cerrar",
+      "size": "Tamaño",
+      "required": "Obligatorio",
+      "optional": "Opcional",
+      "upTo": "Hasta {max}",
+      "note": "Nota para el barista",
+      "notePlaceholder": "Por ejemplo: sin canela",
+      "cart": {
+        "view": "Ver mi pedido ({count})"
+      },
+      "title": "Tu pedido",
+      "empty": "Aún no agregas nada.",
+      "less": "Quitar uno",
+      "more": "Agregar uno",
+      "branch": "Sucursal",
+      "name": "Tu nombre",
+      "namePlaceholder": "Para llamarte cuando esté listo",
+      "pickup": "¿Cuándo lo recoges?",
+      "asap": "Lo antes posible",
+      "notes": "Comentarios (opcional)",
+      "total": "Total",
+      "payAtPickup": "Pagas al recoger, en efectivo o con tarjeta.",
+      "send": "Enviar pedido",
+      "errors": {
+        "name": "Escribe tu nombre.",
+        "generic": "No pudimos enviar tu pedido. Intenta de nuevo.",
+        "online_disabled": "Esta cafetería no está recibiendo pedidos en este momento.",
+        "online_busy": "Hay muchos pedidos en espera. Pide en el mostrador, por favor.",
+        "online_pickup_invalid": "Elige otra hora para recoger.",
+        "orders_product_unavailable": "Algo de tu pedido ya no está disponible. Revisa el menú."
+      }
+    },
+    "track": {
+      "yourOrder": "Tu pedido",
+      "pickupAt": "Para recoger a las {time}",
+      "asap": "Lo antes posible",
+      "cancelled": "Este pedido se canceló. Si tienes dudas, pregunta en la cafetería.",
+      "loading": "Cargando tu pedido…",
+      "notFound": "No encontramos este pedido. Revisa el link.",
+      "steps": {
+        "PENDING": "Recibido",
+        "PREPARING": "Preparando",
+        "READY": "Listo",
+        "COMPLETED": "Entregado"
+      },
+      "now": {
+        "PENDING": "Recibimos tu pedido.",
+        "PREPARING": "Estamos preparando tu pedido.",
+        "READY": "¡Tu pedido está listo! Pasa a recogerlo.",
+        "COMPLETED": "Entregado. ¡Gracias!"
+      },
+      "total": "Total",
+      "paid": "Pagado.",
+      "payAtPickup": "Pagas al recoger.",
+      "keepLink": "Guarda este link para ver cómo va tu pedido.",
+      "backToMenu": "Volver al menú"
+    }
   },
   "pending": {
     "badge": "Entrega {n}",
@@ -316,7 +377,36 @@
         "lightIce": "Poco hielo"
       }
     },
-    "viewOrder": "Ver en Pedidos"
+    "viewOrder": "Ver en Pedidos",
+    "online": {
+      "title": "{count, plural, one {# pedido en línea por cobrar} other {# pedidos en línea por cobrar}}",
+      "status": {
+        "PENDING": "Recibido",
+        "PREPARING": "Preparando",
+        "READY": "Listo"
+      },
+      "pickupAt": "Recoge {time}",
+      "asap": "Lo antes posible",
+      "charge": "Cobrar",
+      "method": "Forma de pago",
+      "methods": {
+        "CASH": "Efectivo",
+        "CARD": "Tarjeta"
+      },
+      "received": "Recibido",
+      "change": "Cambio: {change}",
+      "chargeTotal": "Cobrar {total}",
+      "back": "Volver",
+      "cancel": "No vino: cancelar",
+      "paid": "Cobrado.",
+      "paidChange": "Cobrado. Cambio: {change}",
+      "done": "Listo",
+      "errors": {
+        "cash": "El efectivo recibido es menor al total.",
+        "changed": "Este pedido cambió. Se actualizó la lista.",
+        "generic": "No se pudo completar. Intenta de nuevo."
+      }
+    }
   },
   "kitchen": {
     "title": "Cocina",
@@ -338,7 +428,11 @@
     "takeaway": "Para llevar",
     "dineIn": "Comer aquí",
     "conflict": "Alguien más ya movió este pedido. Actualizamos la lista.",
-    "error": "No se pudo cambiar el estado."
+    "error": "No se pudo cambiar el estado.",
+    "online": "En línea",
+    "pickupAt": "Recoge {time}",
+    "unpaid": "Por cobrar",
+    "chargeFirst": "Se entrega al cobrarlo en caja."
   },
   "sales": {
     "recentTitle": "Últimos pedidos de hoy",
@@ -622,6 +716,15 @@
       "auth_password_too_common": "Esa contraseña es muy común. Elige otra.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
       "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
+    },
+    "online": {
+      "title": "Pedidos desde el link",
+      "desc": "Tus clientes piden desde el menú en su celular y pagan al recoger.",
+      "on": "Recibiendo pedidos",
+      "off": "Apagado: el menú solo se puede ver",
+      "link": "Menú:",
+      "turnOn": "Recibir pedidos",
+      "turnOff": "Dejar de recibir"
     }
   },
   "reports": {

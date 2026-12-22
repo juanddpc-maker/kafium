@@ -26,6 +26,9 @@ type KitchenOrder = {
   }[];
   placed_at: string;
   version: number;
+  source?: string;
+  payment_status?: string;
+  pickup_at?: string | null;
 };
 
 const COLUMNS = ["PENDING", "PREPARING", "READY"] as const;
@@ -194,14 +197,44 @@ export function KitchenBoard({ slug, branches }: { slug: string; branches: Branc
                     ))}
                   </ul>
                   {o.notes ? <p className="mt-2 text-sm italic">{o.notes}</p> : null}
-                  <Button
-                    className="mt-3 w-full"
-                    variant={status === "READY" ? "outline" : "default"}
-                    disabled={busyId === o.id}
-                    onClick={() => void advance(o)}
-                  >
-                    {t(`actions.${status}`)}
-                  </Button>
+                  {o.source === "ONLINE" ? (
+                    <p
+                      className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium"
+                      data-testid="kitchen-online"
+                    >
+                      <span className="rounded bg-tenant-accent/15 px-1.5 py-0.5 text-tenant-accent">
+                        {t("online")}
+                      </span>
+                      {o.pickup_at ? (
+                        <span className="rounded bg-muted px-1.5 py-0.5">
+                          {t("pickupAt", {
+                            time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(
+                              new Date(o.pickup_at),
+                            ),
+                          })}
+                        </span>
+                      ) : null}
+                      {o.payment_status === "UNPAID" ? (
+                        <span className="rounded bg-warning/15 px-1.5 py-0.5 text-warning">
+                          {t("unpaid")}
+                        </span>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  {status === "READY" && o.payment_status === "UNPAID" ? (
+                    <p className="mt-3 text-center text-xs text-muted-foreground">
+                      {t("chargeFirst")}
+                    </p>
+                  ) : (
+                    <Button
+                      className="mt-3 w-full"
+                      variant={status === "READY" ? "outline" : "default"}
+                      disabled={busyId === o.id}
+                      onClick={() => void advance(o)}
+                    >
+                      {t(`actions.${status}`)}
+                    </Button>
+                  )}
                 </article>
               ))}
             </section>

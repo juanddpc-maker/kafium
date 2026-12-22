@@ -41,7 +41,8 @@ from app.modules.reports.schemas import (
 )
 
 MAX_DAYS = 366
-_PAID = "o.order_status <> 'CANCELLED'"
+# A sale counts once it is paid (an online order is UNPAID until charged at pickup).
+_PAID = "o.order_status <> 'CANCELLED' AND o.payment_status = 'PAID'"
 
 
 def _problem(status: int, code: str, title: str) -> ProblemError:

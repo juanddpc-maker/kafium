@@ -9,22 +9,29 @@ from app.core.errors import ProblemError
 from app.core.tenant import CurrentTenant
 from app.modules.identity.security import CsrfProtected, TenantUser, require_permission
 from app.modules.identity.service import AuthenticatedUser
-from app.modules.orders import history, service
+from app.modules.orders import history, online, service
 from app.modules.orders.schemas import (
+    CancelIn,
+    ChargeIn,
     CustomerActivity,
     CustomerHabits,
+    OnlineOrderIn,
+    OnlineOrderPlaced,
+    OnlineStatus,
     OrderDetail,
     OrderList,
     OrderOut,
     PosOrderIn,
     SalesToday,
     StatusChangeIn,
+    TrackedOrder,
 )
 
 pos_router = APIRouter(prefix="/api/v1/t/{slug}/pos", tags=["orders"])
 kitchen_router = APIRouter(prefix="/api/v1/t/{slug}/kitchen", tags=["orders"])
 sales_router = APIRouter(prefix="/api/v1/t/{slug}/sales", tags=["orders"])
 orders_router = APIRouter(prefix="/api/v1/t/{slug}/orders", tags=["orders"])
+public_orders_router = APIRouter(prefix="/api/v1/t/{slug}/public/orders", tags=["orders"])
 
 Cashier = Annotated[AuthenticatedUser, Depends(require_permission("pos.access"))]
 Kitchen = Annotated[AuthenticatedUser, Depends(require_permission("kitchen.access"))]
@@ -112,3 +119,57 @@ def customer_habits(
 @orders_router.get("/{order_id}", response_model=OrderDetail)
 def order_detail(_: CurrentTenant, order_id: str, user: OrderViewer) -> OrderDetail:
     return history.order_detail(user, order_id)
+
+
+# Orders from the customer's link -------------------------------------------------
+
+
+@public_orders_router.get("/status", response_model=OnlineStatus)
+def online_status(tenant: CurrentTenant) -> OnlineStatus:
+    """Whether the cafeteria takes orders from its link, and at which branches."""
+    return online.online_status(tenant.id)
+
+
+@public_orders_router.post("", response_model=OnlineOrderPlaced, status_code=201)
+def place_online_order(
+    tenant: CurrentTenant,
+    body: OnlineOrderIn,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> OnlineOrderPlaced:
+    """Anonymous: the API prices everything and the order is paid at the counter."""
+    return online.place_online_order(
+        tenant.id, body, service.parse_idempotency_key(idempotency_key)
+    )
+
+
+@public_orders_router.get("/track/{token}", response_model=TrackedOrder)
+def track_order(tenant: CurrentTenant, token: str) -> TrackedOrder:
+    return online.track_order(tenant.id, token)
+
+
+@pos_router.get("/online-orders", response_model=list[OrderOut])
+def waiting_online(
+    _: CurrentTenant, user: Cashier, branch: Annotated[str, Query(min_length=1, max_length=32)]
+) -> list[OrderOut]:
+    return online.waiting_online(user, branch)
+
+
+@pos_router.post("/orders/{order_id}/charge", response_model=OrderOut)
+def charge_online(
+    _: CurrentTenant,
+    order_id: str,
+    body: ChargeIn,
+    user: Cashier,
+    __: CsrfProtected,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> OrderOut:
+    return online.charge_online(
+        user, order_id, body, service.parse_idempotency_key(idempotency_key)
+    )
+
+
+@pos_router.post("/orders/{order_id}/cancel", response_model=OrderOut)
+def cancel_online(
+    _: CurrentTenant, order_id: str, body: CancelIn, user: Cashier, __: CsrfProtected
+) -> OrderOut:
+    return online.cancel_online(user, order_id, body)

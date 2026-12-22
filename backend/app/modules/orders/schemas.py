@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -58,6 +59,71 @@ class PosOrderIn(BaseModel):
     redeem_reward: bool = False
 
     _label = field_validator("customer_label", "notes")(_clean)
+
+
+class OnlineOrderIn(BaseModel):
+    """An order from the customer's link: products only, paid at the counter."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    branch_code: str = Field(min_length=1, max_length=32)
+    # The name the barista calls out. Required: it is how the order is picked up.
+    customer_label: str = Field(min_length=1, max_length=40)
+    notes: str | None = Field(default=None, max_length=300)
+    items: list[OrderLineIn] = Field(min_length=1, max_length=20)
+    # Left out: as soon as possible.
+    pickup_at: datetime | None = None
+
+    _notes = field_validator("notes")(_clean)
+
+    @field_validator("customer_label")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("a name is required")
+        return v
+
+
+class OnlineOrderPlaced(BaseModel):
+    number: int
+    # Shown once: the customer's private link to follow the order.
+    tracking_token: str
+
+
+class TrackedOrder(BaseModel):
+    number: int
+    branch_name: str
+    customer_label: str | None
+    order_status: str
+    payment_status: str
+    fulfillment_status: str
+    currency: str
+    total_minor: int
+    items: list[OrderItemOut]
+    placed_at: datetime
+    pickup_at: datetime | None
+    ready_at: datetime | None
+
+
+class OnlineStatus(BaseModel):
+    enabled: bool
+    branches: list[dict[str, str]]
+
+
+class ChargeIn(BaseModel):
+    """Charging an online order at pickup."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    payment: PaymentIn
+    version: int = Field(ge=1)
+
+
+class CancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
 
 
 class StatusChangeIn(BaseModel):
@@ -120,6 +186,10 @@ class OrderOut(BaseModel):
     payment: PaymentOut | None
     placed_at: str
     version: int
+    source: str = "POS"
+    payment_status: str = "PAID"
+    order_status: str = "PLACED"
+    pickup_at: str | None = None
 
 
 class MethodTotal(BaseModel):

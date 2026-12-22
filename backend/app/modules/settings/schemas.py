@@ -58,6 +58,7 @@ class SettingsOut(BaseModel):
     time_zone: str
     colors: Colors
     version: int
+    online_ordering_enabled: bool = False
     time_zones: list[str] = list(TIME_ZONES)
 
 
@@ -113,3 +114,9 @@ class BranchPatch(BaseModel):
 
     _t = field_validator("name")(_text)
     _z = field_validator("time_zone")(_zone)
+
+
+class OnlineOrderingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool

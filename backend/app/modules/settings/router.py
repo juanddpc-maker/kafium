@@ -12,6 +12,7 @@ from app.modules.settings.schemas import (
     BranchAdminOut,
     BranchIn,
     BranchPatch,
+    OnlineOrderingIn,
     SettingsIn,
     SettingsOut,
 )
@@ -31,6 +32,13 @@ def put_settings(
     _: CurrentTenant, body: SettingsIn, user: Manager, __: CsrfProtected
 ) -> SettingsOut:
     return service.update_settings(user, body)
+
+
+@router.put("/online-ordering", response_model=SettingsOut)
+def put_online_ordering(
+    _: CurrentTenant, body: OnlineOrderingIn, user: Manager, __: CsrfProtected
+) -> SettingsOut:
+    return service.set_online_ordering(user, body.enabled)
 
 
 @router.get("/branches", response_model=list[BranchAdminOut])
