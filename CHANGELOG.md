@@ -39,3 +39,4 @@
 - Kafium Control: cambiar la dirección (slug) de una cafetería escribiendo la actual; la dirección vieja queda como alias y lleva a la misma página bajo la nueva; nadie más puede tomarla (migración 0017). El seed reconoce una cafetería demo por su dirección vieja.
 - Kafium Control: agregar dueños y administradores (contraseña temporal mostrada una vez), cambiar su nombre y su rol, desactivar y reactivar; siempre queda al menos un dueño activo.
 - Sucursales con dirección (calle, colonia, CP, ciudad, estado), referencias, teléfono y pin en el mapa (OpenStreetMap, sin llave ni costo). Elegir el estado sugiere la zona horaria. El cliente ve dirección, mapa, "Cómo llegar" (Google Maps) y "Llamar" en el menú y en su pedido.
+- Pegar el link de Google Maps de la sucursal: se lee la ubicación y se pone el pin (los links cortos de "Compartir" se siguen solo hacia Google, sin leer la página); "Cómo llegar" abre ese link.

@@ -25,7 +25,8 @@ export function BranchLocation({
     address.lat !== undefined && address.lng !== undefined
       ? { lat: address.lat, lng: address.lng }
       : null;
-  const directions = directionsUrl(pin, line ? `${name}, ${line}` : undefined);
+  // The owner's own Google Maps link opens their place as Google shows it.
+  const directions = address.maps_url ?? directionsUrl(pin, line ? `${name}, ${line}` : undefined);
   return (
     <div className="flex flex-col gap-3" data-testid="branch-location">
       <div className="flex items-start gap-3">

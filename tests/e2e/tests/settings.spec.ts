@@ -31,6 +31,13 @@ test("the owner adds a branch and a staff member who can sign in", async ({ page
   await expect(map.locator(".leaflet-container, .leaflet-pane").first()).toBeAttached();
   await map.click({ position: { x: 120, y: 80 } });
   await expect(map).not.toHaveAttribute("data-pin", "");
+  // Pasting the place's Google Maps link moves the pin to it.
+  const link =
+    "https://www.google.com/maps/place/Cafe/@32.53,-117.04,17z/data=!3m1!4b1!8m2!3d32.5317!4d-117.0382";
+  await form.getByTestId("branch-maps-link").fill(link);
+  await form.getByTestId("branch-maps-link").blur();
+  await expect(form.getByTestId("branch-maps-link-note")).toContainText("pusimos el pin");
+  await expect(map).toHaveAttribute("data-pin", "32.5317,-117.0382");
   await branches.getByRole("button", { name: "Crear" }).click();
   const row = branches.getByTestId("branch-row").filter({ hasText: `E2E ${id}` });
   await expect(row).toContainText(`e2e-${id}`);
@@ -43,10 +50,7 @@ test("the owner adds a branch and a staff member who can sign in", async ({ page
   await visitor.goto("/t/casacafe/menu");
   const place = visitor.getByTestId("branch-location").filter({ hasText: `E2E ${id}` });
   await expect(place.getByTestId("branch-location-address")).toContainText("22000 Tijuana");
-  await expect(place.getByTestId("branch-directions")).toHaveAttribute(
-    "href",
-    /google\.com\/maps\/dir\/\?api=1&destination=-?\d+\.\d+,-?\d+\.\d+$/,
-  );
+  await expect(place.getByTestId("branch-directions")).toHaveAttribute("href", link);
   await expect(place.getByTestId("branch-call")).toHaveAttribute("href", "tel:+526641234567");
   await row.getByRole("button", { name: "Cerrar" }).click();
   await expect(row).toContainText("Cerrada");

@@ -785,7 +785,15 @@
       "references": "Landmarks",
       "referencesPlaceholder": "Across from the park, unit 3",
       "pin": "Location on the map",
-      "pinClear": "Remove the pin"
+      "pinClear": "Remove the pin",
+      "mapsLink": "Google Maps link (optional)",
+      "mapsLinkHint": "In Google Maps find your place, tap Share → Copy link and paste it here: the pin is placed for you and \"Directions\" opens that place.",
+      "mapsLinkNote": {
+        "reading": "Reading the link…",
+        "found": "Done: the pin is where the link says. You can adjust it.",
+        "notFound": "We kept the link but couldn't read the location. Place the pin by hand.",
+        "invalid": "That is not a Google Maps link."
+      }
     },
     "staff": {
       "title": "Staff",

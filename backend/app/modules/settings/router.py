@@ -4,14 +4,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
+from app.core.errors import ProblemError
 from app.core.tenant import CurrentTenant
 from app.modules.identity.security import CsrfProtected, require_permission
 from app.modules.identity.service import AuthenticatedUser
-from app.modules.settings import service
+from app.modules.settings import maps_link, service
 from app.modules.settings.schemas import (
     BranchAdminOut,
     BranchIn,
     BranchPatch,
+    MapsLinkIn,
+    MapsLinkOut,
     OnlineOrderingIn,
     SettingsIn,
     SettingsOut,
@@ -49,6 +52,19 @@ def get_branches(_: CurrentTenant, user: Manager) -> list[BranchAdminOut]:
 @router.post("/branches", status_code=201)
 def post_branch(_: CurrentTenant, body: BranchIn, user: Manager, __: CsrfProtected) -> dict:
     return {"id": service.create_branch(user, body)}
+
+
+@router.post("/branches/maps-link", response_model=MapsLinkOut)
+def read_maps_link(
+    _: CurrentTenant, body: MapsLinkIn, user: Manager, __: CsrfProtected
+) -> MapsLinkOut:
+    """The pin of a pasted Google Maps link (short links are followed to Google only)."""
+    url = body.url.strip()
+    try:
+        found = maps_link.resolve(url)
+    except ValueError as exc:
+        raise ProblemError(422, "settings.maps_link_invalid", "Use a Google Maps link") from exc
+    return MapsLinkOut(url=url, lat=found[0] if found else None, lng=found[1] if found else None)
 
 
 @router.patch("/branches/{branch_id}", status_code=204)

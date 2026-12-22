@@ -6,6 +6,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.settings.maps_link import is_maps_link
+
 # Time zones a Mexican cafeteria can pick (IANA names).
 TIME_ZONES = (
     "America/Tijuana",
@@ -156,8 +158,8 @@ class BranchAddress(BaseModel):
     @classmethod
     def _maps(cls, v: str | None) -> str | None:
         v = (v or "").strip()
-        if v and not re.fullmatch(r"https://\S+", v):
-            raise ValueError("use a link that starts with https://")
+        if v and not is_maps_link(v):
+            raise ValueError("use a Google Maps link")
         return v or None
 
 
@@ -227,3 +229,15 @@ class OnlineOrderingIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool
+
+
+class MapsLinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=10, max_length=500)
+
+
+class MapsLinkOut(BaseModel):
+    url: str
+    lat: float | None
+    lng: float | None

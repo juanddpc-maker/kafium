@@ -785,7 +785,15 @@
       "references": "Referencias",
       "referencesPlaceholder": "Frente al parque, local 3",
       "pin": "Ubicación en el mapa",
-      "pinClear": "Quitar el pin"
+      "pinClear": "Quitar el pin",
+      "mapsLink": "Link de Google Maps (opcional)",
+      "mapsLinkHint": "En Google Maps busca tu local, toca Compartir → Copiar enlace y pégalo aquí: el pin se pone solo y \"Cómo llegar\" abrirá ese lugar.",
+      "mapsLinkNote": {
+        "reading": "Leyendo el link…",
+        "found": "Listo: pusimos el pin donde dice el link. Puedes ajustarlo.",
+        "notFound": "Guardamos el link, pero no pudimos leer la ubicación. Pon el pin a mano.",
+        "invalid": "Ese no es un link de Google Maps."
+      }
     },
     "staff": {
       "title": "Personal",

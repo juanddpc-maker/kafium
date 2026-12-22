@@ -32,6 +32,7 @@ import {
   formatPhone,
 } from "@/lib/branch-address";
 import { authFetch } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 type Colors = { primary: string; secondary: string; accent: string; background: string };
 type Settings = {
@@ -585,6 +586,31 @@ function BranchForm({
   const [addr, setAddr] = useState<BranchAddress>(branch?.address ?? {});
   const [phone, setPhone] = useState(branch?.phone ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [linkNote, setLinkNote] = useState<"found" | "notFound" | "invalid" | "reading" | null>(
+    null,
+  );
+  const { apiPrefix } = useSession();
+
+  async function readLink(raw: string) {
+    const url = raw.trim();
+    setAddr((a) => ({ ...a, maps_url: url || undefined }));
+    if (!url) return setLinkNote(null);
+    setLinkNote("reading");
+    try {
+      const res = await authFetch(apiPrefix, "/settings/branches/maps-link", {
+        method: "POST",
+        body: JSON.stringify({ url }),
+      });
+      if (!res.ok) return setLinkNote("invalid");
+      const d = (await res.json()) as { lat: number | null; lng: number | null };
+      if (d.lat !== null && d.lng !== null) {
+        setAddr((a) => ({ ...a, maps_url: url, lat: d.lat!, lng: d.lng! }));
+        setLinkNote("found");
+      } else setLinkNote("notFound");
+    } catch {
+      setLinkNote("notFound");
+    }
+  }
   const pin: Pin | null =
     addr.lat !== undefined && addr.lng !== undefined ? { lat: addr.lat, lng: addr.lng } : null;
   const field = (key: keyof BranchAddress) => ({
@@ -602,6 +628,7 @@ function BranchForm({
       return setError(t("errors.postalCode"));
     const digits = phone.replace(/\D/g, "").replace(/^52(?=\d{10}$)/, "");
     if (digits && digits.length !== 10) return setError(t("errors.phone"));
+    if (linkNote === "invalid") return setError(t("branches.mapsLinkNote.invalid"));
     setError(null);
     const clean: BranchAddress = {};
     for (const [k, v] of Object.entries(addr)) {
@@ -747,6 +774,38 @@ function BranchForm({
             </option>
           ))}
         </select>
+      </label>
+      <label className={`${fieldClass} sm:col-span-3`}>
+        {t("branches.mapsLink")}
+        <input
+          className={inputClass}
+          type="url"
+          inputMode="url"
+          maxLength={500}
+          placeholder="https://maps.app.goo.gl/…"
+          defaultValue={addr.maps_url ?? ""}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            if (text) {
+              e.preventDefault();
+              e.currentTarget.value = text.trim();
+              void readLink(text);
+            }
+          }}
+          onBlur={(e) => {
+            if (e.target.value.trim() !== (addr.maps_url ?? "")) void readLink(e.target.value);
+          }}
+          data-testid="branch-maps-link"
+        />
+        <span
+          className={cn(
+            "text-xs",
+            linkNote === "invalid" ? "text-destructive" : "text-muted-foreground",
+          )}
+          data-testid="branch-maps-link-note"
+        >
+          {linkNote ? t(`branches.mapsLinkNote.${linkNote}`) : t("branches.mapsLinkHint")}
+        </span>
       </label>
       <div className="flex flex-col gap-1 sm:col-span-3">
         <span className="text-sm">{t("branches.pin")}</span>

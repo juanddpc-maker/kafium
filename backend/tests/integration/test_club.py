@@ -46,6 +46,7 @@ def product_id(c: TestClient, prefix: str, name: str) -> str:
 
 
 def unique_phone() -> str:
+    # Uniform random digits (the leading digits of a UUID are not).
     return "664" + str(uuid.uuid4().int)[-7:]
 
 
