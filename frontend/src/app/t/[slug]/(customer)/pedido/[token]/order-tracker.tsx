@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { BranchLocation } from "@/components/maps/branch-location";
+import { type BranchAddress } from "@/lib/branch-address";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type Tracked = {
   number: number;
   branch_name: string;
+  branch_address: BranchAddress;
+  branch_phone: string | null;
   customer_label: string | null;
   order_status: string;
   payment_status: string;
@@ -175,6 +179,16 @@ export function OrderTracker({ slug, token }: { slug: string; token: string }) {
           {order.payment_status === "PAID" ? t("paid") : t("payAtPickup")}
         </p>
       </section>
+      {order.order_status !== "COMPLETED" && order.order_status !== "CANCELLED" ? (
+        <section className="rounded-xl border border-border bg-background p-5 shadow-sm">
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">{t("pickupWhere")}</h2>
+          <BranchLocation
+            name={order.branch_name}
+            address={order.branch_address ?? {}}
+            phone={order.branch_phone ?? null}
+          />
+        </section>
+      ) : null}
       <p className="text-center text-xs text-muted-foreground">{t("keepLink")}</p>
       <Link
         href={`/t/${slug}/menu`}

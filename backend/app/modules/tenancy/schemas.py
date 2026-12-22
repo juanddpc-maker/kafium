@@ -28,6 +28,8 @@ class BranchOut(BaseModel):
     code: str
     name: str
     time_zone: str
+    address: dict[str, str | float] = {}
+    phone: str | None = None
 
 
 class PublicTenantProfile(BaseModel):

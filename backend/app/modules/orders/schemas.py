@@ -94,6 +94,8 @@ class OnlineOrderPlaced(BaseModel):
 class TrackedOrder(BaseModel):
     number: int
     branch_name: str
+    branch_address: dict[str, str | float] = {}
+    branch_phone: str | None = None
     customer_label: str | None
     order_status: str
     payment_status: str

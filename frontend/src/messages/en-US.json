@@ -381,7 +381,8 @@
       "paid": "Paid.",
       "payAtPickup": "You pay at pickup.",
       "keepLink": "Keep this link to follow your order.",
-      "backToMenu": "Back to the menu"
+      "backToMenu": "Back to the menu",
+      "pickupWhere": "Pick up at"
     }
   },
   "pending": {
@@ -771,7 +772,20 @@
       "code": "Code",
       "closed": "Closed",
       "close": "Close",
-      "open": "Open"
+      "open": "Open",
+      "noAddress": "No address",
+      "phone": "Phone",
+      "street": "Street and number",
+      "streetPlaceholder": "Av. Revolución 1234",
+      "neighborhood": "Neighbourhood (colonia)",
+      "postalCode": "Postal code",
+      "city": "City",
+      "state": "State",
+      "statePick": "Pick the state",
+      "references": "Landmarks",
+      "referencesPlaceholder": "Across from the park, unit 3",
+      "pin": "Location on the map",
+      "pinClear": "Remove the pin"
     },
     "staff": {
       "title": "Staff",
@@ -822,7 +836,9 @@
       "auth_password_too_long": "The password is too long.",
       "auth_password_too_common": "That password is too common. Pick another.",
       "auth_forbidden": "Your role can't make this change.",
-      "generic": "Couldn't save. Check the data and try again."
+      "generic": "Couldn't save. Check the data and try again.",
+      "postalCode": "A postal code has 5 digits.",
+      "phone": "A phone number has 10 digits."
     },
     "online": {
       "title": "Orders from your link",
@@ -1241,5 +1257,12 @@
     "allTime": "All time",
     "byMonthYear": "Orders per month in {year}",
     "noneInYear": "No purchases with their card in {year}."
+  },
+  "maps": {
+    "pickLabel": "Map: tap to place the branch pin",
+    "viewLabel": "Branch map",
+    "pickHint": "Tap the map to place the pin; drag it to adjust. Use + and − to zoom.",
+    "directions": "Directions",
+    "call": "Call"
   }
 }

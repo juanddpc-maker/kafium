@@ -274,3 +274,66 @@ def test_staff_of_another_cafeteria_is_not_found(client: TestClient) -> None:
     assert r.status_code == 404
     names = [s["username"] for s in client.get(f"{ORIGEN}/staff", headers=h2).json()["staff"]]
     assert "cajero" not in names
+
+
+def test_a_branch_keeps_its_address_phone_and_map_pin(client: TestClient) -> None:
+    h = owner(client)
+    code = f"test-{suffix()}"
+    address = {
+        "street": "Av. Revolución 1234",
+        "neighborhood": "Zona Centro",
+        "postal_code": "22000",
+        "city": "Tijuana",
+        "state": "Baja California",
+        "lat": 32.5317,
+        "lng": -117.0382,
+    }
+    body = {
+        "code": code,
+        "name": "Sucursal Mapa",
+        "time_zone": "America/Tijuana",
+        "address": address,
+        "phone": "+52 (664) 123 4567",
+    }
+    assert client.post(f"{CASA}/settings/branches", json=body, headers=h).status_code == 201
+    public = next(
+        b for b in client.get(f"{CASA}/public/profile").json()["branches"] if b["code"] == code
+    )
+    assert public["address"] == address
+    assert public["phone"] == "6641234567"
+
+    branch = next(
+        b for b in client.get(f"{CASA}/settings/branches", headers=h).json() if b["code"] == code
+    )
+    r = client.patch(
+        f"{CASA}/settings/branches/{branch['id']}",
+        json={"version": branch["version"], "address": {"city": "Rosarito"}, "phone": None},
+        headers=h,
+    )
+    assert r.status_code == 204, r.text
+    branch = next(
+        b for b in client.get(f"{CASA}/settings/branches", headers=h).json() if b["code"] == code
+    )
+    assert branch["address"] == {"city": "Rosarito"}
+    assert branch["phone"] is None
+
+    for bad in (
+        {"address": {"postal_code": "123"}},
+        {"address": {"state": "Texas"}},
+        {"address": {"lat": 32.5}},
+        {"address": {"maps_url": "javascript:alert(1)"}},
+        {"phone": "12345"},
+    ):
+        r = client.patch(
+            f"{CASA}/settings/branches/{branch['id']}",
+            json={"version": branch["version"], **bad},
+            headers=h,
+        )
+        assert r.status_code == 422, bad
+    # Closed again so tests that list the demo branches don't see it.
+    r = client.patch(
+        f"{CASA}/settings/branches/{branch['id']}",
+        json={"version": branch["version"], "is_active": False},
+        headers=h,
+    )
+    assert r.status_code == 204, r.text

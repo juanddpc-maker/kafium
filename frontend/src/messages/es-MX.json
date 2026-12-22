@@ -381,7 +381,8 @@
       "paid": "Pagado.",
       "payAtPickup": "Pagas al recoger.",
       "keepLink": "Guarda este link para ver cómo va tu pedido.",
-      "backToMenu": "Volver al menú"
+      "backToMenu": "Volver al menú",
+      "pickupWhere": "Recoges en"
     }
   },
   "pending": {
@@ -771,7 +772,20 @@
       "code": "Código",
       "closed": "Cerrada",
       "close": "Cerrar",
-      "open": "Abrir"
+      "open": "Abrir",
+      "noAddress": "Sin dirección",
+      "phone": "Teléfono",
+      "street": "Calle y número",
+      "streetPlaceholder": "Av. Revolución 1234",
+      "neighborhood": "Colonia",
+      "postalCode": "Código postal",
+      "city": "Ciudad o municipio",
+      "state": "Estado",
+      "statePick": "Elige el estado",
+      "references": "Referencias",
+      "referencesPlaceholder": "Frente al parque, local 3",
+      "pin": "Ubicación en el mapa",
+      "pinClear": "Quitar el pin"
     },
     "staff": {
       "title": "Personal",
@@ -822,7 +836,9 @@
       "auth_password_too_long": "La contraseña es demasiado larga.",
       "auth_password_too_common": "Esa contraseña es muy común. Elige otra.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
-      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
+      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo.",
+      "postalCode": "El código postal tiene 5 números.",
+      "phone": "El teléfono tiene 10 números."
     },
     "online": {
       "title": "Pedidos desde el link",
@@ -1241,5 +1257,12 @@
     "allTime": "Todo",
     "byMonthYear": "Pedidos por mes en {year}",
     "noneInYear": "No compró con su tarjeta en {year}."
+  },
+  "maps": {
+    "pickLabel": "Mapa: toca para poner el pin de la sucursal",
+    "viewLabel": "Mapa de la sucursal",
+    "pickHint": "Toca el mapa para poner el pin; arrástralo para ajustarlo. Usa + y − para acercar.",
+    "directions": "Cómo llegar",
+    "call": "Llamar"
   }
 }

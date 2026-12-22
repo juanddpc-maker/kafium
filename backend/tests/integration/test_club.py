@@ -46,7 +46,7 @@ def product_id(c: TestClient, prefix: str, name: str) -> str:
 
 
 def unique_phone() -> str:
-    return "664" + str(uuid.uuid4().int)[:7]
+    return "664" + str(uuid.uuid4().int)[-7:]
 
 
 def enrol(c: TestClient, h: dict[str, str], name: str = "Cliente Prueba") -> dict:

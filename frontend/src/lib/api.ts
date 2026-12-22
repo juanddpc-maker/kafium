@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { BranchAddress } from "@/lib/branch-address";
+
 /** Base URL for server-side calls from Next.js to the API. */
 export function apiInternalUrl(): string {
   return (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -63,7 +65,13 @@ export type PublicTenantProfile = {
     enabled_locales: string[];
     time_zone: string;
   };
-  branches: { code: string; name: string; time_zone: string }[];
+  branches: {
+    code: string;
+    name: string;
+    time_zone: string;
+    address: BranchAddress;
+    phone: string | null;
+  }[];
 };
 
 export type PublicMenu = {

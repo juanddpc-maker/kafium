@@ -12,10 +12,19 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
 import { useSession } from "@/components/auth/session-gate";
 import { Button } from "@/components/ui/button";
+import { BranchMap, type Pin } from "@/components/maps/branch-map";
+import { type BranchAddress, STATES, formatAddress, formatPhone } from "@/lib/branch-address";
 import { authFetch } from "@/lib/session";
 
 type Colors = { primary: string; secondary: string; accent: string; background: string };
@@ -36,6 +45,15 @@ type Branch = {
   time_zone: string;
   is_active: boolean;
   version: number;
+  address: BranchAddress;
+  phone: string | null;
+};
+type BranchValues = {
+  code: string;
+  name: string;
+  time_zone: string;
+  address: BranchAddress;
+  phone: string | null;
 };
 type Staff = {
   id: string;
@@ -461,6 +479,8 @@ function BranchesCard({
                     version: b.version,
                     name: v.name,
                     time_zone: v.time_zone,
+                    address: v.address,
+                    phone: v.phone,
                   });
                   if (ok) setEditing(null);
                 }}
@@ -484,6 +504,13 @@ function BranchesCard({
                 <p className="text-xs text-muted-foreground">
                   <span className="font-mono">{b.code}</span> · {zoneLabel(b.time_zone)}
                 </p>
+                {formatAddress(b.address) || b.phone ? (
+                  <p className="text-xs text-muted-foreground" data-testid="branch-address">
+                    {[formatAddress(b.address), formatPhone(b.phone)].filter(Boolean).join(" · ")}
+                  </p>
+                ) : (
+                  <p className="text-xs text-warning">{t("branches.noAddress")}</p>
+                )}
               </div>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(b.id)}>
                 {t("edit")}
@@ -542,14 +569,22 @@ function BranchForm({
   zones: string[];
   branch?: Branch;
   busy: boolean;
-  onSubmit: (v: { code: string; name: string; time_zone: string }) => Promise<void>;
+  onSubmit: (v: BranchValues) => Promise<void>;
   onCancel: () => void;
 }) {
   const t = useTranslations("settings");
   const [name, setName] = useState(branch?.name ?? "");
   const [code, setCode] = useState(branch?.code ?? "");
   const [zone, setZone] = useState(branch?.time_zone ?? zones[0] ?? "America/Mexico_City");
+  const [addr, setAddr] = useState<BranchAddress>(branch?.address ?? {});
+  const [phone, setPhone] = useState(branch?.phone ?? "");
   const [error, setError] = useState<string | null>(null);
+  const pin: Pin | null =
+    addr.lat !== undefined && addr.lng !== undefined ? { lat: addr.lat, lng: addr.lng } : null;
+  const field = (key: keyof BranchAddress) => ({
+    value: String(addr[key] ?? ""),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setAddr({ ...addr, [key]: e.target.value }),
+  });
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -557,8 +592,23 @@ function BranchForm({
     const c = code.trim().toLowerCase();
     if (!branch && !/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(c))
       return setError(t("errors.code"));
+    if (addr.postal_code && !/^\d{5}$/.test(addr.postal_code.trim()))
+      return setError(t("errors.postalCode"));
+    const digits = phone.replace(/\D/g, "").replace(/^52(?=\d{10}$)/, "");
+    if (digits && digits.length !== 10) return setError(t("errors.phone"));
     setError(null);
-    void onSubmit({ code: c, name: name.trim(), time_zone: zone });
+    const clean: BranchAddress = {};
+    for (const [k, v] of Object.entries(addr)) {
+      const value = typeof v === "string" ? v.trim() : v;
+      if (value !== "" && value !== undefined) Object.assign(clean, { [k]: value });
+    }
+    void onSubmit({
+      code: c,
+      name: name.trim(),
+      time_zone: zone,
+      address: clean,
+      phone: digits || null,
+    });
   }
 
   return (
@@ -597,8 +647,94 @@ function BranchForm({
         />
       </label>
       <label className={fieldClass}>
+        {t("branches.phone")}
+        <input
+          className={inputClass}
+          value={phone}
+          inputMode="tel"
+          maxLength={20}
+          placeholder="664 123 4567"
+          onChange={(e) => setPhone(e.target.value)}
+          data-testid="branch-phone"
+        />
+      </label>
+      <label className={`${fieldClass} sm:col-span-2`}>
+        {t("branches.street")}
+        <input
+          className={inputClass}
+          maxLength={160}
+          placeholder={t("branches.streetPlaceholder")}
+          {...field("street")}
+          data-testid="branch-street"
+        />
+      </label>
+      <label className={fieldClass}>
+        {t("branches.neighborhood")}
+        <input
+          className={inputClass}
+          maxLength={120}
+          {...field("neighborhood")}
+          data-testid="branch-neighborhood"
+        />
+      </label>
+      <label className={fieldClass}>
+        {t("branches.postalCode")}
+        <input
+          className={inputClass}
+          inputMode="numeric"
+          maxLength={5}
+          {...field("postal_code")}
+          data-testid="branch-postal"
+        />
+      </label>
+      <label className={fieldClass}>
+        {t("branches.city")}
+        <input
+          className={inputClass}
+          maxLength={120}
+          {...field("city")}
+          data-testid="branch-city"
+        />
+      </label>
+      <label className={fieldClass}>
+        {t("branches.state")}
+        <select
+          className={inputClass}
+          value={addr.state ?? ""}
+          onChange={(e) => {
+            const state = e.target.value;
+            setAddr({ ...addr, state: state || undefined });
+            const suggested = STATES[state];
+            if (suggested && zones.includes(suggested)) setZone(suggested);
+          }}
+          data-testid="branch-state"
+        >
+          <option value="">{t("branches.statePick")}</option>
+          {Object.keys(STATES).map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={`${fieldClass} sm:col-span-2`}>
+        {t("branches.references")}
+        <input
+          className={inputClass}
+          maxLength={200}
+          placeholder={t("branches.referencesPlaceholder")}
+          {...field("references")}
+          data-testid="branch-references"
+        />
+      </label>
+      <label className={fieldClass}>
         {t("profile.timeZone")}
-        <select className={inputClass} value={zone} onChange={(e) => setZone(e.target.value)}>
+        <select
+          className={inputClass}
+          value={zone}
+          onChange={(e) => setZone(e.target.value)}
+          data-testid="branch-zone"
+        >
           {zones.map((z) => (
             <option key={z} value={z}>
               {t(`zones.${z.replace("America/", "")}`)}
@@ -606,6 +742,27 @@ function BranchForm({
           ))}
         </select>
       </label>
+      <div className="flex flex-col gap-1 sm:col-span-3">
+        <span className="text-sm">{t("branches.pin")}</span>
+        <BranchMap pin={pin} onPick={(p) => setAddr((a) => ({ ...a, lat: p.lat, lng: p.lng }))} />
+        {pin ? (
+          <button
+            type="button"
+            className="w-fit text-xs text-muted-foreground underline"
+            onClick={() =>
+              setAddr((a) => {
+                const next = { ...a };
+                delete next.lat;
+                delete next.lng;
+                return next;
+              })
+            }
+            data-testid="branch-pin-clear"
+          >
+            {t("branches.pinClear")}
+          </button>
+        ) : null}
+      </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive sm:col-span-3">
           {error}
