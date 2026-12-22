@@ -63,6 +63,8 @@ def test_habits_show_the_usual_day_and_time(
 
     habits = client.get(url).json()
     assert habits["orders"] == 4
+    assert habits["spent_minor"] == 4 * concha["price_minor"]
+    assert habits["rewards_redeemed"] == 0 and habits["last_reward_at"] is None
     assert habits["by_weekday"] == [0, 1, 0, 0, 0, 3, 0]
     assert habits["by_daypart"] == {"morning": 3, "afternoon": 0, "evening": 1}
     assert habits["top_weekday"] == 5 and habits["top_daypart"] == "morning"

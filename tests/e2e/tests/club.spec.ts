@@ -92,6 +92,8 @@ test("register a customer, open their card, earn stamps and redeem a free drink"
   await expect(habits.getByTestId("habits-summary")).toContainText("2 pedidos");
   await expect(habits.getByTestId("habits-weekday")).toContainText("2");
   await expect(habits.getByTestId("habits-daypart")).toContainText("100 %");
+  await expect(habits.getByTestId("habits-kpi-rewards")).toHaveText("1");
+  await expect(habits.getByTestId("habits-kpi-orders")).toHaveText("2");
   await habits.getByTestId("habits-close").click();
   await expect(habits).not.toBeVisible();
 });

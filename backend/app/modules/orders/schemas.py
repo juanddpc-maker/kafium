@@ -248,3 +248,8 @@ class CustomerHabits(BaseModel):
     by_month: list[tuple[str, int]]
     top_weekday: int | None
     top_daypart: str | None
+    currency: str = "MXN"
+    spent_minor: int = 0
+    # Full cards redeemed so far, and when the last one was.
+    rewards_redeemed: int = 0
+    last_reward_at: str | None = None

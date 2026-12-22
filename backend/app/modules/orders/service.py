@@ -682,7 +682,25 @@ def customer_habits(user: AuthenticatedUser, customer_id: str) -> CustomerHabits
         ).one_or_none()
         if found is None:
             raise not_found
-        return _habits(s, cid)
+        habits = _habits(s, cid)
+        extra = s.execute(
+            text(
+                "SELECT (SELECT COALESCE(sum(total_minor), 0) FROM kafium.orders "
+                "WHERE customer_id = :id AND order_status <> 'CANCELLED') AS spent, "
+                "(SELECT COALESCE(max(a.rewards_redeemed), 0) FROM kafium.loyalty_accounts a "
+                "WHERE a.customer_id = :id) AS rewards, "
+                "(SELECT max(t.created_at) FROM kafium.loyalty_transactions t "
+                "JOIN kafium.loyalty_accounts a ON a.id = t.account_id "
+                "WHERE a.customer_id = :id AND t.type = 'REDEEM') AS last_at, "
+                "(SELECT currency FROM kafium.tenant_settings) AS currency"
+            ),
+            {"id": cid},
+        ).one()
+    habits.currency = extra.currency
+    habits.spent_minor = int(extra.spent)
+    habits.rewards_redeemed = int(extra.rewards)
+    habits.last_reward_at = extra.last_at.isoformat() if extra.last_at else None
+    return habits
 
 
 def customer_activity(user: AuthenticatedUser, customer_id: str) -> CustomerActivity:

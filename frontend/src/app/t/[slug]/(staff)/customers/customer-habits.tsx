@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
+import { formatMoney } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 
 type Habits = {
@@ -14,6 +15,10 @@ type Habits = {
   by_month: [string, number][];
   top_weekday: number | null;
   top_daypart: "morning" | "afternoon" | "evening" | null;
+  currency: string;
+  spent_minor: number;
+  rewards_redeemed: number;
+  last_reward_at: string | null;
 };
 
 const DAYPARTS = ["morning", "afternoon", "evening"] as const;
@@ -68,6 +73,28 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
   if (!habits) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
 
   const usual = sentence(habits.top_weekday, habits.top_daypart);
+  const money = (minor: number) => formatMoney(minor, habits.currency, locale);
+  const kpis: { label: string; value: string; hint?: string; testid: string }[] = [
+    {
+      label: t("kpi.rewards"),
+      value: String(habits.rewards_redeemed),
+      testid: "habits-kpi-rewards",
+      hint: habits.last_reward_at
+        ? t("kpi.lastReward", {
+            date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+              new Date(habits.last_reward_at),
+            ),
+          })
+        : t("kpi.noReward"),
+    },
+    { label: t("kpi.orders"), value: String(habits.orders), testid: "habits-kpi-orders" },
+    { label: t("kpi.spent"), value: money(habits.spent_minor), testid: "habits-kpi-spent" },
+    {
+      label: t("kpi.avgTicket"),
+      value: money(habits.orders ? Math.round(habits.spent_minor / habits.orders) : 0),
+      testid: "habits-kpi-avg",
+    },
+  ];
   const maxDay = Math.max(1, ...habits.by_weekday);
   const maxMonth = Math.max(1, ...habits.by_month.map(([, n]) => n));
   const month = (key: string, style: "short" | "narrow") =>
@@ -77,6 +104,17 @@ export function CustomerHabits({ customerId }: { customerId: string }) {
 
   return (
     <section className="flex flex-col gap-4" data-testid="customer-habits">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="habits-kpis">
+        {kpis.map((k) => (
+          <div key={k.testid} className="rounded-xl bg-muted/60 p-4">
+            <dt className="text-sm text-muted-foreground">{k.label}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums" data-testid={k.testid}>
+              {k.value}
+            </dd>
+            {k.hint ? <dd className="mt-0.5 text-xs text-muted-foreground">{k.hint}</dd> : null}
+          </div>
+        ))}
+      </dl>
       <div>
         <p className="text-base text-muted-foreground" data-testid="habits-summary">
           {habits.orders === 0 ? t("none") : (usual ?? t("noPattern", { count: habits.orders }))}

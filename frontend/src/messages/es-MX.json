@@ -945,6 +945,14 @@
     "byMonth": "Pedidos por mes (últimos 12)",
     "orders": "{count, plural, one {# pedido} other {# pedidos}}",
     "dialogTitle": "Cuándo viene {name}",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "kpi": {
+      "rewards": "Tarjetas canjeadas",
+      "orders": "Pedidos",
+      "spent": "Ha gastado",
+      "avgTicket": "Ticket promedio",
+      "lastReward": "Último canje: {date}",
+      "noReward": "Aún sin canjes"
+    }
   }
 }

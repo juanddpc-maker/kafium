@@ -945,6 +945,14 @@
     "byMonth": "Orders per month (last 12)",
     "orders": "{count, plural, one {# order} other {# orders}}",
     "dialogTitle": "When {name} comes",
-    "close": "Close"
+    "close": "Close",
+    "kpi": {
+      "rewards": "Cards redeemed",
+      "orders": "Orders",
+      "spent": "Spent",
+      "avgTicket": "Average ticket",
+      "lastReward": "Last redeemed: {date}",
+      "noReward": "None redeemed yet"
+    }
   }
 }
