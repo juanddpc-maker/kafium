@@ -7,7 +7,7 @@ async function signIn(page: Page, username: string, password: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-test("cashier opens the drawer, sells in cash and closes it", async ({ page }) => {
+test("cashier opens the drawer, sells in cash and closes it", async ({ page, browser }) => {
   await signIn(page, "cajero", "Cajero-Demo-2026");
   await expect(page).toHaveURL(/\/pos$/);
   await page.getByTestId("branch-picker").selectOption({ label: "Otay" });
@@ -41,6 +41,32 @@ test("cashier opens the drawer, sells in cash and closes it", async ({ page }) =
   // A cashier sees the drawer but not the sales or customer reports.
   await expect(page.getByTestId("sales-report")).toHaveCount(0);
   await expect(page.getByTestId("customers-report")).toHaveCount(0);
+  await expect(page.getByTestId("cash-history-report")).toHaveCount(0);
+
+  // The owner finds that corte among the past ones, with its orders.
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, "admin", "CasaCafe-Demo-2026");
+  await expect(owner).toHaveURL(/\/admin$/);
+  await owner.goto("/t/casacafe/reports");
+  const history = owner.getByTestId("cash-history-report");
+  await history.getByTestId("cash-only-diff").check();
+  const row = history.getByTestId("cash-history-row").first();
+  await expect(row).toContainText("Faltan $3.00");
+  await row.click();
+  const detail = owner.getByTestId("cash-detail");
+  await expect(detail.getByTestId("detail-difference")).toHaveText("Faltan $3.00");
+  await expect(detail.getByTestId("cash-detail-orders")).toContainText("#");
+  await expect(detail).toContainText("El corte no se modifica");
+  // The manager records that the $3 turned up: the corte stays, the correction is added.
+  await detail.getByTestId("correction-amount").fill("3");
+  await detail.getByTestId("correction-reason").fill("Estaban en el sobre");
+  await detail.getByTestId("correction-save").click();
+  await expect(detail.getByTestId("cash-corrections")).toContainText("Estaban en el sobre");
+  await expect(detail.getByTestId("detail-difference")).toHaveText("Faltan $3.00");
+  await expect(detail.getByTestId("detail-adjusted")).toHaveText("Exacto");
+  await owner.keyboard.press("Escape");
+  await expect(detail).not.toBeVisible();
+  await expect(row.getByTestId("cash-corrected")).toContainText("-$3.00");
 });
 
 test("the owner sees sales by day, product and payment method", async ({ page }) => {

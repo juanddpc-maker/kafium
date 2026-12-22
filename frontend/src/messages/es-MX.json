@@ -764,6 +764,70 @@
       "from": "Desde",
       "to": "Hasta",
       "maxYear": "Hasta un año por consulta"
+    },
+    "cashHistory": {
+      "title": "Cortes de caja anteriores",
+      "desc": "Un corte cerrado no se edita ni se borra.",
+      "range": "Periodo",
+      "ranges": {
+        "30d": "30 días",
+        "month": "Este mes",
+        "lastYear": "Año pasado",
+        "custom": "Elegir fechas"
+      },
+      "allBranches": "Todas las sucursales",
+      "onlyDiff": "Solo con diferencia",
+      "export": "Exportar CSV",
+      "loadError": "No pudimos cargar los cortes.",
+      "empty": "No hay cortes cerrados en este periodo.",
+      "count": "Cortes",
+      "totalDifference": "Diferencia total (corregida)",
+      "exact": "Exacto",
+      "short": "Faltan {amount}",
+      "over": "Sobran {amount}",
+      "truncated": "Se muestran los 100 más recientes. Elige un periodo más corto para ver el resto.",
+      "detailTitle": "Detalle del corte",
+      "close": "Cerrar",
+      "orders": "{count, plural, one {# pedido cobrado} other {# pedidos cobrados}} en este turno",
+      "noOrders": "No hubo cobros en este turno.",
+      "readOnly": "El corte no se modifica. Las correcciones quedan registradas aparte, con quién y cuándo.",
+      "col": {
+        "branch": "Sucursal",
+        "openedAt": "Apertura",
+        "openedBy": "Abrió",
+        "closedAt": "Cierre",
+        "closedBy": "Cerró",
+        "float": "Fondo inicial",
+        "cash": "Efectivo",
+        "card": "Tarjeta",
+        "orders": "Pedidos",
+        "expected": "Debía haber",
+        "counted": "Contado",
+        "difference": "Diferencia",
+        "note": "Nota",
+        "order": "Pedido",
+        "time": "Hora",
+        "corrections": "Correcciones",
+        "adjusted": "Diferencia corregida"
+      },
+      "corrected": "Antes: {amount}",
+      "corrections": {
+        "title": "Correcciones",
+        "none": "Sin correcciones.",
+        "help": "Si después apareció o faltó dinero, regístralo aquí con el motivo. El corte original no cambia.",
+        "kind": "Tipo",
+        "add": "Sumar al contado",
+        "subtract": "Restar al contado",
+        "amount": "Monto",
+        "reason": "Motivo",
+        "reasonPlaceholder": "Motivo",
+        "save": "Agregar corrección",
+        "errors": {
+          "amount": "Escribe un monto mayor a 0.",
+          "reason": "Escribe el motivo.",
+          "generic": "No pudimos guardar la corrección. Intenta de nuevo."
+        }
+      }
     }
   },
   "stock": {

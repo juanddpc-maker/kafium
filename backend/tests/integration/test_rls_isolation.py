@@ -39,6 +39,7 @@ TENANT_TABLES = [
     "cash_sessions",
     "supplies",
     "inventory_movements",
+    "cash_corrections",
 ]
 ALL_TABLES = ["tenants", *TENANT_TABLES]
 
