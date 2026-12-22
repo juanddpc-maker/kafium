@@ -162,16 +162,27 @@
         "tenant_reactivated": "Reactivada",
         "tenant_archived": "Archivada",
         "tenant_restored": "Restaurada",
-        "tenant_owner_password_reset": "Contraseña restablecida"
+        "tenant_owner_password_reset": "Contraseña restablecida",
+        "tenant_slug_changed": "Dirección cambiada"
       },
       "errors": {
         "load": "No pudimos cargar esta cafetería.",
         "generic": "No se pudo completar. Intenta de nuevo.",
         "control_confirm_slug": "La dirección escrita no coincide.",
         "control_reason_required": "Escribe el motivo.",
-        "control_status_invalid": "Ese cambio de estado no se puede hacer."
+        "control_status_invalid": "Ese cambio de estado no se puede hacer.",
+        "control_slug_invalid": "Esa dirección no es válida.",
+        "control_slug_taken": "Esa dirección ya la usa otra cafetería.",
+        "control_slug_same": "Ya es su dirección."
       },
-      "noAudit": "Sin cambios registrados desde Kafium Control."
+      "noAudit": "Sin cambios registrados desde Kafium Control.",
+      "addressTitle": "Dirección",
+      "oldAddresses": "Direcciones anteriores (llevan a la nueva): {list}",
+      "changeAddress": "Cambiar dirección",
+      "newAddress": "Dirección nueva (minúsculas, números y guiones)",
+      "addressConfirmLabel": "Escribe {slug} para confirmar",
+      "addressHint": "La dirección vieja seguirá llevando a la nueva. El personal tendrá que volver a iniciar sesión.",
+      "addressSave": "Cambiar dirección"
     }
   },
   "notFound": {

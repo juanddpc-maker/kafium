@@ -121,6 +121,13 @@ class ControlTenantPatch(BaseModel):
     _n = field_validator("commercial_name", "legal_name")(_clean_name)
 
 
+class ControlSlugIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_slug: str = Field(min_length=3, max_length=40)
+    confirm_slug: str = Field(max_length=40)
+
+
 class ControlTenantStatusIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -169,6 +176,7 @@ class AuditEntry(BaseModel):
 
 class ControlTenantDetail(BaseModel):
     slug: str
+    old_slugs: list[str]
     legal_name: str
     commercial_name: str
     status: str

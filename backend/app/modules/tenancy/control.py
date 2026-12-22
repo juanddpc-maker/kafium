@@ -27,6 +27,7 @@ from app.modules.identity.service import AuthenticatedUser, normalize_username
 from app.modules.tenancy.roles import ensure_system_roles
 from app.modules.tenancy.schemas import (
     AuditEntry,
+    ControlSlugIn,
     ControlTenantDetail,
     ControlTenantIn,
     ControlTenantPatch,
@@ -89,13 +90,28 @@ def temporary_password() -> str:
     return f"Kf-{words[:6]}-{words[6:12]}-{words[12:16]}"
 
 
+def _slug_taken(s: Session, slug: str, owner_id: uuid.UUID | None = None) -> bool:
+    """In use by a cafeteria, or kept as another cafeteria's old address."""
+    return (
+        s.execute(
+            text(
+                "SELECT 1 FROM kafium.tenants WHERE slug = :s UNION ALL "
+                "SELECT 1 FROM kafium.tenant_slug_aliases WHERE slug = :s "
+                "AND tenant_id IS DISTINCT FROM :owner"
+            ),
+            {"s": slug, "owner": owner_id},
+        ).first()
+        is not None
+    )
+
+
 def check_slug(user: AuthenticatedUser, slug: str) -> SlugCheck:
     slug = slug.strip().lower()
     if not SLUG.match(slug) or slug in RESERVED:
         return SlugCheck(slug=slug, available=False, reason="invalid")
     with tenant_tx(_platform(user)) as s:
-        taken = s.execute(text("SELECT 1 FROM kafium.tenants WHERE slug = :s"), {"s": slug}).first()
-    return SlugCheck(slug=slug, available=taken is None, reason="taken" if taken else None)
+        taken = _slug_taken(s, slug)
+    return SlugCheck(slug=slug, available=not taken, reason="taken" if taken else None)
 
 
 def _tenant_row(s: Session, slug: str) -> Any:
@@ -123,6 +139,15 @@ def tenant_detail(user: AuthenticatedUser, slug: str) -> ControlTenantDetail:
             ),
             {"t": t.id},
         ).all()
+        old_slugs = list(
+            s.execute(
+                text(
+                    "SELECT slug FROM kafium.tenant_slug_aliases WHERE tenant_id = :id "
+                    "ORDER BY created_at DESC"
+                ),
+                {"id": t.id},
+            ).scalars()
+        )
     with tenant_tx(_system(t.id, user)) as s:
         branches = s.execute(
             text(
@@ -148,6 +173,7 @@ def tenant_detail(user: AuthenticatedUser, slug: str) -> ControlTenantDetail:
         ).one()
     return ControlTenantDetail(
         slug=t.slug,
+        old_slugs=old_slugs,
         legal_name=t.legal_name,
         commercial_name=t.commercial_name,
         status=t.status,
@@ -281,6 +307,39 @@ def update_tenant(
             )
             _audit(s, user, t.id, "tenant.updated", **changes)
     return tenant_detail(user, slug)
+
+
+def change_slug(user: AuthenticatedUser, slug: str, body: ControlSlugIn) -> ControlTenantDetail:
+    """New address; the old one is kept as an alias so its links keep working."""
+    new = body.new_slug.strip().lower()
+    if not SLUG.match(new) or new in RESERVED:
+        raise _problem(422, "control.slug_invalid", "That address is not valid")
+    try:
+        with tenant_tx(_platform(user)) as s:
+            t = _tenant_row(s, slug)
+            if (body.confirm_slug or "").strip().lower() != t.slug:
+                raise _problem(422, "control.confirm_slug", "Type the current address to change it")
+            if new == t.slug:
+                raise _problem(422, "control.slug_same", "That is already its address")
+            if _slug_taken(s, new, t.id):
+                raise _problem(409, "control.slug_taken", "That address is taken")
+            # Taking back one of its own old addresses: it stops being an alias.
+            s.execute(
+                text("DELETE FROM kafium.tenant_slug_aliases WHERE slug = :s AND tenant_id = :id"),
+                {"s": new, "id": t.id},
+            )
+            s.execute(
+                text("UPDATE kafium.tenants SET slug = :new WHERE id = :id"),
+                {"new": new, "id": t.id},
+            )
+            s.execute(
+                text("INSERT INTO kafium.tenant_slug_aliases (slug, tenant_id) VALUES (:s, :id)"),
+                {"s": t.slug, "id": t.id},
+            )
+            _audit(s, user, t.id, "tenant.slug_changed", before=t.slug, after=new)
+    except IntegrityError as exc:
+        raise _problem(409, "control.slug_taken", "That address is taken") from exc
+    return tenant_detail(user, new)
 
 
 def change_status(

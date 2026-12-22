@@ -198,3 +198,49 @@ def test_platform_audit_log_is_append_only_and_platform_only(app_engine: Engine)
         with pytest.raises(sqlalchemy.exc.DBAPIError):
             with tenant_tx(DbContext(scope=Scope.PLATFORM), app_engine) as s:
                 s.execute(text(stmt))
+
+
+def test_changing_the_address_keeps_the_old_one_leading_to_the_new(client: TestClient) -> None:
+    h = control(client)
+    old = new_cafe(client, h)["slug"]
+    new = f"nueva-{uuid.uuid4().hex[:8]}"
+    path = f"{CONTROL}/tenants/{old}/slug"
+
+    # The current address must be typed back, and the new one must be free and valid.
+    r = client.post(path, json={"new_slug": new, "confirm_slug": "otra"}, headers=h)
+    assert r.json()["code"] == "control.confirm_slug"
+    for bad, code in (("casacafe", "control.slug_taken"), ("Con Espacios", "control.slug_invalid")):
+        r = client.post(path, json={"new_slug": bad, "confirm_slug": old}, headers=h)
+        assert r.json()["code"] == code, r.text
+
+    r = client.post(path, json={"new_slug": new, "confirm_slug": old}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["slug"] == new
+    assert r.json()["old_slugs"] == [old]
+    assert r.json()["audit"][0]["action"] == "tenant.slug_changed"
+
+    # Public API: the new address works; the old one names the new one.
+    assert client.get(f"/api/v1/t/{new}/public/profile").status_code == 200
+    moved = client.get(f"/api/v1/t/{old}/public/profile")
+    assert moved.status_code == 404
+    assert moved.json()["code"] == "tenant.moved"
+    assert moved.headers["X-Kafium-Tenant-Slug"] == new
+
+    # Nobody else can take the old address; the cafeteria itself can take it back.
+    assert not client.get(f"{CONTROL}/tenants/slug-check", params={"slug": old}, headers=h).json()[
+        "available"
+    ]
+    back = client.post(
+        f"{CONTROL}/tenants/{new}/slug", json={"new_slug": old, "confirm_slug": new}, headers=h
+    )
+    assert back.status_code == 200, back.text
+    assert back.json()["slug"] == old
+    assert back.json()["old_slugs"] == [new]
+
+
+def test_slug_aliases_are_platform_only(app_engine: Engine) -> None:
+    with tenant_tx(DbContext(scope=Scope.PLATFORM), app_engine) as s:
+        assert s.execute(text("SELECT count(*) FROM kafium.tenant_slug_aliases")).scalar_one() > 0
+    some_tenant = uuid.uuid4()
+    with tenant_tx(DbContext(scope=Scope.TENANT, tenant_id=some_tenant), app_engine) as s:
+        assert s.execute(text("SELECT count(*) FROM kafium.tenant_slug_aliases")).scalar_one() == 0

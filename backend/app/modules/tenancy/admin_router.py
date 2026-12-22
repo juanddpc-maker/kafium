@@ -20,6 +20,7 @@ from app.modules.tenancy import control
 from app.modules.tenancy.schemas import (
     AdminOverview,
     BranchOut,
+    ControlSlugIn,
     ControlTenantDetail,
     ControlTenantIn,
     ControlTenantOut,
@@ -116,6 +117,14 @@ def update_tenant(
     slug: str, body: ControlTenantPatch, user: ControlWriter, _: CsrfProtected
 ) -> ControlTenantDetail:
     return control.update_tenant(user, slug, body)
+
+
+@control_router.post("/tenants/{slug}/slug", response_model=ControlTenantDetail)
+def change_slug(
+    slug: str, body: ControlSlugIn, user: ControlWriter, _: CsrfProtected
+) -> ControlTenantDetail:
+    """New address (current one typed back); the old one keeps redirecting."""
+    return control.change_slug(user, slug, body)
 
 
 @control_router.post("/tenants/{slug}/status", response_model=ControlTenantDetail)

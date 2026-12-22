@@ -162,16 +162,27 @@
         "tenant_reactivated": "Reactivated",
         "tenant_archived": "Archived",
         "tenant_restored": "Restored",
-        "tenant_owner_password_reset": "Password reset"
+        "tenant_owner_password_reset": "Password reset",
+        "tenant_slug_changed": "Address changed"
       },
       "errors": {
         "load": "We couldn't load this cafeteria.",
         "generic": "Couldn't complete it. Try again.",
         "control_confirm_slug": "The address you typed doesn't match.",
         "control_reason_required": "Enter the reason.",
-        "control_status_invalid": "That status change isn't allowed."
+        "control_status_invalid": "That status change isn't allowed.",
+        "control_slug_invalid": "That address is not valid.",
+        "control_slug_taken": "Another cafeteria already uses that address.",
+        "control_slug_same": "That is already its address."
       },
-      "noAudit": "No changes recorded from Kafium Control."
+      "noAudit": "No changes recorded from Kafium Control.",
+      "addressTitle": "Address",
+      "oldAddresses": "Previous addresses (they lead to the new one): {list}",
+      "changeAddress": "Change address",
+      "newAddress": "New address (lowercase, numbers and hyphens)",
+      "addressConfirmLabel": "Type {slug} to confirm",
+      "addressHint": "The old address will keep leading to the new one. Staff will have to sign in again.",
+      "addressSave": "Change address"
     }
   },
   "notFound": {

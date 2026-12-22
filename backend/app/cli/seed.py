@@ -290,20 +290,25 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
     platform = DbContext(scope=Scope.PLATFORM, actor_type=ActorType.SYSTEM)
     for t in DEMO_TENANTS:
         with tenant_tx(platform, engine) as s:
-            inserted = s.execute(
+            # A demo cafeteria whose address was changed in Kafium Control is found
+            # by its old address, so it is updated instead of created again.
+            existing = s.execute(
                 text(
-                    "INSERT INTO kafium.tenants (slug, legal_name, commercial_name, status) "
-                    "VALUES (:slug, :legal, :name, 'ACTIVE') "
-                    "ON CONFLICT (slug) DO NOTHING RETURNING id"
+                    "SELECT id FROM kafium.tenants WHERE slug = :slug UNION ALL "
+                    "SELECT tenant_id FROM kafium.tenant_slug_aliases WHERE slug = :slug LIMIT 1"
                 ),
-                {"slug": t.slug, "legal": t.legal_name, "name": t.commercial_name},
+                {"slug": t.slug},
             ).scalar_one_or_none()
-            tenant_id: uuid.UUID = (
-                inserted
-                or s.execute(
-                    text("SELECT id FROM kafium.tenants WHERE slug = :slug"), {"slug": t.slug}
+            inserted = None
+            if existing is None:
+                inserted = s.execute(
+                    text(
+                        "INSERT INTO kafium.tenants (slug, legal_name, commercial_name, status) "
+                        "VALUES (:slug, :legal, :name, 'ACTIVE') RETURNING id"
+                    ),
+                    {"slug": t.slug, "legal": t.legal_name, "name": t.commercial_name},
                 ).scalar_one()
-            )
+            tenant_id: uuid.UUID = inserted or existing
             created["tenants"] += 1 if inserted else 0
             s.execute(
                 text(

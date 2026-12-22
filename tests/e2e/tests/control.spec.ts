@@ -58,4 +58,19 @@ test("Kafium Control creates a cafeteria, its owner signs in, then it is suspend
   await expect(detail.getByTestId("tenant-status")).toHaveText("Activa");
   await expect(detail.getByTestId("tenant-audit")).toContainText("Restaurada");
   await expect(detail.getByTestId("tenant-audit")).toContainText("Suspendida");
+
+  // Change its address: the old menu link lands on the same page under the new one.
+  const moved = `brisa-${suffix}`;
+  await detail.getByTestId("tenant-address-change").click();
+  await detail.getByTestId("tenant-address-new").fill(moved);
+  await expect(detail.getByTestId("tenant-address-save")).toBeDisabled();
+  await detail.getByTestId("tenant-address-confirm").fill(slug);
+  await detail.getByTestId("tenant-address-save").click();
+  await expect(page).toHaveURL(new RegExp(`/control/tenants/${moved}$`));
+  await expect(detail.getByTestId("tenant-address-current")).toHaveText(`/t/${moved}`);
+  await expect(detail.getByTestId("tenant-address-old")).toContainText(`/t/${slug}`);
+  await expect(detail.getByTestId("tenant-audit")).toContainText("Dirección cambiada");
+  await visitor.goto(`/t/${slug}/menu`);
+  await expect(visitor).toHaveURL(new RegExp(`/t/${moved}/menu$`));
+  await expect(visitor.getByText(`Café Brisa ${suffix}`).first()).toBeVisible();
 });

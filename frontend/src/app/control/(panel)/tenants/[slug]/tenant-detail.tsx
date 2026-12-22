@@ -2,6 +2,7 @@
 
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -13,6 +14,7 @@ import { SecretOnce, statusClass } from "../../tenants-table";
 
 type Detail = {
   slug: string;
+  old_slugs: string[];
   legal_name: string;
   commercial_name: string;
   status: "ACTIVE" | "PENDING" | "SUSPENDED" | "ARCHIVED";
@@ -52,6 +54,9 @@ export function TenantDetail({ slug }: { slug: string }) {
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState("");
   const [mode, setMode] = useState<"suspend" | "archive" | null>(null);
+  const [newSlug, setNewSlug] = useState<string | null>(null);
+  const [slugConfirm, setSlugConfirm] = useState("");
+  const router = useRouter();
 
   const path = `/tenants/${encodeURIComponent(slug)}`;
   useEffect(() => {
@@ -84,6 +89,9 @@ export function TenantDetail({ slug }: { slug: string }) {
             "control.confirm_slug",
             "control.reason_required",
             "control.status_invalid",
+            "control.slug_invalid",
+            "control.slug_taken",
+            "control.slug_same",
           ];
           setError(
             known.includes(code) ? t(`errors.${code.replaceAll(".", "_")}`) : t("errors.generic"),
@@ -134,6 +142,20 @@ export function TenantDetail({ slug }: { slug: string }) {
     if (d) {
       setDetail(d as Detail);
       setName(null);
+    }
+  }
+  async function moveSlug(e: FormEvent) {
+    e.preventDefault();
+    if (!newSlug?.trim()) return;
+    const d = await send("/slug", "POST", {
+      new_slug: newSlug.trim().toLowerCase(),
+      confirm_slug: slugConfirm.trim(),
+    });
+    if (d) {
+      setDetail(d as Detail);
+      setNewSlug(null);
+      setSlugConfirm("");
+      router.replace(`/control/tenants/${encodeURIComponent(String(d.slug))}`);
     }
   }
   async function resetPassword(username: string) {
@@ -250,6 +272,70 @@ export function TenantDetail({ slug }: { slug: string }) {
             />
             <p className="text-xs text-muted-foreground">{t("passwordOnce")}</p>
           </div>
+        ) : null}
+      </section>
+
+      <section
+        className="rounded-xl border border-border bg-background p-5 shadow-sm"
+        data-testid="tenant-address"
+      >
+        <h2 className="mb-3 font-semibold">{t("addressTitle")}</h2>
+        <p className="font-mono text-sm" data-testid="tenant-address-current">
+          /t/{detail.slug}
+        </p>
+        {detail.old_slugs.length > 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="tenant-address-old">
+            {t("oldAddresses", { list: detail.old_slugs.map((o) => `/t/${o}`).join(", ") })}
+          </p>
+        ) : null}
+        {canWrite && newSlug === null ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => setNewSlug("")}
+            data-testid="tenant-address-change"
+          >
+            {t("changeAddress")}
+          </Button>
+        ) : null}
+        {newSlug !== null ? (
+          <form onSubmit={moveSlug} className="mt-3 flex max-w-md flex-col gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              {t("newAddress")}
+              <input
+                className={`${inputClass} font-mono`}
+                value={newSlug}
+                maxLength={40}
+                onChange={(e) =>
+                  setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                }
+                data-testid="tenant-address-new"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("addressConfirmLabel", { slug: detail.slug })}
+              <input
+                className={`${inputClass} font-mono`}
+                value={slugConfirm}
+                maxLength={40}
+                onChange={(e) => setSlugConfirm(e.target.value)}
+                data-testid="tenant-address-confirm"
+              />
+            </label>
+            <p className="text-sm text-muted-foreground">{t("addressHint")}</p>
+            <div className="flex gap-2">
+              <Button
+                disabled={busy || slugConfirm.trim() !== detail.slug || newSlug.length < 3}
+                data-testid="tenant-address-save"
+              >
+                {t("addressSave")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setNewSlug(null)}>
+                {t("cancel")}
+              </Button>
+            </div>
+          </form>
         ) : null}
       </section>
 
