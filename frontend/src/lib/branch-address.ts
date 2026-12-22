@@ -59,3 +59,39 @@ export function formatPhone(p: string | null | undefined): string {
   if (!p) return "";
   return p.length === 10 ? `${p.slice(0, 3)} ${p.slice(3, 6)} ${p.slice(6)}` : p;
 }
+
+/** Roughly the middle of each state, to frame the map before a pin is placed. */
+export const STATE_CENTERS: Record<string, [number, number]> = {
+  Aguascalientes: [21.88, -102.29],
+  "Baja California": [32.4, -116.4],
+  "Baja California Sur": [24.14, -110.31],
+  Campeche: [19.83, -90.53],
+  Chiapas: [16.75, -93.12],
+  Chihuahua: [28.63, -106.07],
+  "Ciudad de México": [19.43, -99.13],
+  Coahuila: [25.42, -101.0],
+  Colima: [19.24, -103.72],
+  Durango: [24.02, -104.66],
+  "Estado de México": [19.29, -99.65],
+  Guanajuato: [21.02, -101.26],
+  Guerrero: [17.55, -99.5],
+  Hidalgo: [20.1, -98.76],
+  Jalisco: [20.67, -103.35],
+  Michoacán: [19.7, -101.19],
+  Morelos: [18.92, -99.23],
+  Nayarit: [21.5, -104.89],
+  "Nuevo León": [25.67, -100.31],
+  Oaxaca: [17.07, -96.72],
+  Puebla: [19.04, -98.21],
+  Querétaro: [20.59, -100.39],
+  "Quintana Roo": [21.16, -86.85],
+  "San Luis Potosí": [22.15, -100.98],
+  Sinaloa: [24.81, -107.39],
+  Sonora: [29.07, -110.96],
+  Tabasco: [17.99, -92.93],
+  Tamaulipas: [23.74, -99.15],
+  Tlaxcala: [19.32, -98.24],
+  Veracruz: [19.18, -96.14],
+  Yucatán: [20.97, -89.62],
+  Zacatecas: [22.77, -102.58],
+};

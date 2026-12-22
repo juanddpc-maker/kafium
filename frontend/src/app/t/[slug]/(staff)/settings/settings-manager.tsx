@@ -24,7 +24,13 @@ import {
 import { useSession } from "@/components/auth/session-gate";
 import { Button } from "@/components/ui/button";
 import { BranchMap, type Pin } from "@/components/maps/branch-map";
-import { type BranchAddress, STATES, formatAddress, formatPhone } from "@/lib/branch-address";
+import {
+  type BranchAddress,
+  STATE_CENTERS,
+  STATES,
+  formatAddress,
+  formatPhone,
+} from "@/lib/branch-address";
 import { authFetch } from "@/lib/session";
 
 type Colors = { primary: string; secondary: string; accent: string; background: string };
@@ -744,7 +750,11 @@ function BranchForm({
       </label>
       <div className="flex flex-col gap-1 sm:col-span-3">
         <span className="text-sm">{t("branches.pin")}</span>
-        <BranchMap pin={pin} onPick={(p) => setAddr((a) => ({ ...a, lat: p.lat, lng: p.lng }))} />
+        <BranchMap
+          pin={pin}
+          focus={addr.state ? (STATE_CENTERS[addr.state] ?? null) : null}
+          onPick={(p) => setAddr((a) => ({ ...a, lat: p.lat, lng: p.lng }))}
+        />
         {pin ? (
           <button
             type="button"

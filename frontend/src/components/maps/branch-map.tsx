@@ -21,10 +21,13 @@ const MEXICO: [number, number] = [23.6, -102.5];
 export function BranchMap({
   pin,
   onPick,
+  focus,
   className,
   testid = "branch-map",
 }: {
   pin: Pin | null;
+  /** Where to look while there is no pin (e.g. the chosen state's capital). */
+  focus?: [number, number] | null;
   onPick?: (pin: Pin) => void;
   className?: string;
   testid?: string;
@@ -37,6 +40,7 @@ export function BranchMap({
   const place = useRef<(p: Pin) => void>(() => {});
   // The latest pin, for when the map finishes loading.
   const pinRef = useRef(pin);
+  const focusRef = useRef(focus);
 
   useEffect(() => {
     pick.current = onPick;
@@ -81,7 +85,7 @@ export function BranchMap({
       if (pinRef.current) {
         place.current(pinRef.current);
         m.setView([pinRef.current.lat, pinRef.current.lng], 16);
-      }
+      } else if (focusRef.current) m.setView(focusRef.current, 11);
     });
     return () => {
       cancelled = true;
@@ -95,6 +99,15 @@ export function BranchMap({
     pinRef.current = pin;
     if (pin && map.current) place.current(pin);
   }, [pin]);
+
+  // Only when the place changes (a new array each render must not re-center).
+  const focusLat = focus?.[0];
+  const focusLng = focus?.[1];
+  useEffect(() => {
+    focusRef.current = focusLat === undefined ? null : [focusLat, focusLng!];
+    if (focusRef.current && !pinRef.current && map.current)
+      map.current.setView(focusRef.current, 11);
+  }, [focusLat, focusLng]);
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
