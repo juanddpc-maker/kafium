@@ -244,3 +244,46 @@ def test_slug_aliases_are_platform_only(app_engine: Engine) -> None:
     some_tenant = uuid.uuid4()
     with tenant_tx(DbContext(scope=Scope.TENANT, tenant_id=some_tenant), app_engine) as s:
         assert s.execute(text("SELECT count(*) FROM kafium.tenant_slug_aliases")).scalar_one() == 0
+
+
+def test_control_adds_and_manages_owners_and_administrators(client: TestClient) -> None:
+    h = control(client)
+    slug = new_cafe(client, h)["slug"]
+    people = f"{CONTROL}/tenants/{slug}/people"
+
+    r = client.post(
+        people,
+        json={"display_name": "Ana Admin", "username": "ana", "role": "administrator"},
+        headers=h,
+    )
+    assert r.status_code == 201, r.text
+    password = r.json()["temporary_password"]
+    taken = client.post(
+        people, json={"display_name": "Otra", "username": "ANA", "role": "owner"}, headers=h
+    )
+    assert taken.json()["code"] == "control.username_taken"
+
+    # The only owner can't be demoted or switched off.
+    for body in ({"role": "administrator"}, {"is_active": False}):
+        r = client.patch(f"{people}/duena", json=body, headers=h)
+        assert r.json()["code"] == "control.last_owner", r.text
+
+    # Ana becomes owner; then the first owner can step down to administrator.
+    r = client.patch(f"{people}/ana", json={"role": "owner", "display_name": "Ana R."}, headers=h)
+    assert r.status_code == 200, r.text
+    ana = next(p for p in r.json()["people"] if p["username"] == "ana")
+    assert (ana["role"], ana["display_name"]) == ("owner", "Ana R.")
+    r = client.patch(f"{people}/duena", json={"role": "administrator"}, headers=h)
+    assert r.status_code == 200, r.text
+
+    # Ana signs in; once switched off she can't.
+    tenant = f"/api/v1/t/{slug}"
+    login(client, tenant, "ana", password)
+    h = control(client)
+    r = client.patch(f"{people}/duena", json={"is_active": False}, headers=h)
+    assert r.status_code == 200
+    duena = next(p for p in r.json()["people"] if p["username"] == "duena")
+    assert duena["status"] == "DISABLED"
+    actions = [a["action"] for a in r.json()["audit"]]
+    assert "tenant.person_added" in actions and "tenant.person_updated" in actions
+    assert client.patch(f"{people}/nadie", json={"is_active": True}, headers=h).status_code == 404

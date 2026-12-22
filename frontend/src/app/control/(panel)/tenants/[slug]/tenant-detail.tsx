@@ -57,6 +57,9 @@ export function TenantDetail({ slug }: { slug: string }) {
   const [newSlug, setNewSlug] = useState<string | null>(null);
   const [slugConfirm, setSlugConfirm] = useState("");
   const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const [person, setPerson] = useState({ display_name: "", username: "", role: "administrator" });
+  const [editing, setEditing] = useState<{ username: string; name: string } | null>(null);
 
   const path = `/tenants/${encodeURIComponent(slug)}`;
   useEffect(() => {
@@ -92,6 +95,8 @@ export function TenantDetail({ slug }: { slug: string }) {
             "control.slug_invalid",
             "control.slug_taken",
             "control.slug_same",
+            "control.username_taken",
+            "control.last_owner",
           ];
           setError(
             known.includes(code) ? t(`errors.${code.replaceAll(".", "_")}`) : t("errors.generic"),
@@ -156,6 +161,28 @@ export function TenantDetail({ slug }: { slug: string }) {
       setNewSlug(null);
       setSlugConfirm("");
       router.replace(`/control/tenants/${encodeURIComponent(String(d.slug))}`);
+    }
+  }
+  async function addPerson(e: FormEvent) {
+    e.preventDefault();
+    const d = await send("/people", "POST", {
+      display_name: person.display_name.trim(),
+      username: person.username.trim(),
+      role: person.role,
+    });
+    if (d) {
+      setSecret({ username: String(d.username), password: String(d.temporary_password) });
+      setAdding(false);
+      setPerson({ display_name: "", username: "", role: "administrator" });
+      const fresh = await authFetch(apiPrefix, path);
+      if (fresh.ok) setDetail((await fresh.json()) as Detail);
+    }
+  }
+  async function updatePerson(username: string, body: Record<string, unknown>) {
+    const d = await send(`/people/${encodeURIComponent(username)}`, "PATCH", body);
+    if (d) {
+      setDetail(d as Detail);
+      setEditing(null);
     }
   }
   async function resetPassword(username: string) {
@@ -240,30 +267,175 @@ export function TenantDetail({ slug }: { slug: string }) {
               className="flex flex-wrap items-center gap-3 py-2"
               data-testid="tenant-person"
             >
-              <span className="font-medium">{p.display_name ?? p.username}</span>
+              {editing?.username === p.username ? (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (editing.name.trim())
+                      void updatePerson(p.username, { display_name: editing.name.trim() });
+                  }}
+                >
+                  <input
+                    className={inputClass}
+                    value={editing.name}
+                    maxLength={120}
+                    aria-label={t("name")}
+                    onChange={(e) => setEditing({ username: p.username, name: e.target.value })}
+                    data-testid="person-name-input"
+                  />
+                  <Button size="sm" disabled={busy}>
+                    {t("save")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditing(null)}
+                  >
+                    {t("cancel")}
+                  </Button>
+                </form>
+              ) : (
+                <span className="font-medium">{p.display_name ?? p.username}</span>
+              )}
               <span className="font-mono text-xs text-muted-foreground">{p.username}</span>
-              <span className="rounded bg-muted px-1.5 py-0.5 text-xs">{t(`roles.${p.role}`)}</span>
+              {canWrite ? (
+                <select
+                  className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+                  value={p.role}
+                  disabled={busy}
+                  aria-label={t("role")}
+                  onChange={(e) => void updatePerson(p.username, { role: e.target.value })}
+                  data-testid="person-role"
+                >
+                  <option value="owner">{t("roles.owner")}</option>
+                  <option value="administrator">{t("roles.administrator")}</option>
+                </select>
+              ) : (
+                <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                  {t(`roles.${p.role}`)}
+                </span>
+              )}
+              {p.status !== "ACTIVE" ? (
+                <span
+                  className="rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive"
+                  data-testid="person-disabled"
+                >
+                  {t("personDisabled")}
+                </span>
+              ) : null}
               <span className="text-xs text-muted-foreground">
                 {p.last_login_at
                   ? t("lastLogin", { when: when(p.last_login_at) })
                   : t("neverLoggedIn")}
               </span>
               {canWrite ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="ml-auto"
-                  disabled={busy}
-                  onClick={() => void resetPassword(p.username)}
-                  data-testid="tenant-reset-password"
-                >
-                  <KeyRound className="size-3.5" aria-hidden="true" />
-                  {t("resetPassword")}
-                </Button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      setEditing({ username: p.username, name: p.display_name ?? p.username })
+                    }
+                    data-testid="person-edit"
+                  >
+                    {t("editName")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void updatePerson(p.username, { is_active: p.status !== "ACTIVE" })
+                    }
+                    data-testid="person-toggle"
+                  >
+                    {p.status === "ACTIVE" ? t("deactivate") : t("activate")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void resetPassword(p.username)}
+                    data-testid="tenant-reset-password"
+                  >
+                    <KeyRound className="size-3.5" aria-hidden="true" />
+                    {t("resetPassword")}
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}
         </ul>
+        {canWrite && !adding ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => setAdding(true)}
+            data-testid="person-add"
+          >
+            {t("addPerson")}
+          </Button>
+        ) : null}
+        {adding ? (
+          <form
+            onSubmit={addPerson}
+            className="mt-3 grid max-w-2xl gap-3 sm:grid-cols-3"
+            data-testid="person-form"
+          >
+            <label className="flex flex-col gap-1 text-sm">
+              {t("name")}
+              <input
+                className={inputClass}
+                value={person.display_name}
+                maxLength={120}
+                required
+                onChange={(e) => setPerson({ ...person, display_name: e.target.value })}
+                data-testid="person-new-name"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("username")}
+              <input
+                className={`${inputClass} font-mono`}
+                value={person.username}
+                maxLength={64}
+                minLength={3}
+                required
+                onChange={(e) =>
+                  setPerson({
+                    ...person,
+                    username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""),
+                  })
+                }
+                data-testid="person-new-username"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("role")}
+              <select
+                className={inputClass}
+                value={person.role}
+                onChange={(e) => setPerson({ ...person, role: e.target.value })}
+                data-testid="person-new-role"
+              >
+                <option value="administrator">{t("roles.administrator")}</option>
+                <option value="owner">{t("roles.owner")}</option>
+              </select>
+            </label>
+            <div className="flex gap-2 sm:col-span-3">
+              <Button disabled={busy} data-testid="person-create">
+                {t("addPersonSave")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setAdding(false)}>
+                {t("cancel")}
+              </Button>
+            </div>
+          </form>
+        ) : null}
         {secret ? (
           <div className="mt-3 flex flex-col gap-1 rounded-lg bg-success/10 p-3" role="status">
             <SecretOnce

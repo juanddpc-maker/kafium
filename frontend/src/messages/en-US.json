@@ -163,7 +163,9 @@
         "tenant_archived": "Archived",
         "tenant_restored": "Restored",
         "tenant_owner_password_reset": "Password reset",
-        "tenant_slug_changed": "Address changed"
+        "tenant_slug_changed": "Address changed",
+        "tenant_person_added": "Person added",
+        "tenant_person_updated": "Person changed"
       },
       "errors": {
         "load": "We couldn't load this cafeteria.",
@@ -173,7 +175,9 @@
         "control_status_invalid": "That status change isn't allowed.",
         "control_slug_invalid": "That address is not valid.",
         "control_slug_taken": "Another cafeteria already uses that address.",
-        "control_slug_same": "That is already its address."
+        "control_slug_same": "That is already its address.",
+        "control_username_taken": "That username already exists in this cafeteria.",
+        "control_last_owner": "The cafeteria needs at least one active owner."
       },
       "noAudit": "No changes recorded from Kafium Control.",
       "addressTitle": "Address",
@@ -182,7 +186,15 @@
       "newAddress": "New address (lowercase, numbers and hyphens)",
       "addressConfirmLabel": "Type {slug} to confirm",
       "addressHint": "The old address will keep leading to the new one. Staff will have to sign in again.",
-      "addressSave": "Change address"
+      "addressSave": "Change address",
+      "role": "Role",
+      "personDisabled": "Deactivated",
+      "editName": "Edit name",
+      "deactivate": "Deactivate",
+      "activate": "Reactivate",
+      "addPerson": "Add owner or administrator",
+      "addPersonSave": "Add",
+      "username": "Username"
     }
   },
   "notFound": {

@@ -27,6 +27,8 @@ from app.modules.identity.service import AuthenticatedUser, normalize_username
 from app.modules.tenancy.roles import ensure_system_roles
 from app.modules.tenancy.schemas import (
     AuditEntry,
+    ControlPersonIn,
+    ControlPersonPatch,
     ControlSlugIn,
     ControlTenantDetail,
     ControlTenantIn,
@@ -405,3 +407,132 @@ def reset_owner_password(user: AuthenticatedUser, slug: str, username: str) -> P
     with tenant_tx(_platform(user)) as s:
         _audit(s, user, t.id, "tenant.owner_password_reset", username=uname)
     return PasswordResetResult(username=uname, temporary_password=password)
+
+
+def _lead(s: Session, uname: str) -> Any:
+    """An owner or administrator of the cafeteria in context, or 404."""
+    row = s.execute(
+        text(
+            "SELECT u.id, u.status, u.display_name, r.key AS role, ur.role_id "
+            "FROM kafium.tenant_users u JOIN kafium.tenant_user_roles ur "
+            "ON ur.tenant_user_id = u.id JOIN kafium.roles r ON r.id = ur.role_id "
+            "WHERE u.username_normalized = :u AND u.kind = 'STAFF' "
+            "AND r.key IN ('owner', 'administrator') ORDER BY r.key DESC LIMIT 1"
+        ),
+        {"u": uname},
+    ).first()
+    if row is None:
+        raise _problem(404, "control.person_not_found", "No owner or administrator by that name")
+    return row
+
+
+def _active_owners(s: Session) -> int:
+    return s.execute(
+        text(
+            "SELECT count(DISTINCT u.id) FROM kafium.tenant_users u "
+            "JOIN kafium.tenant_user_roles ur ON ur.tenant_user_id = u.id "
+            "JOIN kafium.roles r ON r.id = ur.role_id "
+            "WHERE r.key = 'owner' AND u.status = 'ACTIVE' AND u.kind = 'STAFF'"
+        )
+    ).scalar_one()
+
+
+def _end_sessions(s: Session, uid: uuid.UUID) -> None:
+    s.execute(
+        text("UPDATE kafium.tenant_users SET auth_version = auth_version + 1 WHERE id = :id"),
+        {"id": uid},
+    )
+    s.execute(
+        text(
+            "UPDATE kafium.user_sessions SET revoked_at = now(), "
+            "revoke_reason = 'access_changed' WHERE tenant_user_id = :id AND revoked_at IS NULL"
+        ),
+        {"id": uid},
+    )
+
+
+def add_person(user: AuthenticatedUser, slug: str, body: ControlPersonIn) -> PasswordResetResult:
+    """A new owner or administrator with a temporary password shown once."""
+    with tenant_tx(_platform(user)) as s:
+        t = _tenant_row(s, slug)
+    uname = normalize_username(body.username)
+    password = temporary_password()
+    try:
+        with tenant_tx(_system(t.id, user)) as s:
+            roles = ensure_system_roles(s, t.id)
+            uid = s.execute(
+                text(
+                    "INSERT INTO kafium.tenant_users (tenant_id, kind, username, "
+                    "username_normalized, password_hash, display_name, status) "
+                    "VALUES (:t, 'STAFF', :u, :u, :h, :d, 'ACTIVE') RETURNING id"
+                ),
+                {"t": t.id, "u": uname, "h": hash_password(password), "d": body.display_name},
+            ).scalar_one()
+            s.execute(
+                text(
+                    "INSERT INTO kafium.tenant_user_roles (tenant_id, tenant_user_id, role_id) "
+                    "VALUES (:t, :u, :r)"
+                ),
+                {"t": t.id, "u": uid, "r": roles[body.role]},
+            )
+    except IntegrityError as exc:
+        raise _problem(409, "control.username_taken", "That username is taken") from exc
+    with tenant_tx(_platform(user)) as s:
+        _audit(s, user, t.id, "tenant.person_added", username=uname, role=body.role)
+    return PasswordResetResult(username=uname, temporary_password=password)
+
+
+def update_person(
+    user: AuthenticatedUser, slug: str, username: str, body: ControlPersonPatch
+) -> ControlTenantDetail:
+    """Rename, switch owner/administrator, deactivate or reactivate. Never deletes."""
+    with tenant_tx(_platform(user)) as s:
+        t = _tenant_row(s, slug)
+    uname = normalize_username(username)
+    changes: dict[str, Any] = {}
+    with tenant_tx(_system(t.id, user)) as s:
+        p = _lead(s, uname)
+        losing_owner = p.role == "owner" and (
+            (body.role is not None and body.role != "owner") or body.is_active is False
+        )
+        if losing_owner and p.status == "ACTIVE" and _active_owners(s) <= 1:
+            raise _problem(409, "control.last_owner", "A cafeteria needs at least one active owner")
+        if body.display_name is not None and body.display_name != p.display_name:
+            s.execute(
+                text("UPDATE kafium.tenant_users SET display_name = :d WHERE id = :id"),
+                {"d": body.display_name, "id": p.id},
+            )
+            changes["display_name"] = body.display_name
+        if body.role is not None and body.role != p.role:
+            roles = ensure_system_roles(s, t.id)
+            s.execute(
+                text(
+                    "DELETE FROM kafium.tenant_user_roles WHERE tenant_user_id = :u "
+                    "AND role_id = :r"
+                ),
+                {"u": p.id, "r": p.role_id},
+            )
+            s.execute(
+                text(
+                    "INSERT INTO kafium.tenant_user_roles (tenant_id, tenant_user_id, role_id) "
+                    "VALUES (:t, :u, :r) ON CONFLICT DO NOTHING"
+                ),
+                {"t": t.id, "u": p.id, "r": roles[body.role]},
+            )
+            _end_sessions(s, p.id)
+            changes["role"] = body.role
+        if body.is_active is not None and body.is_active != (p.status == "ACTIVE"):
+            s.execute(
+                text(
+                    "UPDATE kafium.tenant_users SET status = :st, locked_until = NULL "
+                    "WHERE id = :id"
+                ),
+                {"st": "ACTIVE" if body.is_active else "DISABLED", "id": p.id},
+            )
+            if not body.is_active:
+                _end_sessions(s, p.id)
+            changes["active"] = body.is_active
+    if changes:
+        with tenant_tx(_platform(user)) as s:
+            _audit(s, user, t.id, "tenant.person_updated", username=uname, **changes)
+    return tenant_detail(user, slug)

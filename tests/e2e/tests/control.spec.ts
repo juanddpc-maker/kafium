@@ -73,4 +73,27 @@ test("Kafium Control creates a cafeteria, its owner signs in, then it is suspend
   await visitor.goto(`/t/${slug}/menu`);
   await expect(visitor).toHaveURL(new RegExp(`/t/${moved}/menu$`));
   await expect(visitor.getByText(`Café Brisa ${suffix}`).first()).toBeVisible();
+
+  // Add an administrator (temporary password shown once), rename and deactivate her.
+  await detail.getByTestId("person-add").click();
+  const personForm = detail.getByTestId("person-form");
+  await personForm.getByTestId("person-new-name").fill("Rocío Admin");
+  await personForm.getByTestId("person-new-username").fill("rocio");
+  await personForm.getByTestId("person-create").click();
+  await expect(detail.getByText("Contraseña temporal de rocio:")).toBeVisible();
+  const rocio = detail.getByTestId("tenant-person").filter({ hasText: "rocio" });
+  await expect(rocio.getByTestId("person-role")).toHaveValue("administrator");
+  await rocio.getByTestId("person-edit").click();
+  await rocio.getByTestId("person-name-input").fill("Rocío Ramos");
+  await rocio.getByRole("button", { name: "Guardar" }).click();
+  await expect(rocio).toContainText("Rocío Ramos");
+  await rocio.getByTestId("person-toggle").click();
+  await expect(rocio.getByTestId("person-disabled")).toHaveText("Desactivado");
+
+  // The only owner can't be switched off.
+  const marisol = detail.getByTestId("tenant-person").filter({ hasText: "marisol" });
+  await marisol.getByTestId("person-toggle").click();
+  await expect(detail.getByRole("alert")).toHaveText(
+    "La cafetería necesita al menos un dueño activo.",
+  );
 });

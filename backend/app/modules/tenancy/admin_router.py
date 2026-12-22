@@ -20,6 +20,8 @@ from app.modules.tenancy import control
 from app.modules.tenancy.schemas import (
     AdminOverview,
     BranchOut,
+    ControlPersonIn,
+    ControlPersonPatch,
     ControlSlugIn,
     ControlTenantDetail,
     ControlTenantIn,
@@ -142,3 +144,19 @@ def reset_password(
     slug: str, username: str, user: ControlWriter, _: CsrfProtected
 ) -> PasswordResetResult:
     return control.reset_owner_password(user, slug, username)
+
+
+@control_router.post("/tenants/{slug}/people", response_model=PasswordResetResult, status_code=201)
+def add_person(
+    slug: str, body: ControlPersonIn, user: ControlWriter, _: CsrfProtected
+) -> PasswordResetResult:
+    """A new owner or administrator; the temporary password is shown once."""
+    return control.add_person(user, slug, body)
+
+
+@control_router.patch("/tenants/{slug}/people/{username}", response_model=ControlTenantDetail)
+def update_person(
+    slug: str, username: str, body: ControlPersonPatch, user: ControlWriter, _: CsrfProtected
+) -> ControlTenantDetail:
+    """Rename, owner/administrator, deactivate or reactivate. Never deletes."""
+    return control.update_person(user, slug, username, body)

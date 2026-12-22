@@ -159,6 +159,26 @@ class PasswordResetResult(BaseModel):
     temporary_password: str
 
 
+class ControlPersonIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=120)
+    username: str = Field(min_length=3, max_length=64)
+    role: Literal["owner", "administrator"]
+
+    _n = field_validator("display_name")(_clean_name)
+
+
+class ControlPersonPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    role: Literal["owner", "administrator"] | None = None
+    is_active: bool | None = None
+
+    _n = field_validator("display_name")(_clean_name)
+
+
 class TenantPerson(BaseModel):
     username: str
     display_name: str | None

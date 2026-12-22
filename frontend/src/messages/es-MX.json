@@ -163,7 +163,9 @@
         "tenant_archived": "Archivada",
         "tenant_restored": "Restaurada",
         "tenant_owner_password_reset": "Contraseña restablecida",
-        "tenant_slug_changed": "Dirección cambiada"
+        "tenant_slug_changed": "Dirección cambiada",
+        "tenant_person_added": "Persona agregada",
+        "tenant_person_updated": "Persona modificada"
       },
       "errors": {
         "load": "No pudimos cargar esta cafetería.",
@@ -173,7 +175,9 @@
         "control_status_invalid": "Ese cambio de estado no se puede hacer.",
         "control_slug_invalid": "Esa dirección no es válida.",
         "control_slug_taken": "Esa dirección ya la usa otra cafetería.",
-        "control_slug_same": "Ya es su dirección."
+        "control_slug_same": "Ya es su dirección.",
+        "control_username_taken": "Ese usuario ya existe en esta cafetería.",
+        "control_last_owner": "La cafetería necesita al menos un dueño activo."
       },
       "noAudit": "Sin cambios registrados desde Kafium Control.",
       "addressTitle": "Dirección",
@@ -182,7 +186,15 @@
       "newAddress": "Dirección nueva (minúsculas, números y guiones)",
       "addressConfirmLabel": "Escribe {slug} para confirmar",
       "addressHint": "La dirección vieja seguirá llevando a la nueva. El personal tendrá que volver a iniciar sesión.",
-      "addressSave": "Cambiar dirección"
+      "addressSave": "Cambiar dirección",
+      "role": "Rol",
+      "personDisabled": "Desactivado",
+      "editName": "Editar nombre",
+      "deactivate": "Desactivar",
+      "activate": "Reactivar",
+      "addPerson": "Agregar dueño o administrador",
+      "addPersonSave": "Agregar",
+      "username": "Usuario"
     }
   },
   "notFound": {
