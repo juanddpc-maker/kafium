@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -84,6 +84,32 @@ class CashView(BaseModel):
     currency: str
     open: CashSessionOut | None
     recent: list[CashSessionOut]
+
+
+class CashHistory(BaseModel):
+    currency: str
+    date_from: date
+    date_to: date
+    sessions: list[CashSessionOut]
+    truncated: bool
+    counted_minor: int
+    expected_minor: int
+    difference_minor: int
+
+
+class CashOrderRow(BaseModel):
+    id: str
+    order_number: int
+    status: str
+    paid_at: datetime
+    cash_minor: int
+    card_minor: int
+
+
+class CashSessionDetail(BaseModel):
+    currency: str
+    session: CashSessionOut
+    orders: list[CashOrderRow]
 
 
 class CashOpenIn(BaseModel):

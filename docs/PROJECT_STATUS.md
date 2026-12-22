@@ -39,6 +39,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 | R-2 | Reportes → Clientes (`GET /reports/customers`, needs `orders.read` + `customers.read`): Club sales and share of all sales, buyers, new vs returning, top 50 by spend or visits with avg ticket, monthly average (months active in the period), visits/month, last visit, usual order, stamps; customers away 30+ days; CSV export | Done, branch `phase-1-customer-report` |
 | O-1 | Pedidos (`GET /orders`, `GET /orders/{id}`; `orders.read` any date, `pos.access` alone = today only): search by number, amount, customer name/code or name on the cup; filters date, branch, status, payment; detail with lines (size, options, note), discount/reward, payment, received, change, who charged, status timeline with who did each step. Links from the POS done screen and the customer's last orders. Read-only | Done, branch `phase-1-order-history` |
 | R-2b | Reportes → Productos más vendidos: Gráfica/Tabla toggle (remembered per device); chart = top 10 by amount as ranked bars with units, plus best seller, units sold and top-3 share. CSV export neutralises formula-like cells (R-5) | Done, branch `phase-1-top-products-chart` |
+| R-3b | Reportes → Cortes de caja anteriores: list by period (30 días / este mes / año pasado / fechas), branch and "solo con diferencia", totals, CSV, detail with the orders paid in the shift. Owner/admin (`orders.read`); read-only, a closed corte is never edited | Done, branch `phase-1-cash-history` |
 | L-3b | Redeemed full cards per customer: POS panel ("Canjes", last date on hover), customer detail, the customer's card page, and Reportes → Clientes (column, CSV, period total). Pedidos shows the branch when listing all branches (each branch numbers its own orders) | Done, branch `phase-1-redeemed-cards` |
 | L-5b | Customer habits (`GET /orders/customer-habits/{id}`, customers.read): orders by weekday, by part of day (morning <12, afternoon 12-18, evening 18+, cafeteria time zone) and per month (last 12), with a one-line summary ("Suele venir los sábados por la mañana") in a window (double click a customer, or the "Cuándo viene" button) and in the POS panel; only a clear habit (3+ orders, a single top value) is named | Done, branch `phase-1-customer-habits` |
 | UX | Unfinished sections stay visible with "Entrega N" / "Después" badges and a page describing what they will do | Done |
@@ -48,7 +49,7 @@ Phase 0 planning pack approved by the owner on 2026-12-21 (answers to Q-1…Q-8 
 `python scripts/kafium_dev.py test` — all passed:
 
 - ruff lint + format (API and scripts)
-- pytest: 269 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
+- pytest: 270 passed (incl. sizes/extras pricing and validation, catalog and orders: server-side pricing, idempotent sale, cross-tenant isolation, append-only lines/payments/history, forward-only kitchen flow)
 - ESLint + colour-token check, `tsc` typecheck
 - Vitest: 50 passed
 - Playwright: 38 passed (system Chrome via `PLAYWRIGHT_CHANNEL=chrome`), incl. product CRUD → menu, sell → kitchen → dashboard, enrol → card → earn → redeem, and size/extras → kitchen

@@ -764,6 +764,50 @@
       "from": "From",
       "to": "To",
       "maxYear": "Up to one year per query"
+    },
+    "cashHistory": {
+      "title": "Past cash closes",
+      "desc": "A closed drawer is never edited or deleted.",
+      "range": "Period",
+      "ranges": {
+        "30d": "30 days",
+        "month": "This month",
+        "lastYear": "Last year",
+        "custom": "Pick dates"
+      },
+      "allBranches": "All branches",
+      "onlyDiff": "Only with a difference",
+      "export": "Export CSV",
+      "loadError": "We couldn't load the cash closes.",
+      "empty": "No closed drawers in this period.",
+      "count": "Closes",
+      "totalDifference": "Total difference",
+      "exact": "Exact",
+      "short": "{amount} short",
+      "over": "{amount} over",
+      "truncated": "Showing the 100 most recent. Pick a shorter period to see the rest.",
+      "detailTitle": "Cash close details",
+      "close": "Close",
+      "orders": "{count, plural, one {# order} other {# orders}} paid in this shift",
+      "noOrders": "No payments in this shift.",
+      "readOnly": "This drawer is closed and can't be changed.",
+      "col": {
+        "branch": "Branch",
+        "openedAt": "Opened",
+        "openedBy": "Opened by",
+        "closedAt": "Closed",
+        "closedBy": "Closed by",
+        "float": "Opening float",
+        "cash": "Cash",
+        "card": "Card",
+        "orders": "Orders",
+        "expected": "Expected",
+        "counted": "Counted",
+        "difference": "Difference",
+        "note": "Note",
+        "order": "Order",
+        "time": "Time"
+      }
     }
   },
   "stock": {

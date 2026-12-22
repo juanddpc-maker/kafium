@@ -19,7 +19,10 @@ from app.core.errors import ProblemError
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.reports.schemas import (
     CashCloseIn,
+    CashHistory,
     CashOpenIn,
+    CashOrderRow,
+    CashSessionDetail,
     CashSessionOut,
     CashView,
     CustomerReport,
@@ -480,3 +483,93 @@ def customer_report(
             for r in inactive
         ],
     )
+
+
+# Cortes anteriores -----------------------------------------------------------------
+
+CASH_PAGE_SIZE = 100
+
+
+def cash_history(
+    user: AuthenticatedUser,
+    date_from: date | None,
+    date_to: date | None,
+    branch: str | None,
+    only_diff: bool,
+) -> CashHistory:
+    """Closed drawers whose close falls in the cafeteria's business dates."""
+    with tenant_tx(tenant_context(user)) as s:
+        st = s.execute(
+            text(
+                "SELECT currency, time_zone, (now() AT TIME ZONE time_zone)::date AS today "
+                "FROM kafium.tenant_settings"
+            )
+        ).one()
+        d_to = date_to or st.today
+        d_from = date_from or d_to - timedelta(days=29)
+        if d_from > d_to:
+            raise _problem(422, "reports.range_invalid", "'from' must be before 'to'")
+        if (d_to - d_from).days >= MAX_DAYS:
+            raise _problem(422, "reports.range_too_long", "Pick at most one year")
+        bid = _branch_id(s, branch)
+        rows = s.execute(
+            text(
+                _SESSION_SELECT + "WHERE cs.status = 'CLOSED' "
+                "AND (cs.closed_at AT TIME ZONE :tz)::date BETWEEN :f AND :t "
+                "AND (CAST(:b AS uuid) IS NULL OR cs.branch_id = :b) "
+                + ("AND cs.difference_minor <> 0 " if only_diff else "")
+                + "ORDER BY cs.closed_at DESC LIMIT :n"
+            ),
+            {"tz": st.time_zone, "f": d_from, "t": d_to, "b": bid, "n": CASH_PAGE_SIZE + 1},
+        ).all()
+        sessions = [_session_out(s, r) for r in rows[:CASH_PAGE_SIZE]]
+        return CashHistory(
+            currency=st.currency,
+            date_from=d_from,
+            date_to=d_to,
+            sessions=sessions,
+            truncated=len(rows) > CASH_PAGE_SIZE,
+            counted_minor=sum(x.counted_minor or 0 for x in sessions),
+            expected_minor=sum(x.expected_minor for x in sessions),
+            difference_minor=sum(x.difference_minor or 0 for x in sessions),
+        )
+
+
+def cash_session_detail(user: AuthenticatedUser, session_id: str) -> CashSessionDetail:
+    """One drawer with the orders paid while it was open."""
+    try:
+        sid = uuid.UUID(session_id)
+    except ValueError as exc:
+        raise _problem(404, "cash.not_found", "Cash session not found") from exc
+    with tenant_tx(tenant_context(user)) as s:
+        row = s.execute(text(_SESSION_SELECT + "WHERE cs.id = :id"), {"id": sid}).one_or_none()
+        if row is None:
+            raise _problem(404, "cash.not_found", "Cash session not found")
+        currency = s.execute(text("SELECT currency FROM kafium.tenant_settings")).scalar_one()
+        orders = s.execute(
+            text(
+                "SELECT o.id, o.order_number, o.order_status, max(pm.created_at) AS paid_at, "  # noqa: S608 - fixed SQL fragments, values bound
+                "COALESCE(sum(pm.amount_minor) FILTER (WHERE pm.method_code = 'CASH'), 0) "
+                "AS cash, COALESCE(sum(pm.amount_minor) FILTER (WHERE pm.method_code = 'CARD'), 0) "
+                "AS card FROM kafium.payments pm JOIN kafium.orders o ON o.id = pm.order_id "
+                f"WHERE o.branch_id = :b AND pm.created_at >= :since AND {_PAID} "
+                "AND (CAST(:until AS timestamptz) IS NULL OR pm.created_at <= :until) "
+                "GROUP BY o.id, o.order_number, o.order_status ORDER BY paid_at"
+            ),
+            {"b": row.branch_id, "since": row.opened_at, "until": row.closed_at},
+        ).all()
+        return CashSessionDetail(
+            currency=currency,
+            session=_session_out(s, row),
+            orders=[
+                CashOrderRow(
+                    id=str(o.id),
+                    order_number=o.order_number,
+                    status=o.order_status,
+                    paid_at=o.paid_at,
+                    cash_minor=int(o.cash),
+                    card_minor=int(o.card),
+                )
+                for o in orders
+            ],
+        )

@@ -220,3 +220,54 @@ def test_closed_sessions_are_final(app_engine: Engine) -> None:
         with pytest.raises(sqlalchemy.exc.DBAPIError):
             with tenant_tx(ctx, app_engine) as s:
                 s.execute(text(stmt))
+
+
+def test_past_cortes_are_listed_with_their_orders(client: TestClient) -> None:
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    _close_if_open(client, h)
+    session = client.post(
+        f"{CASA}/cash/open",
+        json={"branch_code": "otay", "opening_float_minor": 10000},
+        headers={**h, **key()},
+    ).json()
+    order = sell(client, h, "Concha", "CASH")  # 28.00 cash
+    client.post(
+        f"{CASA}/cash/{session['id']}/close",
+        json={"counted_minor": 12900, "note": "sobró un peso"},
+        headers={**h, **key()},
+    )
+    # The cashier can't browse the history; the owner can.
+    assert client.get(f"{CASA}/reports/cash-sessions", headers=h).status_code == 403
+    ho = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
+    hist = client.get(f"{CASA}/reports/cash-sessions", params={"branch": "otay"}, headers=ho)
+    assert hist.status_code == 200, hist.text
+    row = next(x for x in hist.json()["sessions"] if x["id"] == session["id"])
+    assert row["difference_minor"] == 100 and row["note"] == "sobró un peso"
+    diffs = client.get(
+        f"{CASA}/reports/cash-sessions", params={"only_diff": "true"}, headers=ho
+    ).json()["sessions"]
+    assert all(x["difference_minor"] != 0 for x in diffs)
+    assert session["id"] in {x["id"] for x in diffs}
+    old = client.get(
+        f"{CASA}/reports/cash-sessions",
+        params={"from": "2025-01-01", "to": "2025-12-31"},
+        headers=ho,
+    ).json()
+    assert session["id"] not in {x["id"] for x in old["sessions"]}
+    too_long = client.get(
+        f"{CASA}/reports/cash-sessions",
+        params={"from": "2024-01-01", "to": "2025-12-31"},
+        headers=ho,
+    )
+    assert too_long.status_code == 422
+    detail = client.get(f"{CASA}/reports/cash-sessions/{session['id']}", headers=ho).json()
+    assert detail["session"]["expected_minor"] == 12800
+    assert [o["id"] for o in detail["orders"]] == [order["id"]]
+    assert detail["orders"][0]["cash_minor"] == 2800
+    # Another cafeteria sees neither the list entry nor the detail.
+    h2 = sign_in(client, ORIGEN, "admin", "CafeOrigen-Demo-2026")
+    other = client.get(f"{ORIGEN}/reports/cash-sessions", headers=h2).json()["sessions"]
+    assert session["id"] not in {x["id"] for x in other}
+    assert (
+        client.get(f"{ORIGEN}/reports/cash-sessions/{session['id']}", headers=h2).status_code == 404
+    )

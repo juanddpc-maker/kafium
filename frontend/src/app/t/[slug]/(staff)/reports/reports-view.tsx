@@ -23,6 +23,7 @@ import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { newUuid } from "@/lib/uuid";
 
+import { CashHistory } from "./cash-history";
 import { CustomersReport } from "./customers-report";
 import { CustomDates, defaultCustom, type Dates, yearDates } from "./period";
 import { TopProducts } from "./top-products";
@@ -110,6 +111,7 @@ export function ReportsView({ slug, branches }: { slug: string; branches: Branch
       {canCash && branch ? <CashDrawer branch={branch} /> : null}
       {canReports ? <SalesReport branch={branch} /> : null}
       {canCustomers ? <CustomersReport branch={branch} allBranches /> : null}
+      {canReports ? <CashHistory slug={slug} branch={branch} /> : null}
     </div>
   );
 }
