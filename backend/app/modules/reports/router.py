@@ -12,6 +12,7 @@ from app.modules.orders.service import parse_idempotency_key
 from app.modules.reports import service
 from app.modules.reports.schemas import (
     CashCloseIn,
+    CashCorrectionIn,
     CashHistory,
     CashOpenIn,
     CashSessionDetail,
@@ -27,6 +28,7 @@ Reader = Annotated[AuthenticatedUser, Depends(require_permission("orders.read"))
 # Per-customer spending is personal data: it needs both permissions.
 CustomerReader = Annotated[AuthenticatedUser, Depends(require_permission("customers.read"))]
 Cashier = Annotated[AuthenticatedUser, Depends(require_permission("cash.manage"))]
+CashCorrector = Annotated[AuthenticatedUser, Depends(require_permission("cash.correct"))]
 
 
 @router.get("/reports/sales", response_model=SalesReport)
@@ -63,6 +65,25 @@ def get_cash_history(
 @router.get("/reports/cash-sessions/{session_id}", response_model=CashSessionDetail)
 def get_cash_session(_: CurrentTenant, user: Reader, session_id: str) -> CashSessionDetail:
     return service.cash_session_detail(user, session_id)
+
+
+@router.post(
+    "/reports/cash-sessions/{session_id}/corrections",
+    response_model=CashSessionDetail,
+    status_code=201,
+)
+def post_cash_correction(
+    _: CurrentTenant,
+    session_id: str,
+    body: CashCorrectionIn,
+    user: CashCorrector,
+    __: CsrfProtected,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> CashSessionDetail:
+    """A manager's correction to a closed corte (amount + reason); the corte never changes."""
+    return service.add_cash_correction(
+        user, session_id, body, parse_idempotency_key(idempotency_key)
+    )
 
 
 @router.post("/cash/open", response_model=CashSessionOut, status_code=201)

@@ -44,6 +44,7 @@ _MANAGER_PERMISSIONS = (
     "loyalty.adjust",
     "settings.manage",
     "cash.manage",
+    "cash.correct",
     "inventory.read",
     "inventory.write",
 )

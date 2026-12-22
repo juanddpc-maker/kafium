@@ -78,6 +78,10 @@ class CashSessionOut(BaseModel):
     counted_minor: int | None
     difference_minor: int | None
     note: str | None
+    # Manager corrections added after the close (append-only).
+    corrections_minor: int = 0
+    corrections_count: int = 0
+    adjusted_difference_minor: int | None = None
 
 
 class CashView(BaseModel):
@@ -95,6 +99,30 @@ class CashHistory(BaseModel):
     counted_minor: int
     expected_minor: int
     difference_minor: int
+    adjusted_difference_minor: int
+
+
+class CashCorrectionOut(BaseModel):
+    id: str
+    amount_minor: int
+    reason: str
+    created_at: datetime
+    created_by: str | None
+
+
+class CashCorrectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount_minor: int = Field(ge=-100_000_000, le=100_000_000)
+    reason: str = Field(min_length=3, max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 3:
+            raise ValueError("reason is required")
+        return v
 
 
 class CashOrderRow(BaseModel):
@@ -110,6 +138,7 @@ class CashSessionDetail(BaseModel):
     currency: str
     session: CashSessionOut
     orders: list[CashOrderRow]
+    corrections: list[CashCorrectionOut]
 
 
 class CashOpenIn(BaseModel):

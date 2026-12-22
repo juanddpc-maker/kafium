@@ -56,9 +56,17 @@ test("cashier opens the drawer, sells in cash and closes it", async ({ page, bro
   const detail = owner.getByTestId("cash-detail");
   await expect(detail.getByTestId("detail-difference")).toHaveText("Faltan $3.00");
   await expect(detail.getByTestId("cash-detail-orders")).toContainText("#");
-  await expect(detail).toContainText("no se puede modificar");
+  await expect(detail).toContainText("El corte no se modifica");
+  // The manager records that the $3 turned up: the corte stays, the correction is added.
+  await detail.getByTestId("correction-amount").fill("3");
+  await detail.getByTestId("correction-reason").fill("Estaban en el sobre");
+  await detail.getByTestId("correction-save").click();
+  await expect(detail.getByTestId("cash-corrections")).toContainText("Estaban en el sobre");
+  await expect(detail.getByTestId("detail-difference")).toHaveText("Faltan $3.00");
+  await expect(detail.getByTestId("detail-adjusted")).toHaveText("Exacto");
   await owner.keyboard.press("Escape");
   await expect(detail).not.toBeVisible();
+  await expect(row.getByTestId("cash-corrected")).toContainText("-$3.00");
 });
 
 test("the owner sees sales by day, product and payment method", async ({ page }) => {

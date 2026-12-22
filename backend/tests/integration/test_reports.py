@@ -271,3 +271,82 @@ def test_past_cortes_are_listed_with_their_orders(client: TestClient) -> None:
     assert (
         client.get(f"{ORIGEN}/reports/cash-sessions/{session['id']}", headers=h2).status_code == 404
     )
+
+
+def test_a_manager_corrects_a_closed_corte_without_changing_it(client: TestClient) -> None:
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    _close_if_open(client, h)
+    session = client.post(
+        f"{CASA}/cash/open",
+        json={"branch_code": "otay", "opening_float_minor": 10000},
+        headers={**h, **key()},
+    ).json()
+    url = f"{CASA}/reports/cash-sessions/{session['id']}/corrections"
+    ho = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
+    # An open drawer can't be corrected yet.
+    r = client.post(url, json={"amount_minor": 300, "reason": "x" * 5}, headers={**ho, **key()})
+    assert r.status_code == 409
+    h = sign_in(client, CASA, "cajero", "Cajero-Demo-2026")
+    client.post(
+        f"{CASA}/cash/{session['id']}/close",
+        json={"counted_minor": 9700},
+        headers={**h, **key()},
+    )
+    # A cashier can't correct.
+    r = client.post(url, json={"amount_minor": 300, "reason": "apareció"}, headers={**h, **key()})
+    assert r.status_code == 403
+
+    ho = sign_in(client, CASA, "admin", "CasaCafe-Demo-2026")
+    assert (
+        client.post(
+            url, json={"amount_minor": 300, "reason": "  "}, headers={**ho, **key()}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(url, json={"amount_minor": 300, "reason": "sin llave"}, headers=ho).status_code
+        == 400
+    )
+    k = key()
+    r = client.post(
+        url,
+        json={"amount_minor": 300, "reason": "  Los $3 estaban en el sobre "},
+        headers={**ho, **k},
+    )
+    assert r.status_code == 201, r.text
+    detail = r.json()
+    assert detail["session"]["difference_minor"] == -300  # the corte itself is unchanged
+    assert detail["session"]["adjusted_difference_minor"] == 0
+    assert detail["corrections"][0]["reason"] == "Los $3 estaban en el sobre"
+    assert detail["corrections"][0]["created_by"]
+    # A retry with the same key doesn't add a second correction.
+    again = client.post(url, json={"amount_minor": 300, "reason": "otra vez"}, headers={**ho, **k})
+    assert len(again.json()["corrections"]) == 1
+    hist = client.get(
+        f"{CASA}/reports/cash-sessions", params={"only_diff": "true"}, headers=ho
+    ).json()
+    row = next(x for x in hist["sessions"] if x["id"] == session["id"])
+    assert row["corrections_count"] == 1 and row["adjusted_difference_minor"] == 0
+    # Another cafeteria can't correct it.
+    h2 = sign_in(client, ORIGEN, "admin", "CafeOrigen-Demo-2026")
+    r = client.post(
+        f"{ORIGEN}/reports/cash-sessions/{session['id']}/corrections",
+        json={"amount_minor": 1, "reason": "intruso"},
+        headers={**h2, **key()},
+    )
+    assert r.status_code == 404
+
+
+def test_cash_corrections_are_append_only(app_engine: Engine) -> None:
+    with tenant_tx(DbContext(scope=Scope.PLATFORM), app_engine) as s:
+        tid = s.execute(text("SELECT id FROM kafium.tenants WHERE slug = 'casacafe'")).scalar_one()
+    ctx = DbContext(scope=Scope.TENANT, tenant_id=tid)
+    with tenant_tx(ctx, app_engine) as s:
+        assert s.execute(text("SELECT count(*) FROM kafium.cash_corrections")).scalar_one() > 0
+    for stmt in (
+        "UPDATE kafium.cash_corrections SET amount_minor = 0",
+        "DELETE FROM kafium.cash_corrections",
+    ):
+        with pytest.raises(sqlalchemy.exc.DBAPIError):
+            with tenant_tx(ctx, app_engine) as s:
+                s.execute(text(stmt))

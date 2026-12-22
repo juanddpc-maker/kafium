@@ -3,14 +3,15 @@
 import { Download, Lock, X } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useSession } from "@/components/auth/session-gate";
 import { Button } from "@/components/ui/button";
 import { csvCell } from "@/lib/csv";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, parseToMinor } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { newUuid } from "@/lib/uuid";
 
 import { CustomDates, defaultCustom, type Dates, isoDate, yearDates } from "./period";
 
@@ -29,6 +30,16 @@ type Session = {
   counted_minor: number | null;
   difference_minor: number | null;
   note: string | null;
+  corrections_minor: number;
+  corrections_count: number;
+  adjusted_difference_minor: number | null;
+};
+type Correction = {
+  id: string;
+  amount_minor: number;
+  reason: string;
+  created_at: string;
+  created_by: string | null;
 };
 type History = {
   currency: string;
@@ -39,6 +50,7 @@ type History = {
   counted_minor: number;
   expected_minor: number;
   difference_minor: number;
+  adjusted_difference_minor: number;
 };
 type Detail = {
   currency: string;
@@ -51,6 +63,7 @@ type Detail = {
     cash_minor: number;
     card_minor: number;
   }[];
+  corrections: Correction[];
 };
 type Range = "30d" | "month" | "lastYear" | "custom";
 
@@ -79,6 +92,7 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +116,7 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
     return () => {
       cancelled = true;
     };
-  }, [apiPrefix, range, custom, allBranches, onlyDiff, branch]);
+  }, [apiPrefix, range, custom, allBranches, onlyDiff, branch, reload]);
 
   const money = (minor: number) => formatMoney(minor, history?.currency ?? "MXN", locale);
   const when = (iso: string | null) =>
@@ -128,6 +142,8 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
       t("col.counted"),
       t("col.difference"),
       t("col.note"),
+      t("col.corrections"),
+      t("col.adjusted"),
     ];
     const pesos = (m: number | null) => ((m ?? 0) / 100).toFixed(2);
     const rows = history.sessions.map((s) => [
@@ -144,6 +160,8 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
       pesos(s.counted_minor),
       pesos(s.difference_minor),
       s.note ?? "",
+      pesos(s.corrections_minor),
+      pesos(s.adjusted_difference_minor),
     ]);
     const csv = [head, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
@@ -234,8 +252,8 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
             <Fact label={t("col.counted")} value={money(history.counted_minor)} />
             <Fact
               label={t("totalDifference")}
-              value={money(history.difference_minor)}
-              tone={history.difference_minor}
+              value={money(history.adjusted_difference_minor)}
+              tone={history.adjusted_difference_minor}
               testid="cash-total-diff"
             />
           </div>
@@ -280,7 +298,15 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
                     <td className="py-2 text-right tabular-nums">{money(s.expected_minor)}</td>
                     <td className="py-2 text-right tabular-nums">{money(s.counted_minor ?? 0)}</td>
                     <td className="py-2 text-right">
-                      <Diff minor={s.difference_minor ?? 0} money={money} />
+                      <Diff minor={s.adjusted_difference_minor ?? 0} money={money} />
+                      {s.corrections_count > 0 ? (
+                        <span
+                          className="block text-xs text-muted-foreground"
+                          data-testid="cash-corrected"
+                        >
+                          {t("corrected", { amount: money(s.difference_minor ?? 0) })}
+                        </span>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -292,7 +318,12 @@ export function CashHistory({ slug, branch }: { slug: string; branch: string }) 
           ) : null}
         </>
       )}
-      <CashDetailDialog slug={slug} sessionId={selected} onClose={() => setSelected(null)} />
+      <CashDetailDialog
+        slug={slug}
+        sessionId={selected}
+        onClose={() => setSelected(null)}
+        onChanged={() => setReload((n) => n + 1)}
+      />
     </section>
   );
 }
@@ -344,10 +375,12 @@ function CashDetailDialog({
   slug,
   sessionId,
   onClose,
+  onChanged,
 }: {
   slug: string;
   sessionId: string | null;
   onClose: () => void;
+  onChanged: () => void;
 }) {
   const t = useTranslations("reports.cashHistory");
   const ref = useRef<HTMLDialogElement>(null);
@@ -384,17 +417,26 @@ function CashDetailDialog({
               <X className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <CashDetail key={sessionId} slug={slug} sessionId={sessionId} />
+          <CashDetail key={sessionId} slug={slug} sessionId={sessionId} onChanged={onChanged} />
         </div>
       ) : null}
     </dialog>
   );
 }
 
-function CashDetail({ slug, sessionId }: { slug: string; sessionId: string }) {
+function CashDetail({
+  slug,
+  sessionId,
+  onChanged,
+}: {
+  slug: string;
+  sessionId: string;
+  onChanged: () => void;
+}) {
   const t = useTranslations("reports.cashHistory");
   const locale = useLocale();
-  const { apiPrefix } = useSession();
+  const { apiPrefix, me } = useSession();
+  const canCorrect = me.permissions.includes("cash.correct");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -463,6 +505,14 @@ function CashDetail({ slug, sessionId }: { slug: string; sessionId: string }) {
               <Diff minor={s.difference_minor ?? 0} money={money} />
             </dd>
           </div>
+          {s.corrections_count > 0 ? (
+            <div className="flex justify-between gap-3 py-1.5">
+              <dt className="font-medium">{t("col.adjusted")}</dt>
+              <dd data-testid="detail-adjusted">
+                <Diff minor={s.adjusted_difference_minor ?? 0} money={money} />
+              </dd>
+            </div>
+          ) : null}
         </div>
       </dl>
       {s.note ? (
@@ -471,6 +521,22 @@ function CashDetail({ slug, sessionId }: { slug: string; sessionId: string }) {
           {s.note}
         </p>
       ) : null}
+      <Corrections
+        corrections={detail.corrections}
+        money={money}
+        when={when}
+        form={
+          canCorrect ? (
+            <CorrectionForm
+              sessionId={sessionId}
+              onSaved={(d) => {
+                setDetail(d);
+                onChanged();
+              }}
+            />
+          ) : null
+        }
+      />
       <div>
         <h3 className="mb-2 font-semibold">{t("orders", { count: detail.orders.length })}</h3>
         {detail.orders.length === 0 ? (
@@ -514,5 +580,155 @@ function CashDetail({ slug, sessionId }: { slug: string; sessionId: string }) {
         {t("readOnly")}
       </p>
     </div>
+  );
+}
+
+function Corrections({
+  corrections,
+  money,
+  when,
+  form,
+}: {
+  corrections: Correction[];
+  money: (m: number) => string;
+  when: (iso: string | null) => string;
+  form: ReactNode;
+}) {
+  const t = useTranslations("reports.cashHistory");
+  if (corrections.length === 0 && !form) return null;
+  return (
+    <div className="flex flex-col gap-3" data-testid="cash-corrections">
+      <h3 className="font-semibold">{t("corrections.title")}</h3>
+      {corrections.length === 0 ? (
+        <p className="text-muted-foreground">{t("corrections.none")}</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {corrections.map((c) => (
+            <li key={c.id} className="flex items-start justify-between gap-3 p-3">
+              <div>
+                <p>{c.reason}</p>
+                <p className="text-xs text-muted-foreground">
+                  {c.created_by ?? "—"} · {when(c.created_at)}
+                </p>
+              </div>
+              <span className="font-medium tabular-nums">
+                {c.amount_minor > 0 ? "+" : ""}
+                {money(c.amount_minor)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {form}
+    </div>
+  );
+}
+
+function CorrectionForm({
+  sessionId,
+  onSaved,
+}: {
+  sessionId: string;
+  onSaved: (d: Detail) => void;
+}) {
+  const t = useTranslations("reports.cashHistory.corrections");
+  const { apiPrefix } = useSession();
+  const [sign, setSign] = useState<1 | -1>(1);
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [attemptKey, setAttemptKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const box =
+    "h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const minor = parseToMinor(amount);
+    if (minor === null || minor <= 0) return setError(t("errors.amount"));
+    if (reason.trim().length < 3) return setError(t("errors.reason"));
+    const key = attemptKey ?? newUuid();
+    setAttemptKey(key);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await authFetch(
+        apiPrefix,
+        `/reports/cash-sessions/${encodeURIComponent(sessionId)}/corrections`,
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": key },
+          body: JSON.stringify({ amount_minor: sign * minor, reason }),
+        },
+      );
+      if (res.ok) {
+        setAmount("");
+        setReason("");
+        setAttemptKey(null);
+        onSaved((await res.json()) as Detail);
+        return;
+      }
+      setAttemptKey(null);
+      setError(t("errors.generic"));
+    } catch {
+      setError(t("errors.generic")); // keep the key: retrying is safe
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={save}
+      className="flex flex-col gap-3 rounded-lg bg-muted/50 p-3"
+      data-testid="correction-form"
+    >
+      <p className="text-xs text-muted-foreground">{t("help")}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex rounded-lg bg-muted p-1" role="radiogroup" aria-label={t("kind")}>
+          {([1, -1] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={sign === v}
+              onClick={() => setSign(v)}
+              className={cn(
+                "rounded-md px-3 py-1",
+                sign === v ? "bg-background font-medium shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              {v === 1 ? t("add") : t("subtract")}
+            </button>
+          ))}
+        </div>
+        <input
+          className={cn(box, "w-28")}
+          inputMode="decimal"
+          placeholder="$0.00"
+          aria-label={t("amount")}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          data-testid="correction-amount"
+        />
+        <input
+          className={cn(box, "min-w-48 flex-1")}
+          placeholder={t("reasonPlaceholder")}
+          aria-label={t("reason")}
+          maxLength={300}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          data-testid="correction-reason"
+        />
+        <Button type="submit" size="sm" disabled={busy} data-testid="correction-save">
+          {t("save")}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }

@@ -781,7 +781,7 @@
       "loadError": "No pudimos cargar los cortes.",
       "empty": "No hay cortes cerrados en este periodo.",
       "count": "Cortes",
-      "totalDifference": "Diferencia total",
+      "totalDifference": "Diferencia total (corregida)",
       "exact": "Exacto",
       "short": "Faltan {amount}",
       "over": "Sobran {amount}",
@@ -790,7 +790,7 @@
       "close": "Cerrar",
       "orders": "{count, plural, one {# pedido cobrado} other {# pedidos cobrados}} en este turno",
       "noOrders": "No hubo cobros en este turno.",
-      "readOnly": "Este corte quedó cerrado y no se puede modificar.",
+      "readOnly": "El corte no se modifica. Las correcciones quedan registradas aparte, con quién y cuándo.",
       "col": {
         "branch": "Sucursal",
         "openedAt": "Apertura",
@@ -806,7 +806,27 @@
         "difference": "Diferencia",
         "note": "Nota",
         "order": "Pedido",
-        "time": "Hora"
+        "time": "Hora",
+        "corrections": "Correcciones",
+        "adjusted": "Diferencia corregida"
+      },
+      "corrected": "Antes: {amount}",
+      "corrections": {
+        "title": "Correcciones",
+        "none": "Sin correcciones.",
+        "help": "Si después apareció o faltó dinero, regístralo aquí con el motivo. El corte original no cambia.",
+        "kind": "Tipo",
+        "add": "Sumar al contado",
+        "subtract": "Restar al contado",
+        "amount": "Monto",
+        "reason": "Motivo",
+        "reasonPlaceholder": "Motivo",
+        "save": "Agregar corrección",
+        "errors": {
+          "amount": "Escribe un monto mayor a 0.",
+          "reason": "Escribe el motivo.",
+          "generic": "No pudimos guardar la corrección. Intenta de nuevo."
+        }
       }
     }
   },

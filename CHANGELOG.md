@@ -33,3 +33,4 @@
 - "Cuándo viene" se abre en una ventana (doble clic o botón), con tarjetas canjeadas, pedidos, gasto y ticket promedio, y un selector de año (Todo, 2026, 2025…).
 - Reportes de Ventas y Clientes: "Año pasado" y "Elegir fechas" (hasta un año por consulta).
 - Reportes: "Cortes de caja anteriores" con periodo, sucursal, filtro "solo con diferencia", totales, CSV y detalle de cada corte con sus pedidos. Un corte cerrado es de solo lectura.
+- Correcciones a un corte cerrado (migración 0014, permiso `cash.correct` para propietario y administrador): monto + motivo, con quién y cuándo; el corte no cambia y se muestra la diferencia corregida.
