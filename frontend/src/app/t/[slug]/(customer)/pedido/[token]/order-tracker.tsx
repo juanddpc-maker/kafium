@@ -54,10 +54,18 @@ export function OrderTracker({ slug, token }: { slug: string; token: string }) {
       }
       if (!cancelled) timer = setTimeout(load, POLL_MS);
     }
+    // Coming back to the page (phone unlocked, tab switched) refreshes at once.
+    function onVisible() {
+      if (document.visibilityState !== "visible" || cancelled) return;
+      if (timer) clearTimeout(timer);
+      void load();
+    }
     void load();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [slug, token]);
 
