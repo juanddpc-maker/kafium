@@ -11,6 +11,8 @@ import { formatMoney } from "@/lib/money";
 import { authFetch } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
+import { CustomDates, defaultCustom, type Dates, yearDates } from "./period";
+
 type CustomerRow = {
   id: string;
   name: string;
@@ -52,14 +54,16 @@ type Report = {
   top: CustomerRow[];
   inactive: InactiveRow[];
 };
-type Range = "30d" | "90d" | "month" | "year";
+type Range = "30d" | "90d" | "month" | "year" | "lastYear" | "custom";
 type Sort = "spent" | "visits";
 
 function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function rangeDates(range: Range): { from: string; to: string } {
+function rangeDates(range: Range, custom: Dates): { from: string; to: string } {
+  if (range === "custom") return custom;
+  if (range === "lastYear") return yearDates(1);
   const today = new Date();
   const from = new Date(today);
   if (range === "30d") from.setDate(today.getDate() - 29);
@@ -75,13 +79,14 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
   const locale = useLocale();
   const { apiPrefix } = useSession();
   const [range, setRange] = useState<Range>("90d");
+  const [custom, setCustom] = useState<Dates>(defaultCustom);
   const [sort, setSort] = useState<Sort>("spent");
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const { from, to } = rangeDates(range);
+    const { from, to } = rangeDates(range, custom);
     const q = new URLSearchParams({ from, to, sort });
     if (!allBranches && branch) q.set("branch", branch);
     authFetch(apiPrefix, `/reports/customers?${q.toString()}`)
@@ -100,7 +105,7 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
     return () => {
       cancelled = true;
     };
-  }, [apiPrefix, range, sort, allBranches, branch]);
+  }, [apiPrefix, range, custom, sort, allBranches, branch]);
 
   const money = (minor: number) => formatMoney(minor, report?.currency ?? "MXN", locale);
   const text = (v: Record<string, string> | null) => (v ? (v[locale] ?? v["es-MX"] ?? "") : "—");
@@ -162,12 +167,17 @@ export function CustomersReport({ branch, allBranches }: { branch: string; allBr
         <Segmented
           label={t("range")}
           value={range}
-          options={(["30d", "90d", "month", "year"] as const).map((r) => ({
+          options={(["30d", "90d", "month", "year", "lastYear", "custom"] as const).map((r) => ({
             value: r,
             label: t(`ranges.${r}`),
           }))}
           onChange={setRange}
         />
+        {range === "custom" ? (
+          <div className="flex w-full justify-end">
+            <CustomDates value={custom} onChange={setCustom} />
+          </div>
+        ) : null}
       </div>
 
       {failed ? (

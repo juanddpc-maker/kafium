@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
+import { CalendarClock, Check, Copy, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -8,6 +8,8 @@ import { useSession } from "@/components/auth/session-gate";
 import { cardUrl, QrCode, StampGrid } from "@/components/club/qr-code";
 import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/session";
+
+import { HabitsDialog } from "./customer-habits";
 import { newUuid } from "@/lib/uuid";
 
 type Customer = {
@@ -60,6 +62,8 @@ export function CustomersManager({ slug }: { slug: string }) {
   const [list, setList] = useState<Customer[] | null>(null);
   const [rules, setRules] = useState<Rules | null>(null);
   const [selected, setSelected] = useState<Detail | null>(null);
+  // "Cuándo viene" window: double click on a customer, or its button in the detail.
+  const [habitsFor, setHabitsFor] = useState<{ id: string; name: string } | null>(null);
   const [link, setLink] = useState<{ id: string; url: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -231,6 +235,8 @@ export function CustomersManager({ slug }: { slug: string }) {
                     setLink(null);
                     void open(c.id);
                   }}
+                  onDoubleClick={() => setHabitsFor({ id: c.id, name: c.display_name })}
+                  title={t("doubleClickHint")}
                   className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-muted/50"
                   data-testid="customer-row"
                 >
@@ -305,6 +311,16 @@ export function CustomersManager({ slug }: { slug: string }) {
             <p className="mt-2 text-sm font-medium" data-testid="detail-rewards">
               {t("rewards", { count: selected.rewards_redeemed })}
             </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => setHabitsFor({ id: selected.id, name: selected.display_name })}
+              data-testid="habits-open"
+            >
+              <CalendarClock className="size-4" aria-hidden="true" />
+              {t("habits")}
+            </Button>
           </div>
 
           {link && link.id === selected.id ? (
@@ -393,6 +409,7 @@ export function CustomersManager({ slug }: { slug: string }) {
           </section>
         </aside>
       ) : null}
+      <HabitsDialog customer={habitsFor} onClose={() => setHabitsFor(null)} />
     </div>
   );
 }

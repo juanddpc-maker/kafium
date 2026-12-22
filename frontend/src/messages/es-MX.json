@@ -423,7 +423,9 @@
       "auth_forbidden": "Tu rol no puede hacer esto.",
       "validation": "Revisa los datos: el teléfono debe tener 10 dígitos o empezar con +.",
       "generic": "No se pudo guardar. Inténtalo de nuevo."
-    }
+    },
+    "habits": "Cuándo viene",
+    "doubleClickHint": "Doble clic: ver cuándo viene"
   },
   "posClub": {
     "title": "Cliente del Club",
@@ -639,7 +641,9 @@
         "today": "Hoy",
         "7d": "7 días",
         "30d": "30 días",
-        "month": "Este mes"
+        "month": "Este mes",
+        "lastYear": "Año pasado",
+        "custom": "Elegir fechas"
       },
       "allBranches": "Todas las sucursales",
       "total": "Ventas",
@@ -710,7 +714,9 @@
         "30d": "30 días",
         "90d": "3 meses",
         "month": "Este mes",
-        "year": "Este año"
+        "year": "Este año",
+        "lastYear": "Año pasado",
+        "custom": "Elegir fechas"
       },
       "loading": "Cargando clientes…",
       "loadError": "No pudimos cargar el reporte de clientes.",
@@ -753,6 +759,11 @@
       "rewards": "Tarjetas canjeadas",
       "rewardsHint": "Recompensas dadas en este periodo",
       "rewardsCell": "{total, plural, one {# tarjeta canjeada} other {# tarjetas canjeadas}} en total, {period} en este periodo"
+    },
+    "period": {
+      "from": "Desde",
+      "to": "Hasta",
+      "maxYear": "Hasta un año por consulta"
     }
   },
   "stock": {
@@ -918,5 +929,43 @@
       "ORDER_CANCELLED": "Cancelado",
       "PAYMENT_REFUNDED": "Reembolsado"
     }
+  },
+  "habits": {
+    "title": "Cuándo viene",
+    "loading": "Cargando sus visitas…",
+    "none": "Todavía no ha comprado con su tarjeta.",
+    "noPattern": "{count, plural, one {# pedido} other {# pedidos}}; todavía no hay un día u horario fijo.",
+    "usualBoth": "Suele venir los {day} {part}.",
+    "usualDay": "Suele venir los {day}.",
+    "usualPart": "Suele venir {part}.",
+    "partWhen": {
+      "morning": "por la mañana",
+      "afternoon": "por la tarde",
+      "evening": "por la noche"
+    },
+    "part": {
+      "morning": "Mañana",
+      "afternoon": "Tarde",
+      "evening": "Noche"
+    },
+    "partsHint": "Mañana: antes de 12 h · Tarde: 12 a 18 h · Noche: desde 18 h",
+    "byWeekday": "Pedidos por día de la semana",
+    "byDaypart": "Por horario",
+    "byMonth": "Pedidos por mes (últimos 12)",
+    "orders": "{count, plural, one {# pedido} other {# pedidos}}",
+    "dialogTitle": "Cuándo viene {name}",
+    "close": "Cerrar",
+    "kpi": {
+      "rewards": "Tarjetas canjeadas",
+      "orders": "Pedidos",
+      "spent": "Ha gastado",
+      "avgTicket": "Ticket promedio",
+      "lastReward": "Último canje: {date}",
+      "noReward": "Aún sin canjes"
+    },
+    "yearLabel": "Año",
+    "allTime": "Todo",
+    "byMonthYear": "Pedidos por mes en {year}",
+    "noneInYear": "No compró con su tarjeta en {year}."
   }
 }

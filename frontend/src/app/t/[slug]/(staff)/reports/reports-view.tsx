@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { newUuid } from "@/lib/uuid";
 
 import { CustomersReport } from "./customers-report";
+import { CustomDates, defaultCustom, type Dates, yearDates } from "./period";
 import { TopProducts } from "./top-products";
 
 type Report = {
@@ -67,7 +68,7 @@ type CashSession = {
   note: string | null;
 };
 type CashView = { currency: string; open: CashSession | null; recent: CashSession[] };
-type Range = "today" | "7d" | "30d" | "month";
+type Range = "today" | "7d" | "30d" | "month" | "lastYear" | "custom";
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -77,7 +78,9 @@ function isoDate(d: Date): string {
 }
 
 /** Date range for a preset; the API answers in the cafeteria's own business dates. */
-function rangeDates(range: Range): { from: string; to: string } {
+function rangeDates(range: Range, custom: Dates): { from: string; to: string } {
+  if (range === "custom") return custom;
+  if (range === "lastYear") return yearDates(1);
   const today = new Date();
   const from = new Date(today);
   if (range === "7d") from.setDate(today.getDate() - 6);
@@ -148,13 +151,14 @@ function SalesReport({ branch }: { branch: string }) {
   const locale = useLocale();
   const { apiPrefix } = useSession();
   const [range, setRange] = useState<Range>("7d");
+  const [custom, setCustom] = useState<Dates>(defaultCustom);
   const [allBranches, setAllBranches] = useState(true);
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const { from, to } = rangeDates(range);
+    const { from, to } = rangeDates(range, custom);
     const q = new URLSearchParams({ from, to });
     if (!allBranches && branch) q.set("branch", branch);
     authFetch(apiPrefix, `/reports/sales?${q.toString()}`)
@@ -173,7 +177,7 @@ function SalesReport({ branch }: { branch: string }) {
     return () => {
       cancelled = true;
     };
-  }, [apiPrefix, range, allBranches, branch]);
+  }, [apiPrefix, range, custom, allBranches, branch]);
 
   const money = useCallback(
     (minor: number) => formatMoney(minor, report?.currency ?? "MXN", locale),
@@ -212,7 +216,7 @@ function SalesReport({ branch }: { branch: string }) {
           role="radiogroup"
           aria-label={t("sales.range")}
         >
-          {(["today", "7d", "30d", "month"] as const).map((r) => (
+          {(["today", "7d", "30d", "month", "lastYear", "custom"] as const).map((r) => (
             <button
               key={r}
               type="button"
@@ -228,6 +232,7 @@ function SalesReport({ branch }: { branch: string }) {
             </button>
           ))}
         </div>
+        {range === "custom" ? <CustomDates value={custom} onChange={setCustom} /> : null}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"

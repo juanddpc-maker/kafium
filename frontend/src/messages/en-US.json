@@ -423,7 +423,9 @@
       "auth_forbidden": "Your role can't do this.",
       "validation": "Check the data: the phone needs 10 digits or a leading +.",
       "generic": "Couldn't save. Try again."
-    }
+    },
+    "habits": "When they come",
+    "doubleClickHint": "Double click: see when they come"
   },
   "posClub": {
     "title": "Club customer",
@@ -639,7 +641,9 @@
         "today": "Today",
         "7d": "7 days",
         "30d": "30 days",
-        "month": "This month"
+        "month": "This month",
+        "lastYear": "Last year",
+        "custom": "Pick dates"
       },
       "allBranches": "All branches",
       "total": "Sales",
@@ -710,7 +714,9 @@
         "30d": "30 days",
         "90d": "3 months",
         "month": "This month",
-        "year": "This year"
+        "year": "This year",
+        "lastYear": "Last year",
+        "custom": "Pick dates"
       },
       "loading": "Loading customers…",
       "loadError": "We couldn't load the customer report.",
@@ -753,6 +759,11 @@
       "rewards": "Cards redeemed",
       "rewardsHint": "Rewards given in this period",
       "rewardsCell": "{total, plural, one {# card redeemed} other {# cards redeemed}} in total, {period} in this period"
+    },
+    "period": {
+      "from": "From",
+      "to": "To",
+      "maxYear": "Up to one year per query"
     }
   },
   "stock": {
@@ -918,5 +929,43 @@
       "ORDER_CANCELLED": "Cancelled",
       "PAYMENT_REFUNDED": "Refunded"
     }
+  },
+  "habits": {
+    "title": "When they come",
+    "loading": "Loading their visits…",
+    "none": "No purchases with their card yet.",
+    "noPattern": "{count, plural, one {# order} other {# orders}}; no regular day or time yet.",
+    "usualBoth": "Usually comes on {day} {part}.",
+    "usualDay": "Usually comes on {day}.",
+    "usualPart": "Usually comes {part}.",
+    "partWhen": {
+      "morning": "in the morning",
+      "afternoon": "in the afternoon",
+      "evening": "in the evening"
+    },
+    "part": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "partsHint": "Morning: before 12 · Afternoon: 12–6 pm · Evening: from 6 pm",
+    "byWeekday": "Orders by weekday",
+    "byDaypart": "By time of day",
+    "byMonth": "Orders per month (last 12)",
+    "orders": "{count, plural, one {# order} other {# orders}}",
+    "dialogTitle": "When {name} comes",
+    "close": "Close",
+    "kpi": {
+      "rewards": "Cards redeemed",
+      "orders": "Orders",
+      "spent": "Spent",
+      "avgTicket": "Average ticket",
+      "lastReward": "Last redeemed: {date}",
+      "noReward": "None redeemed yet"
+    },
+    "yearLabel": "Year",
+    "allTime": "All time",
+    "byMonthYear": "Orders per month in {year}",
+    "noneInYear": "No purchases with their card in {year}."
   }
 }

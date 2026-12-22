@@ -12,6 +12,7 @@ from app.modules.identity.service import AuthenticatedUser
 from app.modules.orders import history, service
 from app.modules.orders.schemas import (
     CustomerActivity,
+    CustomerHabits,
     OrderDetail,
     OrderList,
     OrderOut,
@@ -38,6 +39,7 @@ def _order_viewer(user: TenantUser) -> AuthenticatedUser:
 
 
 OrderViewer = Annotated[AuthenticatedUser, Depends(_order_viewer)]
+CustomerReader = Annotated[AuthenticatedUser, Depends(require_permission("customers.read"))]
 
 
 @pos_router.post("/orders", response_model=OrderOut, status_code=201)
@@ -95,6 +97,16 @@ def list_orders(
     page: Annotated[int, Query(ge=1, le=1000)] = 1,
 ) -> OrderList:
     return history.list_orders(user, date_from, date_to, branch, q, status, method, customer, page)
+
+
+@orders_router.get("/customer-habits/{customer_id}", response_model=CustomerHabits)
+def customer_habits(
+    _: CurrentTenant,
+    customer_id: str,
+    user: CustomerReader,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+) -> CustomerHabits:
+    return service.customer_habits(user, customer_id, year)
 
 
 @orders_router.get("/{order_id}", response_model=OrderDetail)

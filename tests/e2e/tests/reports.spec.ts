@@ -64,6 +64,15 @@ test("the owner sees sales by day, product and payment method", async ({ page })
   await expect(report.getByTestId("report-by-method")).toContainText("Efectivo");
   await report.getByRole("radio", { name: "Hoy" }).click();
   await expect(report.getByTestId("report-by-day")).toHaveCount(0);
+  // Earlier years: last year (no sales in this fresh database) or any dates.
+  await report.getByRole("radio", { name: "Año pasado" }).click();
+  await expect(report.getByTestId("report-orders")).toHaveText("0");
+  await report.getByRole("radio", { name: "Elegir fechas" }).click();
+  await expect(report.getByTestId("custom-dates")).toBeVisible();
+  await expect(report.getByTestId("report-orders")).not.toHaveText("0");
+  const customers = page.getByTestId("customers-report");
+  await customers.getByRole("radio", { name: "Año pasado" }).click();
+  await expect(customers.getByTestId("customers-buyers")).toHaveText("0");
 });
 
 test("the owner sees who buys most and can export it", async ({ browser }) => {
