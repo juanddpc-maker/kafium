@@ -63,7 +63,7 @@
   },
   "control": {
     "title": "Kafium Control",
-    "body": "Aquí se administrarán tenants, planes, suscripciones y soporte.",
+    "body": "Crea cafeterías, entrega su acceso al dueño y suspende o archiva cuando haga falta.",
     "nav": {
       "home": "Inicio",
       "tenants": "Cafeterías",
@@ -78,16 +78,100 @@
     },
     "table": {
       "name": "Cafetería",
-      "slug": "Identificador",
+      "slug": "Dirección",
       "status": "Estado",
       "open": "Ver",
-      "error": "No pudimos cargar las cafeterías."
+      "error": "No pudimos cargar las cafeterías.",
+      "manage": "Administrar",
+      "showArchived": "Ver archivadas ({count})"
     },
     "status": {
       "ACTIVE": "Activa",
       "PENDING": "Pendiente",
       "SUSPENDED": "Suspendida",
       "ARCHIVED": "Archivada"
+    },
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "new": {
+      "button": "Nueva cafetería",
+      "title": "Nueva cafetería",
+      "close": "Cerrar",
+      "name": "Nombre comercial",
+      "slug": "Dirección web",
+      "slugHint": "Minúsculas, números y guiones. No se puede cambiar después.",
+      "branch": "Primera sucursal",
+      "branchPlaceholder": "Por ejemplo: Centro",
+      "timeZone": "Zona horaria",
+      "owner": "Dueño o dueña",
+      "ownerName": "Nombre",
+      "username": "Usuario para entrar",
+      "passwordHint": "Kafium genera una contraseña temporal y te la muestra una sola vez.",
+      "create": "Crear cafetería",
+      "done": "Listo: se creó /t/{slug}.",
+      "ownerLogin": "El dueño entra en",
+      "user": "usuario",
+      "password": "Contraseña temporal:",
+      "passwordOnce": "Cópiala y compártela de forma segura. No se volverá a mostrar.",
+      "errors": {
+        "required": "Llena todos los campos.",
+        "taken": "Esa dirección ya está en uso.",
+        "invalid": "Revisa la dirección y el usuario: solo minúsculas, números, puntos y guiones.",
+        "generic": "No se pudo crear. Intenta de nuevo."
+      }
+    },
+    "detail": {
+      "back": "Todas las cafeterías",
+      "name": "Nombre",
+      "rename": "Cambiar nombre",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "counts": {
+        "branches": "Sucursales",
+        "staff": "Personal",
+        "customers": "Clientes",
+        "orders": "Pedidos"
+      },
+      "people": "Dueños y administradores",
+      "roles": {
+        "owner": "Propietario",
+        "administrator": "Administrador"
+      },
+      "lastLogin": "Último acceso: {when}",
+      "neverLoggedIn": "Aún no entra",
+      "resetPassword": "Nueva contraseña",
+      "newPasswordFor": "Contraseña temporal de {username}:",
+      "passwordOnce": "Se cerró su sesión. Compártela de forma segura; no se volverá a mostrar.",
+      "branchesTitle": "Sucursales",
+      "branchesHint": "La cafetería agrega y edita sus sucursales en su Configuración.",
+      "statusTitle": "Estado",
+      "suspend": "Suspender",
+      "suspendConfirm": "Suspender cafetería",
+      "reason": "Motivo (lo ves tú, no el cliente)",
+      "reactivate": "Reactivar",
+      "archive": "Archivar",
+      "restore": "Restaurar",
+      "archiveConfirmLabel": "Escribe {slug} para archivar",
+      "archiveConfirm": "Archivar cafetería",
+      "statusHint": "Suspendida: nadie puede entrar y el menú muestra que no está disponible. Archivada: se oculta de la lista. En los dos casos los datos se conservan y se puede volver a activar. Nunca se borra.",
+      "audit": "Registro de cambios",
+      "actions": {
+        "tenant_created": "Creada",
+        "tenant_updated": "Datos cambiados",
+        "tenant_suspended": "Suspendida",
+        "tenant_reactivated": "Reactivada",
+        "tenant_archived": "Archivada",
+        "tenant_restored": "Restaurada",
+        "tenant_owner_password_reset": "Contraseña restablecida"
+      },
+      "errors": {
+        "load": "No pudimos cargar esta cafetería.",
+        "generic": "No se pudo completar. Intenta de nuevo.",
+        "control_confirm_slug": "La dirección escrita no coincide.",
+        "control_reason_required": "Escribe el motivo.",
+        "control_status_invalid": "Ese cambio de estado no se puede hacer."
+      },
+      "noAudit": "Sin cambios registrados desde Kafium Control."
     }
   },
   "notFound": {

@@ -5,14 +5,30 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 
 from app.core.db import ActorType, DbContext, Scope, tenant_tx
 from app.core.tenant import CurrentTenant
-from app.modules.identity.security import require_permission, require_platform_permission
+from app.modules.identity.security import (
+    CsrfProtected,
+    require_permission,
+    require_platform_permission,
+)
 from app.modules.identity.service import AuthenticatedUser
-from app.modules.tenancy.schemas import AdminOverview, BranchOut, ControlTenantOut
+from app.modules.tenancy import control
+from app.modules.tenancy.schemas import (
+    AdminOverview,
+    BranchOut,
+    ControlTenantDetail,
+    ControlTenantIn,
+    ControlTenantOut,
+    ControlTenantPatch,
+    ControlTenantStatusIn,
+    NewTenantResult,
+    PasswordResetResult,
+    SlugCheck,
+)
 
 admin_router = APIRouter(prefix="/api/v1/t/{slug}/admin", tags=["tenancy"])
 control_router = APIRouter(prefix="/api/v1/control", tags=["tenancy (control)"])
@@ -67,3 +83,53 @@ def control_tenants(
         )
         for r in rows
     ]
+
+
+ControlReader = Annotated[
+    AuthenticatedUser, Depends(require_platform_permission("control.tenants.read"))
+]
+ControlWriter = Annotated[
+    AuthenticatedUser, Depends(require_platform_permission("control.tenants.write"))
+]
+
+
+@control_router.get("/tenants/slug-check", response_model=SlugCheck)
+def slug_check(
+    user: ControlWriter, slug: Annotated[str, Query(min_length=1, max_length=40)]
+) -> SlugCheck:
+    return control.check_slug(user, slug)
+
+
+@control_router.post("/tenants", response_model=NewTenantResult, status_code=201)
+def create_tenant(body: ControlTenantIn, user: ControlWriter, _: CsrfProtected) -> NewTenantResult:
+    """New cafeteria with its first branch and owner. The temporary password is shown once."""
+    return control.create_tenant(user, body)
+
+
+@control_router.get("/tenants/{slug}", response_model=ControlTenantDetail)
+def tenant_detail(slug: str, user: ControlReader) -> ControlTenantDetail:
+    return control.tenant_detail(user, slug)
+
+
+@control_router.patch("/tenants/{slug}", response_model=ControlTenantDetail)
+def update_tenant(
+    slug: str, body: ControlTenantPatch, user: ControlWriter, _: CsrfProtected
+) -> ControlTenantDetail:
+    return control.update_tenant(user, slug, body)
+
+
+@control_router.post("/tenants/{slug}/status", response_model=ControlTenantDetail)
+def change_status(
+    slug: str, body: ControlTenantStatusIn, user: ControlWriter, _: CsrfProtected
+) -> ControlTenantDetail:
+    """Suspend, reactivate, archive (slug typed back) or restore. Never deletes."""
+    return control.change_status(user, slug, body)
+
+
+@control_router.post(
+    "/tenants/{slug}/people/{username}/reset-password", response_model=PasswordResetResult
+)
+def reset_password(
+    slug: str, username: str, user: ControlWriter, _: CsrfProtected
+) -> PasswordResetResult:
+    return control.reset_owner_password(user, slug, username)
