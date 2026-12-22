@@ -1,6 +1,15 @@
 "use client";
 
-import { Building2, KeyRound, Loader2, Palette, Plus, Store, Users } from "lucide-react";
+import {
+  Building2,
+  KeyRound,
+  Loader2,
+  Palette,
+  Plus,
+  ShoppingBag,
+  Store,
+  Users,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -18,6 +27,7 @@ type Settings = {
   colors: Colors;
   version: number;
   time_zones: string[];
+  online_ordering_enabled: boolean;
 };
 type Branch = {
   id: string;
@@ -168,11 +178,46 @@ export function SettingsManager() {
       {settings ? (
         <ProfileForm key={settings.version} settings={settings} busy={busy} send={send} />
       ) : null}
+      {settings ? <OnlineCard settings={settings} busy={busy} send={send} /> : null}
       {settings && branches ? (
         <BranchesCard branches={branches} zones={settings.time_zones} busy={busy} send={send} />
       ) : null}
       {staff ? <StaffCard list={staff} busy={busy} send={send} /> : null}
     </div>
+  );
+}
+
+/** Orders from the customer's link: one switch, saved at once. */
+function OnlineCard({ settings, busy, send }: { settings: Settings; busy: boolean; send: Send }) {
+  const t = useTranslations("settings.online");
+  const on = settings.online_ordering_enabled;
+  return (
+    <Card
+      icon={<ShoppingBag className="size-4" aria-hidden="true" />}
+      title={t("title")}
+      desc={t("desc")}
+      testid="settings-online"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="text-sm">
+          <p className="font-medium" data-testid="online-state">
+            {on ? t("on") : t("off")}
+          </p>
+          <p className="text-muted-foreground">
+            {t("link")} <span className="font-mono">/t/{settings.slug}/menu</span>
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant={on ? "outline" : "default"}
+          disabled={busy}
+          onClick={() => void send("/settings/online-ordering", "PUT", { enabled: !on })}
+          data-testid="online-toggle"
+        >
+          {on ? t("turnOff") : t("turnOn")}
+        </Button>
+      </div>
+    </Card>
   );
 }
 

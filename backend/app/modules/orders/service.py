@@ -13,6 +13,7 @@ import hashlib
 import json
 import uuid
 from collections import defaultdict
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import text
@@ -30,6 +31,7 @@ from app.modules.orders.schemas import (
     CustomerHabits,
     FavouriteProduct,
     MethodTotal,
+    OnlineOrderIn,
     OrderCustomer,
     OrderItemModifierOut,
     OrderItemOut,
@@ -187,6 +189,10 @@ def _load_orders(s: Session, where: str, params: dict[str, Any]) -> list[OrderOu
             ),
             placed_at=r.placed_at.isoformat(),
             version=r.version,
+            source=r.source,
+            payment_status=r.payment_status,
+            order_status=r.order_status,
+            pickup_at=r.pickup_at.isoformat() if r.pickup_at else None,
         )
         for r in rows
     ]
@@ -221,7 +227,7 @@ def place_pos_order(
             found = _by_key(s, key)
             if found:
                 return _replay(found, digest), False
-            order_id = _insert_sale(s, user, body, key, digest)
+            order_id = _insert_sale(s, user.tenant_id, user.id, body, key, digest)
             return _load_orders(s, "WHERE o.id = :id", {"id": order_id})[0], True
     except IntegrityError:
         # A concurrent request with the same key won the race: replay it.
@@ -233,8 +239,21 @@ def place_pos_order(
 
 
 def _insert_sale(
-    s: Session, user: AuthenticatedUser, body: PosOrderIn, key: uuid.UUID, digest: str
+    s: Session,
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
+    body: PosOrderIn | OnlineOrderIn,
+    key: uuid.UUID,
+    digest: str,
+    *,
+    pickup_at: datetime | None = None,
+    token_hash: bytes | None = None,
 ) -> uuid.UUID:
+    """Prices and stores a sale. A POS sale is paid now; an online one (no actor) is UNPAID."""
+    online = isinstance(body, OnlineOrderIn)
+    pay = None if online else body.payment
+    customer_id = None if online else body.customer_id
+    redeem_reward = False if online else body.redeem_reward
     branch = s.execute(
         text(
             "SELECT id, (now() AT TIME ZONE time_zone)::date AS business_date "
@@ -288,7 +307,7 @@ def _insert_sale(
 
     # Club: stamps for each eligible unit; a reward makes the dearest one free.
     customer = None
-    if body.customer_id:
+    if customer_id:
         bad_customer = _problem(422, "orders.customer_invalid", "Unknown or blocked customer")
         customer = s.execute(
             text(
@@ -296,19 +315,19 @@ def _insert_sale(
                 "FROM kafium.customers c JOIN kafium.loyalty_accounts a ON a.customer_id = c.id "
                 "WHERE c.id = :id FOR UPDATE OF a"
             ),
-            {"id": _uuid_or(body.customer_id, bad_customer)},
+            {"id": _uuid_or(customer_id, bad_customer)},
         ).one_or_none()
         if customer is None or customer.status != "ACTIVE":
             raise bad_customer
-    if body.redeem_reward and customer is None:
+    if redeem_reward and customer is None:
         raise _problem(422, "loyalty.reward_needs_customer", "Choose the Club customer first")
-    club = loyalty_settings_in(s, user.tenant_id) if customer else None  # type: ignore[arg-type]
+    club = loyalty_settings_in(s, tenant_id) if customer else None
     club_active = bool(club and club.is_active)
     eligible = [
         total // qty for p, qty, total, *_ in lines if p.is_loyalty_eligible for _ in range(qty)
     ]
     discount = 0
-    if body.redeem_reward:
+    if redeem_reward:
         if not club_active:
             raise _problem(422, "loyalty.inactive", "The Club is not active")
         if customer.balance_stamps < club.stamps_required:  # type: ignore[union-attr]
@@ -316,7 +335,7 @@ def _insert_sale(
         if not eligible:
             raise _problem(422, "loyalty.no_eligible_item", "No item in the order earns stamps")
         discount = max(eligible)
-    stamps_earned = max(0, len(eligible) - (1 if body.redeem_reward else 0)) if club_active else 0
+    stamps_earned = max(0, len(eligible) - (1 if redeem_reward else 0)) if club_active else 0
 
     total = subtotal - discount
     settings = s.execute(
@@ -324,13 +343,12 @@ def _insert_sale(
     ).one()
     tax = included_tax(total) if settings.prices_include_tax else 0
 
-    pay = body.payment
     tendered: int | None = None
-    if pay.method == "CASH":
+    if pay is not None and pay.method == "CASH":
         tendered = pay.tendered_minor if pay.tendered_minor is not None else total
         if tendered < total:
             raise _problem(422, "orders.cash_insufficient", "Cash received is less than the total")
-    reference = pay.reference if pay.method == "CARD" else None
+    reference = pay.reference if pay is not None and pay.method == "CARD" else None
     if reference and sum(ch.isdigit() for ch in reference) >= 13:
         raise _problem(422, "orders.reference_invalid", "Never type a card number")
 
@@ -343,7 +361,7 @@ def _insert_sale(
             "DO UPDATE SET last_number = kafium.branch_order_counters.last_number + 1 "
             "RETURNING last_number"
         ),
-        {"tid": user.tenant_id, "bid": branch.id, "d": branch.business_date},
+        {"tid": tenant_id, "bid": branch.id, "d": branch.business_date},
     ).scalar_one()
 
     order_id = s.execute(
@@ -351,25 +369,31 @@ def _insert_sale(
             "INSERT INTO kafium.orders (tenant_id, branch_id, order_number, business_date, "
             "fulfillment_type, customer_label, notes, created_by_user_id, currency, "
             "prices_include_tax, subtotal_minor, discount_minor, tax_minor, total_minor, "
-            "idempotency_key, request_hash, payment_status, customer_id, loyalty_reward_applied) "
+            "idempotency_key, request_hash, payment_status, customer_id, loyalty_reward_applied, "
+            "source, pickup_at, tracking_token_hash) "
             "VALUES (:tid, :bid, :num, :d, :ft, :label, :notes, :uid, :cur, :pit, :sub, :disc, "
-            ":tax, :total, :key, :hash, 'PAID', :cid, :redeem) RETURNING id"
+            ":tax, :total, :key, :hash, :paid, :cid, :redeem, :source, :pickup, :token) "
+            "RETURNING id"
         ),
         {
-            "tid": user.tenant_id,
+            "tid": tenant_id,
             "bid": branch.id,
             "num": number,
+            "paid": "UNPAID" if online else "PAID",
+            "source": "ONLINE" if online else "POS",
+            "pickup": pickup_at,
+            "token": token_hash,
             "d": branch.business_date,
-            "ft": body.fulfillment_type,
+            "ft": "TAKEAWAY" if online else body.fulfillment_type,
             "label": body.customer_label,
             "notes": body.notes,
-            "uid": user.id,
+            "uid": actor_id,
             "cur": settings.currency,
             "pit": settings.prices_include_tax,
             "sub": subtotal,
             "disc": discount,
             "cid": customer.id if customer else None,
-            "redeem": body.redeem_reward,
+            "redeem": redeem_reward,
             "tax": tax,
             "total": total,
             "key": key,
@@ -388,7 +412,7 @@ def _insert_sale(
                 ":mods, :lt, :loyal, :no, :note, :vid, CAST(:vname AS jsonb)) RETURNING id"
             ),
             {
-                "tid": user.tenant_id,
+                "tid": tenant_id,
                 "oid": order_id,
                 "pid": p.id,
                 "cid": p.category_id,
@@ -414,7 +438,7 @@ def _insert_sale(
                     "CAST(:o AS jsonb), :d, :pos)"
                 ),
                 {
-                    "tid": user.tenant_id,
+                    "tid": tenant_id,
                     "iid": item_id,
                     "opt": uuid.UUID(option.id),
                     "g": json.dumps(group.name, ensure_ascii=False),
@@ -424,7 +448,7 @@ def _insert_sale(
                 },
             )
 
-    if total > 0:
+    if pay is not None and total > 0:
         s.execute(
             text(
                 "INSERT INTO kafium.payments (tenant_id, order_id, method_code, amount_minor, "
@@ -432,19 +456,19 @@ def _insert_sale(
                 "VALUES (:tid, :oid, :m, :amt, :tend, :chg, :ref, :uid)"
             ),
             {
-                "tid": user.tenant_id,
+                "tid": tenant_id,
                 "oid": order_id,
                 "m": pay.method,
                 "amt": total,
                 "tend": tendered,
                 "chg": (tendered - total) if tendered is not None else 0,
                 "ref": reference,
-                "uid": user.id,
+                "uid": actor_id,
             },
         )
     if customer is not None:
-        ledger = {"tenant_id": user.tenant_id, "account_id": customer.account_id, "actor": user.id}
-        if body.redeem_reward:
+        ledger = {"tenant_id": tenant_id, "account_id": customer.account_id, "actor": actor_id}
+        if redeem_reward:
             post_ledger(
                 s,
                 **ledger,
@@ -462,8 +486,12 @@ def _insert_sale(
                 key=uuid.uuid5(key, "EARN"),
                 order_id=order_id,
             )
-    for machine, to in (("ORDER", "PLACED"), ("PAYMENT", "PAID"), ("FULFILLMENT", "PENDING")):
-        _history(s, user, order_id, machine, None, to)
+    for machine, to in (
+        ("ORDER", "PLACED"),
+        ("PAYMENT", "UNPAID" if online else "PAID"),
+        ("FULFILLMENT", "PENDING"),
+    ):
+        _log(s, tenant_id, actor_id, order_id, machine, None, to)
     return order_id
 
 
@@ -512,13 +540,25 @@ def _choose_options(raw_ids: list[str], product_groups: list[Any]) -> list[tuple
 def _history(
     s: Session, user: AuthenticatedUser, order_id: uuid.UUID, machine: str, frm: str | None, to: str
 ) -> None:
+    _log(s, user.tenant_id, user.id, order_id, machine, frm, to)  # type: ignore[arg-type]
+
+
+def _log(
+    s: Session,
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
+    order_id: uuid.UUID,
+    machine: str,
+    frm: str | None,
+    to: str,
+) -> None:
     s.execute(
         text(
             "INSERT INTO kafium.order_status_history "
             "(tenant_id, order_id, machine, from_status, to_status, actor_user_id) "
             "VALUES (:tid, :oid, :m, :f, :t, :uid)"
         ),
-        {"tid": user.tenant_id, "oid": order_id, "m": machine, "f": frm, "t": to, "uid": user.id},
+        {"tid": tenant_id, "oid": order_id, "m": machine, "f": frm, "t": to, "uid": actor_id},
     )
 
 
@@ -536,7 +576,10 @@ def advance_order(user: AuthenticatedUser, order_id: str, body: StatusChangeIn) 
     oid = _uuid_or(order_id, not_found)
     with tenant_tx(tenant_context(user)) as s:
         row = s.execute(
-            text("SELECT fulfillment_status, version FROM kafium.orders WHERE id = :id FOR UPDATE"),
+            text(
+                "SELECT fulfillment_status, payment_status, version FROM kafium.orders "
+                "WHERE id = :id FOR UPDATE"
+            ),
             {"id": oid},
         ).one_or_none()
         if row is None:
@@ -549,6 +592,8 @@ def advance_order(user: AuthenticatedUser, order_id: str, body: StatusChangeIn) 
             raise _problem(
                 409, "orders.invalid_transition", f"Cannot go from {row.fulfillment_status}"
             )
+        if body.to == "COMPLETED" and row.payment_status != "PAID":
+            raise _problem(409, "orders.unpaid", "Charge the order before handing it over")
         column = _STATUS_TIMESTAMP[body.to]
         s.execute(
             text(
@@ -579,6 +624,7 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
                 "SELECT p.method_code, count(*) AS n, sum(p.amount_minor) AS total "
                 "FROM kafium.orders o JOIN kafium.payments p ON p.order_id = o.id "
                 "WHERE o.business_date = :d AND o.order_status <> 'CANCELLED' "
+                "AND o.payment_status = 'PAID' "
                 "GROUP BY p.method_code ORDER BY p.method_code"
             ),
             params,
@@ -586,7 +632,8 @@ def sales_today(user: AuthenticatedUser) -> SalesToday:
         agg = s.execute(
             text(
                 "SELECT count(*) AS n, COALESCE(sum(total_minor), 0) AS total "
-                "FROM kafium.orders WHERE business_date = :d AND order_status <> 'CANCELLED'"
+                "FROM kafium.orders WHERE business_date = :d AND order_status <> 'CANCELLED' "
+                "AND payment_status = 'PAID'"
             ),
             params,
         ).one()

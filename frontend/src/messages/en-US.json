@@ -214,7 +214,68 @@
     "empty": "This café has no products on the menu yet.",
     "loadError": "We couldn't load the menu. Try again later.",
     "loyalty": "Earns stamps",
-    "from": "from"
+    "from": "from",
+    "order": {
+      "banner": "Order here and pay at pickup. We'll show you when it's ready.",
+      "add": "Add",
+      "addFor": "Add · {price}",
+      "close": "Close",
+      "size": "Size",
+      "required": "Required",
+      "optional": "Optional",
+      "upTo": "Up to {max}",
+      "note": "Note for the barista",
+      "notePlaceholder": "For example: no cinnamon",
+      "cart": {
+        "view": "View my order ({count})"
+      },
+      "title": "Your order",
+      "empty": "Nothing added yet.",
+      "less": "Remove one",
+      "more": "Add one",
+      "branch": "Branch",
+      "name": "Your name",
+      "namePlaceholder": "So we can call you when it's ready",
+      "pickup": "When will you pick it up?",
+      "asap": "As soon as possible",
+      "notes": "Comments (optional)",
+      "total": "Total",
+      "payAtPickup": "You pay at pickup, cash or card.",
+      "send": "Send order",
+      "errors": {
+        "name": "Enter your name.",
+        "generic": "We couldn't send your order. Try again.",
+        "online_disabled": "This cafeteria isn't taking orders right now.",
+        "online_busy": "Many orders are waiting. Please order at the counter.",
+        "online_pickup_invalid": "Pick another pickup time.",
+        "orders_product_unavailable": "Something in your order is no longer available. Check the menu."
+      }
+    },
+    "track": {
+      "yourOrder": "Your order",
+      "pickupAt": "Pickup at {time}",
+      "asap": "As soon as possible",
+      "cancelled": "This order was cancelled. Ask at the cafeteria if you have questions.",
+      "loading": "Loading your order…",
+      "notFound": "We couldn't find this order. Check the link.",
+      "steps": {
+        "PENDING": "Received",
+        "PREPARING": "Preparing",
+        "READY": "Ready",
+        "COMPLETED": "Picked up"
+      },
+      "now": {
+        "PENDING": "We got your order.",
+        "PREPARING": "We're preparing your order.",
+        "READY": "Your order is ready! Come pick it up.",
+        "COMPLETED": "Picked up. Thank you!"
+      },
+      "total": "Total",
+      "paid": "Paid.",
+      "payAtPickup": "You pay at pickup.",
+      "keepLink": "Keep this link to follow your order.",
+      "backToMenu": "Back to the menu"
+    }
   },
   "pending": {
     "badge": "Delivery {n}",
@@ -316,7 +377,36 @@
         "lightIce": "Light ice"
       }
     },
-    "viewOrder": "See in Orders"
+    "viewOrder": "See in Orders",
+    "online": {
+      "title": "{count, plural, one {# online order to charge} other {# online orders to charge}}",
+      "status": {
+        "PENDING": "Received",
+        "PREPARING": "Preparing",
+        "READY": "Ready"
+      },
+      "pickupAt": "Pickup {time}",
+      "asap": "As soon as possible",
+      "charge": "Charge",
+      "method": "Payment method",
+      "methods": {
+        "CASH": "Cash",
+        "CARD": "Card"
+      },
+      "received": "Received",
+      "change": "Change: {change}",
+      "chargeTotal": "Charge {total}",
+      "back": "Back",
+      "cancel": "No-show: cancel",
+      "paid": "Charged.",
+      "paidChange": "Charged. Change: {change}",
+      "done": "Done",
+      "errors": {
+        "cash": "Cash received is less than the total.",
+        "changed": "This order changed. The list was refreshed.",
+        "generic": "Couldn't complete it. Try again."
+      }
+    }
   },
   "kitchen": {
     "title": "Kitchen",
@@ -338,7 +428,11 @@
     "takeaway": "Takeaway",
     "dineIn": "Dine in",
     "conflict": "Someone else already moved this order. We refreshed the list.",
-    "error": "Couldn't change the status."
+    "error": "Couldn't change the status.",
+    "online": "Online",
+    "pickupAt": "Pickup {time}",
+    "unpaid": "To charge",
+    "chargeFirst": "Hand over once charged at the till."
   },
   "sales": {
     "recentTitle": "Today's latest orders",
@@ -622,6 +716,15 @@
       "auth_password_too_common": "That password is too common. Pick another.",
       "auth_forbidden": "Your role can't make this change.",
       "generic": "Couldn't save. Check the data and try again."
+    },
+    "online": {
+      "title": "Orders from your link",
+      "desc": "Customers order from the menu on their phone and pay at pickup.",
+      "on": "Taking orders",
+      "off": "Off: the menu is view-only",
+      "link": "Menu:",
+      "turnOn": "Take orders",
+      "turnOff": "Stop taking orders"
     }
   },
   "reports": {

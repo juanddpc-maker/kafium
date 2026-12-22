@@ -34,3 +34,4 @@
 - Reportes de Ventas y Clientes: "Año pasado" y "Elegir fechas" (hasta un año por consulta).
 - Reportes: "Cortes de caja anteriores" con periodo, sucursal, filtro "solo con diferencia", totales, CSV y detalle de cada corte con sus pedidos. Un corte cerrado es de solo lectura.
 - Correcciones a un corte cerrado (migración 0014, permiso `cash.correct` para propietario y administrador): monto + motivo, con quién y cuándo; el corte no cambia y se muestra la diferencia corregida.
+- Pedidos desde el link del cliente (ADR-019, migración 0015): el cliente pide desde el menú (tamaño, opciones, nota, hora para recoger), paga al recoger y sigue su pedido con un link privado. Caja cobra o cancela los pedidos en línea; Cocina no entrega uno sin cobrar; se enciende en Configuración. Las ventas cuentan al cobrarse.
