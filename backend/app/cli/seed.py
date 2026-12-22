@@ -28,44 +28,7 @@ from app.core.db import ActorType, DbContext, Scope, build_engine, tenant_tx
 from app.core.local_guard import assert_local_dev_database
 from app.modules.club.service import DEFAULT_REWARD, post_ledger, token_hash
 from app.modules.identity.passwords import check_policy, hash_password
-
-# System roles every cafeteria gets (docs/DATABASE.md §4.2) and their
-# Phase 1 permissions. The permission catalog itself lives in migration 0004.
-_MANAGER_PERMISSIONS = (
-    "admin.dashboard.read",
-    "pos.access",
-    "kitchen.access",
-    "staff.manage",
-    "catalog.read",
-    "catalog.write",
-    "orders.read",
-    "customers.read",
-    "customers.write",
-    "loyalty.adjust",
-    "settings.manage",
-    "cash.manage",
-    "cash.correct",
-    "inventory.read",
-    "inventory.write",
-)
-SYSTEM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
-    "owner": (
-        {"es-MX": "Propietario", "en-US": "Owner"},
-        [*_MANAGER_PERMISSIONS],
-    ),
-    "administrator": (
-        {"es-MX": "Administrador", "en-US": "Administrator"},
-        [*_MANAGER_PERMISSIONS],
-    ),
-    "cashier": (
-        {"es-MX": "Cajero", "en-US": "Cashier"},
-        ["pos.access", "catalog.read", "customers.read", "customers.write", "cash.manage"],
-    ),
-    "barista": (
-        {"es-MX": "Barista", "en-US": "Barista"},
-        ["kitchen.access", "catalog.read", "inventory.read"],
-    ),
-}
+from app.modules.tenancy.roles import ensure_system_roles
 
 
 @dataclass(frozen=True)
@@ -327,20 +290,25 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
     platform = DbContext(scope=Scope.PLATFORM, actor_type=ActorType.SYSTEM)
     for t in DEMO_TENANTS:
         with tenant_tx(platform, engine) as s:
-            inserted = s.execute(
+            # A demo cafeteria whose address was changed in Kafium Control is found
+            # by its old address, so it is updated instead of created again.
+            existing = s.execute(
                 text(
-                    "INSERT INTO kafium.tenants (slug, legal_name, commercial_name, status) "
-                    "VALUES (:slug, :legal, :name, 'ACTIVE') "
-                    "ON CONFLICT (slug) DO NOTHING RETURNING id"
+                    "SELECT id FROM kafium.tenants WHERE slug = :slug UNION ALL "
+                    "SELECT tenant_id FROM kafium.tenant_slug_aliases WHERE slug = :slug LIMIT 1"
                 ),
-                {"slug": t.slug, "legal": t.legal_name, "name": t.commercial_name},
+                {"slug": t.slug},
             ).scalar_one_or_none()
-            tenant_id: uuid.UUID = (
-                inserted
-                or s.execute(
-                    text("SELECT id FROM kafium.tenants WHERE slug = :slug"), {"slug": t.slug}
+            inserted = None
+            if existing is None:
+                inserted = s.execute(
+                    text(
+                        "INSERT INTO kafium.tenants (slug, legal_name, commercial_name, status) "
+                        "VALUES (:slug, :legal, :name, 'ACTIVE') RETURNING id"
+                    ),
+                    {"slug": t.slug, "legal": t.legal_name, "name": t.commercial_name},
                 ).scalar_one()
-            )
+            tenant_id: uuid.UUID = inserted or existing
             created["tenants"] += 1 if inserted else 0
             s.execute(
                 text(
@@ -413,26 +381,7 @@ def seed(engine: Engine, log=print) -> dict[str, int]:
 
 
 def _seed_roles(s, tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
-    ids: dict[str, uuid.UUID] = {}
-    for key, (names, permissions) in SYSTEM_ROLES.items():
-        role_id = s.execute(
-            text(
-                "INSERT INTO kafium.roles (tenant_id, key, name_i18n, is_system) "
-                "VALUES (:tid, :key, CAST(:names AS jsonb), true) "
-                "ON CONFLICT (tenant_id, key) DO UPDATE SET key = EXCLUDED.key RETURNING id"
-            ),
-            {"tid": tenant_id, "key": key, "names": json.dumps(names, ensure_ascii=False)},
-        ).scalar_one()
-        for code in permissions:
-            s.execute(
-                text(
-                    "INSERT INTO kafium.role_permissions (tenant_id, role_id, permission_code) "
-                    "VALUES (:tid, :rid, :code) ON CONFLICT DO NOTHING"
-                ),
-                {"tid": tenant_id, "rid": role_id, "code": code},
-            )
-        ids[key] = role_id
-    return ids
+    return ensure_system_roles(s, tenant_id)
 
 
 def _seed_modifiers(s, tenant_id: uuid.UUID, groups: list[SeedModifierGroup]) -> None:

@@ -38,6 +38,22 @@ def resolve_tenant(slug: Annotated[str, Path(max_length=40)]) -> ResolvedTenant:
             text("SELECT id, slug, status FROM kafium_private.resolve_tenant(:slug)"),
             {"slug": slug},
         ).one_or_none()
+        moved_to = (
+            session.execute(
+                text("SELECT kafium_private.resolve_slug_alias(:slug)"), {"slug": slug}
+            ).scalar_one()
+            if row is None
+            else None
+        )
+    if row is None and moved_to:
+        # An old address (changed in Kafium Control): the caller follows the new one.
+        raise ProblemError(
+            404,
+            "tenant.moved",
+            "This cafeteria has a new address",
+            detail=moved_to,
+            headers={"X-Kafium-Tenant-Slug": moved_to},
+        )
     if row is None:
         raise _not_found()
     if row.status != "ACTIVE":

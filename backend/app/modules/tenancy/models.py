@@ -60,4 +60,6 @@ class Branch(Base):
     name: Mapped[str] = mapped_column(Text)
     time_zone: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
+    address: Mapped[dict] = mapped_column(JSONB)
+    phone: Mapped[str | None] = mapped_column(Text)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

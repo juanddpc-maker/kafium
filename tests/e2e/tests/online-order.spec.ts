@@ -8,6 +8,9 @@ async function signIn(page: Page, username: string, password: string) {
 }
 
 test("a customer orders from the menu link, follows it and pays at pickup", async ({ browser }) => {
+  // Four people (owner, customer, barista, cashier) and two waits for the
+  // customer's page, which refreshes every 10 s: more than the default 30 s.
+  test.setTimeout(90_000);
   // The owner makes sure the cafeteria takes orders from its link.
   const owner = await (await browser.newContext()).newPage();
   await signIn(owner, "admin", "CasaCafe-Demo-2026");
@@ -57,7 +60,7 @@ test("a customer orders from the menu link, follows it and pays at pickup", asyn
   await expect(ticket.getByTestId("kitchen-online")).toContainText("Por cobrar");
   await ticket.getByRole("button").click(); // Preparar
   await expect(tracker.getByTestId("track-status")).toHaveText("Estamos preparando tu pedido.", {
-    timeout: 15_000,
+    timeout: 25_000,
   });
 
   // The cashier charges it in cash when the customer arrives.
@@ -70,5 +73,5 @@ test("a customer orders from the menu link, follows it and pays at pickup", asyn
   await waiting.getByTestId("pos-online-received").fill("100");
   await waiting.getByTestId("pos-online-confirm").click();
   await expect(waiting.getByTestId("pos-online-paid")).toHaveText("Cobrado. Cambio: $44.00");
-  await expect(tracker.getByTestId("track-payment")).toHaveText("Pagado.", { timeout: 15_000 });
+  await expect(tracker.getByTestId("track-payment")).toHaveText("Pagado.", { timeout: 25_000 });
 });

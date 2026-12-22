@@ -151,9 +151,18 @@ def track_order(tenant_id: uuid.UUID, token: str) -> TrackedOrder:
         if row is None:
             raise not_found
         o = _load_orders(s, "WHERE o.id = :id", {"id": row.id})[0]
+        branch = s.execute(
+            text(
+                "SELECT b.address, b.phone FROM kafium.orders o "
+                "JOIN kafium.branches b ON b.id = o.branch_id WHERE o.id = :id"
+            ),
+            {"id": row.id},
+        ).one()
     return TrackedOrder(
         number=o.number,
         branch_name=o.branch_name,
+        branch_address={k: v for k, v in (branch.address or {}).items() if v not in (None, "")},
+        branch_phone=branch.phone,
         customer_label=o.customer_label,
         order_status=o.order_status,
         payment_status=o.payment_status,

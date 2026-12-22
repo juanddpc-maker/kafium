@@ -9,7 +9,7 @@ import { brand } from "@kafium/branding";
 import { KafiumLogo } from "@/components/kafium-logo";
 import { LocaleSwitcher, ThemeToggle } from "@/components/preferences";
 import { Button } from "@/components/ui/button";
-import { apiGet, type PublicTenantProfile } from "@/lib/api";
+import { apiGet, getTenantProfile } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +58,7 @@ export default async function HomePage() {
   const [health, ready, ...profiles] = await Promise.all([
     apiGet("/health"),
     apiGet("/ready"),
-    ...DEMO_SLUGS.map((slug) => apiGet<PublicTenantProfile>(`/api/v1/t/${slug}/public/profile`)),
+    ...DEMO_SLUGS.map((slug) => getTenantProfile(slug)),
   ]);
 
   return (
@@ -168,12 +168,12 @@ export default async function HomePage() {
                           size="sm"
                           className="bg-tenant-primary text-tenant-primary-foreground hover:bg-tenant-primary/90"
                         >
-                          <Link href={`/t/${slug}/menu`}>
+                          <Link href={`/t/${p?.slug ?? slug}/menu`}>
                             {t("openMenu")} <ArrowRight className="size-4" />
                           </Link>
                         </Button>
                         <Button asChild size="sm" variant="outline">
-                          <Link href={`/t/${slug}/admin`}>{t("openPanel")}</Link>
+                          <Link href={`/t/${p?.slug ?? slug}/admin`}>{t("openPanel")}</Link>
                         </Button>
                       </div>
                     </div>

@@ -63,7 +63,7 @@
   },
   "control": {
     "title": "Kafium Control",
-    "body": "Tenants, plans, subscriptions and support will be managed here.",
+    "body": "Create cafeterias, hand the owner their access, and suspend or archive when needed.",
     "nav": {
       "home": "Home",
       "tenants": "Cafeterías",
@@ -77,17 +77,124 @@
       "support": "Support sessions"
     },
     "table": {
-      "name": "Cafe",
-      "slug": "Identifier",
+      "name": "Cafeteria",
+      "slug": "Address",
       "status": "Status",
       "open": "View",
-      "error": "We couldn't load the cafes."
+      "error": "We couldn't load the cafeterias.",
+      "manage": "Manage",
+      "showArchived": "Show archived ({count})"
     },
     "status": {
       "ACTIVE": "Active",
       "PENDING": "Pending",
       "SUSPENDED": "Suspended",
       "ARCHIVED": "Archived"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "new": {
+      "button": "New cafeteria",
+      "title": "New cafeteria",
+      "close": "Close",
+      "name": "Trade name",
+      "slug": "Web address",
+      "slugHint": "Lowercase letters, numbers and dashes. Can't be changed later.",
+      "branch": "First branch",
+      "branchPlaceholder": "For example: Downtown",
+      "timeZone": "Time zone",
+      "owner": "Owner",
+      "ownerName": "Name",
+      "username": "Sign-in username",
+      "passwordHint": "Kafium makes a temporary password and shows it to you once.",
+      "create": "Create cafeteria",
+      "done": "Done: /t/{slug} was created.",
+      "ownerLogin": "The owner signs in at",
+      "user": "username",
+      "password": "Temporary password:",
+      "passwordOnce": "Copy it and share it safely. It won't be shown again.",
+      "errors": {
+        "required": "Fill in every field.",
+        "taken": "That address is taken.",
+        "invalid": "Check the address and username: lowercase letters, numbers, dots and dashes only.",
+        "generic": "Couldn't create it. Try again."
+      }
+    },
+    "detail": {
+      "back": "All cafeterias",
+      "name": "Name",
+      "rename": "Rename",
+      "save": "Save",
+      "cancel": "Cancel",
+      "counts": {
+        "branches": "Branches",
+        "staff": "Staff",
+        "customers": "Customers",
+        "orders": "Orders"
+      },
+      "people": "Owners and administrators",
+      "roles": {
+        "owner": "Owner",
+        "administrator": "Administrator"
+      },
+      "lastLogin": "Last sign-in: {when}",
+      "neverLoggedIn": "Never signed in",
+      "resetPassword": "New password",
+      "newPasswordFor": "Temporary password for {username}:",
+      "passwordOnce": "They were signed out. Share it safely; it won't be shown again.",
+      "branchesTitle": "Branches",
+      "branchesHint": "The cafeteria adds and edits its branches in its own Settings.",
+      "statusTitle": "Status",
+      "suspend": "Suspend",
+      "suspendConfirm": "Suspend cafeteria",
+      "reason": "Reason (only you see it)",
+      "reactivate": "Reactivate",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archiveConfirmLabel": "Type {slug} to archive",
+      "archiveConfirm": "Archive cafeteria",
+      "statusHint": "Suspended: nobody can sign in and the menu says it isn't available. Archived: hidden from the list. Either way the data is kept and it can be turned back on. Nothing is ever deleted.",
+      "audit": "Change log",
+      "actions": {
+        "tenant_created": "Created",
+        "tenant_updated": "Details changed",
+        "tenant_suspended": "Suspended",
+        "tenant_reactivated": "Reactivated",
+        "tenant_archived": "Archived",
+        "tenant_restored": "Restored",
+        "tenant_owner_password_reset": "Password reset",
+        "tenant_slug_changed": "Address changed",
+        "tenant_person_added": "Person added",
+        "tenant_person_updated": "Person changed"
+      },
+      "errors": {
+        "load": "We couldn't load this cafeteria.",
+        "generic": "Couldn't complete it. Try again.",
+        "control_confirm_slug": "The address you typed doesn't match.",
+        "control_reason_required": "Enter the reason.",
+        "control_status_invalid": "That status change isn't allowed.",
+        "control_slug_invalid": "That address is not valid.",
+        "control_slug_taken": "Another cafeteria already uses that address.",
+        "control_slug_same": "That is already its address.",
+        "control_username_taken": "That username already exists in this cafeteria.",
+        "control_last_owner": "The cafeteria needs at least one active owner."
+      },
+      "noAudit": "No changes recorded from Kafium Control.",
+      "addressTitle": "Address",
+      "oldAddresses": "Previous addresses (they lead to the new one): {list}",
+      "changeAddress": "Change address",
+      "newAddress": "New address (lowercase, numbers and hyphens)",
+      "addressConfirmLabel": "Type {slug} to confirm",
+      "addressHint": "The old address will keep leading to the new one. Staff will have to sign in again.",
+      "addressSave": "Change address",
+      "role": "Role",
+      "personDisabled": "Deactivated",
+      "editName": "Edit name",
+      "deactivate": "Deactivate",
+      "activate": "Reactivate",
+      "addPerson": "Add owner or administrator",
+      "addPersonSave": "Add",
+      "username": "Username"
     }
   },
   "notFound": {
@@ -274,7 +381,8 @@
       "paid": "Paid.",
       "payAtPickup": "You pay at pickup.",
       "keepLink": "Keep this link to follow your order.",
-      "backToMenu": "Back to the menu"
+      "backToMenu": "Back to the menu",
+      "pickupWhere": "Pick up at"
     }
   },
   "pending": {
@@ -664,7 +772,28 @@
       "code": "Code",
       "closed": "Closed",
       "close": "Close",
-      "open": "Open"
+      "open": "Open",
+      "noAddress": "No address",
+      "phone": "Phone",
+      "street": "Street and number",
+      "streetPlaceholder": "Av. Revolución 1234",
+      "neighborhood": "Neighbourhood (colonia)",
+      "postalCode": "Postal code",
+      "city": "City",
+      "state": "State",
+      "statePick": "Pick the state",
+      "references": "Landmarks",
+      "referencesPlaceholder": "Across from the park, unit 3",
+      "pin": "Location on the map",
+      "pinClear": "Remove the pin",
+      "mapsLink": "Google Maps link (optional)",
+      "mapsLinkHint": "In Google Maps find your place, tap Share → Copy link and paste it here: the pin is placed for you and \"Directions\" opens that place.",
+      "mapsLinkNote": {
+        "reading": "Reading the link…",
+        "found": "Done: the pin is where the link says. You can adjust it.",
+        "notFound": "We kept the link but couldn't read the location. Place the pin by hand.",
+        "invalid": "That is not a Google Maps link."
+      }
     },
     "staff": {
       "title": "Staff",
@@ -715,7 +844,9 @@
       "auth_password_too_long": "The password is too long.",
       "auth_password_too_common": "That password is too common. Pick another.",
       "auth_forbidden": "Your role can't make this change.",
-      "generic": "Couldn't save. Check the data and try again."
+      "generic": "Couldn't save. Check the data and try again.",
+      "postalCode": "A postal code has 5 digits.",
+      "phone": "A phone number has 10 digits."
     },
     "online": {
       "title": "Orders from your link",
@@ -1134,5 +1265,12 @@
     "allTime": "All time",
     "byMonthYear": "Orders per month in {year}",
     "noneInYear": "No purchases with their card in {year}."
+  },
+  "maps": {
+    "pickLabel": "Map: tap to place the branch pin",
+    "viewLabel": "Branch map",
+    "pickHint": "Tap the map to place the pin; drag it to adjust. Use + and − to zoom.",
+    "directions": "Directions",
+    "call": "Call"
   }
 }

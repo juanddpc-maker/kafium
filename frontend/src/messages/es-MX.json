@@ -63,7 +63,7 @@
   },
   "control": {
     "title": "Kafium Control",
-    "body": "Aquí se administrarán tenants, planes, suscripciones y soporte.",
+    "body": "Crea cafeterías, entrega su acceso al dueño y suspende o archiva cuando haga falta.",
     "nav": {
       "home": "Inicio",
       "tenants": "Cafeterías",
@@ -78,16 +78,123 @@
     },
     "table": {
       "name": "Cafetería",
-      "slug": "Identificador",
+      "slug": "Dirección",
       "status": "Estado",
       "open": "Ver",
-      "error": "No pudimos cargar las cafeterías."
+      "error": "No pudimos cargar las cafeterías.",
+      "manage": "Administrar",
+      "showArchived": "Ver archivadas ({count})"
     },
     "status": {
       "ACTIVE": "Activa",
       "PENDING": "Pendiente",
       "SUSPENDED": "Suspendida",
       "ARCHIVED": "Archivada"
+    },
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "new": {
+      "button": "Nueva cafetería",
+      "title": "Nueva cafetería",
+      "close": "Cerrar",
+      "name": "Nombre comercial",
+      "slug": "Dirección web",
+      "slugHint": "Minúsculas, números y guiones. No se puede cambiar después.",
+      "branch": "Primera sucursal",
+      "branchPlaceholder": "Por ejemplo: Centro",
+      "timeZone": "Zona horaria",
+      "owner": "Dueño o dueña",
+      "ownerName": "Nombre",
+      "username": "Usuario para entrar",
+      "passwordHint": "Kafium genera una contraseña temporal y te la muestra una sola vez.",
+      "create": "Crear cafetería",
+      "done": "Listo: se creó /t/{slug}.",
+      "ownerLogin": "El dueño entra en",
+      "user": "usuario",
+      "password": "Contraseña temporal:",
+      "passwordOnce": "Cópiala y compártela de forma segura. No se volverá a mostrar.",
+      "errors": {
+        "required": "Llena todos los campos.",
+        "taken": "Esa dirección ya está en uso.",
+        "invalid": "Revisa la dirección y el usuario: solo minúsculas, números, puntos y guiones.",
+        "generic": "No se pudo crear. Intenta de nuevo."
+      }
+    },
+    "detail": {
+      "back": "Todas las cafeterías",
+      "name": "Nombre",
+      "rename": "Cambiar nombre",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "counts": {
+        "branches": "Sucursales",
+        "staff": "Personal",
+        "customers": "Clientes",
+        "orders": "Pedidos"
+      },
+      "people": "Dueños y administradores",
+      "roles": {
+        "owner": "Propietario",
+        "administrator": "Administrador"
+      },
+      "lastLogin": "Último acceso: {when}",
+      "neverLoggedIn": "Aún no entra",
+      "resetPassword": "Nueva contraseña",
+      "newPasswordFor": "Contraseña temporal de {username}:",
+      "passwordOnce": "Se cerró su sesión. Compártela de forma segura; no se volverá a mostrar.",
+      "branchesTitle": "Sucursales",
+      "branchesHint": "La cafetería agrega y edita sus sucursales en su Configuración.",
+      "statusTitle": "Estado",
+      "suspend": "Suspender",
+      "suspendConfirm": "Suspender cafetería",
+      "reason": "Motivo (lo ves tú, no el cliente)",
+      "reactivate": "Reactivar",
+      "archive": "Archivar",
+      "restore": "Restaurar",
+      "archiveConfirmLabel": "Escribe {slug} para archivar",
+      "archiveConfirm": "Archivar cafetería",
+      "statusHint": "Suspendida: nadie puede entrar y el menú muestra que no está disponible. Archivada: se oculta de la lista. En los dos casos los datos se conservan y se puede volver a activar. Nunca se borra.",
+      "audit": "Registro de cambios",
+      "actions": {
+        "tenant_created": "Creada",
+        "tenant_updated": "Datos cambiados",
+        "tenant_suspended": "Suspendida",
+        "tenant_reactivated": "Reactivada",
+        "tenant_archived": "Archivada",
+        "tenant_restored": "Restaurada",
+        "tenant_owner_password_reset": "Contraseña restablecida",
+        "tenant_slug_changed": "Dirección cambiada",
+        "tenant_person_added": "Persona agregada",
+        "tenant_person_updated": "Persona modificada"
+      },
+      "errors": {
+        "load": "No pudimos cargar esta cafetería.",
+        "generic": "No se pudo completar. Intenta de nuevo.",
+        "control_confirm_slug": "La dirección escrita no coincide.",
+        "control_reason_required": "Escribe el motivo.",
+        "control_status_invalid": "Ese cambio de estado no se puede hacer.",
+        "control_slug_invalid": "Esa dirección no es válida.",
+        "control_slug_taken": "Esa dirección ya la usa otra cafetería.",
+        "control_slug_same": "Ya es su dirección.",
+        "control_username_taken": "Ese usuario ya existe en esta cafetería.",
+        "control_last_owner": "La cafetería necesita al menos un dueño activo."
+      },
+      "noAudit": "Sin cambios registrados desde Kafium Control.",
+      "addressTitle": "Dirección",
+      "oldAddresses": "Direcciones anteriores (llevan a la nueva): {list}",
+      "changeAddress": "Cambiar dirección",
+      "newAddress": "Dirección nueva (minúsculas, números y guiones)",
+      "addressConfirmLabel": "Escribe {slug} para confirmar",
+      "addressHint": "La dirección vieja seguirá llevando a la nueva. El personal tendrá que volver a iniciar sesión.",
+      "addressSave": "Cambiar dirección",
+      "role": "Rol",
+      "personDisabled": "Desactivado",
+      "editName": "Editar nombre",
+      "deactivate": "Desactivar",
+      "activate": "Reactivar",
+      "addPerson": "Agregar dueño o administrador",
+      "addPersonSave": "Agregar",
+      "username": "Usuario"
     }
   },
   "notFound": {
@@ -274,7 +381,8 @@
       "paid": "Pagado.",
       "payAtPickup": "Pagas al recoger.",
       "keepLink": "Guarda este link para ver cómo va tu pedido.",
-      "backToMenu": "Volver al menú"
+      "backToMenu": "Volver al menú",
+      "pickupWhere": "Recoges en"
     }
   },
   "pending": {
@@ -664,7 +772,28 @@
       "code": "Código",
       "closed": "Cerrada",
       "close": "Cerrar",
-      "open": "Abrir"
+      "open": "Abrir",
+      "noAddress": "Sin dirección",
+      "phone": "Teléfono",
+      "street": "Calle y número",
+      "streetPlaceholder": "Av. Revolución 1234",
+      "neighborhood": "Colonia",
+      "postalCode": "Código postal",
+      "city": "Ciudad o municipio",
+      "state": "Estado",
+      "statePick": "Elige el estado",
+      "references": "Referencias",
+      "referencesPlaceholder": "Frente al parque, local 3",
+      "pin": "Ubicación en el mapa",
+      "pinClear": "Quitar el pin",
+      "mapsLink": "Link de Google Maps (opcional)",
+      "mapsLinkHint": "En Google Maps busca tu local, toca Compartir → Copiar enlace y pégalo aquí: el pin se pone solo y \"Cómo llegar\" abrirá ese lugar.",
+      "mapsLinkNote": {
+        "reading": "Leyendo el link…",
+        "found": "Listo: pusimos el pin donde dice el link. Puedes ajustarlo.",
+        "notFound": "Guardamos el link, pero no pudimos leer la ubicación. Pon el pin a mano.",
+        "invalid": "Ese no es un link de Google Maps."
+      }
     },
     "staff": {
       "title": "Personal",
@@ -715,7 +844,9 @@
       "auth_password_too_long": "La contraseña es demasiado larga.",
       "auth_password_too_common": "Esa contraseña es muy común. Elige otra.",
       "auth_forbidden": "Tu rol no puede hacer este cambio.",
-      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
+      "generic": "No se pudo guardar. Revisa los datos e inténtalo de nuevo.",
+      "postalCode": "El código postal tiene 5 números.",
+      "phone": "El teléfono tiene 10 números."
     },
     "online": {
       "title": "Pedidos desde el link",
@@ -1134,5 +1265,12 @@
     "allTime": "Todo",
     "byMonthYear": "Pedidos por mes en {year}",
     "noneInYear": "No compró con su tarjeta en {year}."
+  },
+  "maps": {
+    "pickLabel": "Mapa: toca para poner el pin de la sucursal",
+    "viewLabel": "Mapa de la sucursal",
+    "pickHint": "Toca el mapa para poner el pin; arrástralo para ajustarlo. Usa + y − para acercar.",
+    "directions": "Cómo llegar",
+    "call": "Llamar"
   }
 }

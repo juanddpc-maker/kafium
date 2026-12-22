@@ -14,6 +14,7 @@ from app.core.db import tenant_tx
 from app.core.errors import ProblemError
 from app.modules.identity.service import AuthenticatedUser, tenant_context
 from app.modules.settings.schemas import (
+    BranchAddress,
     BranchAdminOut,
     BranchIn,
     BranchPatch,
@@ -105,6 +106,10 @@ def _status(active: bool) -> str:
     return "ACTIVE" if active else "INACTIVE"
 
 
+def _address_json(a: BranchAddress) -> str:
+    return json.dumps(a.model_dump(exclude_none=True), ensure_ascii=False)
+
+
 def _branch_out(r: Any) -> BranchAdminOut:
     return BranchAdminOut(
         id=str(r.id),
@@ -113,6 +118,8 @@ def _branch_out(r: Any) -> BranchAdminOut:
         time_zone=r.time_zone,
         is_active=r.status == "ACTIVE",
         version=r.version,
+        address={k: v for k, v in (r.address or {}).items() if v not in (None, "")},
+        phone=r.phone,
     )
 
 
@@ -120,7 +127,8 @@ def list_branches(user: AuthenticatedUser) -> list[BranchAdminOut]:
     with tenant_tx(tenant_context(user)) as s:
         rows = s.execute(
             text(
-                "SELECT id, code, name, time_zone, status, version FROM kafium.branches "
+                "SELECT id, code, name, time_zone, status, version, address, phone "
+                "FROM kafium.branches "
                 "WHERE archived_at IS NULL ORDER BY status, name"
             )
         ).all()
@@ -134,13 +142,16 @@ def create_branch(user: AuthenticatedUser, body: BranchIn) -> str:
                 s.execute(
                     text(
                         "INSERT INTO kafium.branches (tenant_id, code, name, time_zone, "
-                        "created_by) VALUES (:t, :c, :n, :tz, :u) RETURNING id"
+                        "address, phone, created_by) "
+                        "VALUES (:t, :c, :n, :tz, CAST(:a AS jsonb), :ph, :u) RETURNING id"
                     ),
                     {
                         "t": user.tenant_id,
                         "c": body.code,
                         "n": body.name,
                         "tz": body.time_zone,
+                        "a": _address_json(body.address),
+                        "ph": body.phone,
                         "u": user.id,
                     },
                 ).scalar_one()
@@ -180,6 +191,8 @@ def update_branch(user: AuthenticatedUser, branch_id: str, body: BranchPatch) ->
             text(
                 "UPDATE kafium.branches SET name = coalesce(:n, name), "
                 "time_zone = coalesce(:tz, time_zone), status = coalesce(:st, status), "
+                "address = coalesce(CAST(:a AS jsonb), address), "
+                "phone = CASE WHEN :set_phone THEN :ph ELSE phone END, "
                 "updated_by = :u, version = version + 1 WHERE id = :id"
             ),
             {
@@ -187,6 +200,9 @@ def update_branch(user: AuthenticatedUser, branch_id: str, body: BranchPatch) ->
                 "n": body.name,
                 "tz": body.time_zone,
                 "st": None if body.is_active is None else _status(body.is_active),
+                "a": None if body.address is None else _address_json(body.address),
+                "set_phone": "phone" in body.model_fields_set,
+                "ph": body.phone,
                 "u": user.id,
             },
         )

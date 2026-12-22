@@ -7,13 +7,20 @@ from app.core.config import ConfigurationError, Settings
 from app.core.db import DbContext, Scope, tenant_tx
 from app.core.local_guard import assert_local_dev_database
 
+# The demo cafeterias only: Kafium Control tests create other ones in the test DB.
+DEMO = "SELECT id FROM kafium.tenants WHERE slug IN ('casacafe', 'cafeorigen')"
+
 
 def _counts(engine: Engine) -> tuple[int, int, int, int]:
     with tenant_tx(DbContext(scope=Scope.PLATFORM), engine) as s:
-        tenants = s.execute(text("SELECT count(*) FROM kafium.tenants")).scalar_one()
-        settings = s.execute(text("SELECT count(*) FROM kafium.tenant_settings")).scalar_one()
-        branding = s.execute(text("SELECT count(*) FROM kafium.tenant_branding")).scalar_one()
-        ids = list(s.execute(text("SELECT id FROM kafium.tenants")).scalars())
+        tenants = s.execute(text(f"SELECT count(*) FROM ({DEMO}) d")).scalar_one()
+        settings = s.execute(
+            text(f"SELECT count(*) FROM kafium.tenant_settings WHERE tenant_id IN ({DEMO})")
+        ).scalar_one()
+        branding = s.execute(
+            text(f"SELECT count(*) FROM kafium.tenant_branding WHERE tenant_id IN ({DEMO})")
+        ).scalar_one()
+        ids = list(s.execute(text(DEMO)).scalars())
     branches = 0
     for tid in ids:
         with tenant_tx(DbContext(scope=Scope.SYSTEM, tenant_id=tid), engine) as s:

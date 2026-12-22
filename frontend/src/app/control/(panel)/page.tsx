@@ -14,21 +14,7 @@ export default async function ControlHome() {
       <PageHeader title={t("title")} description={t("body")} />
       <h2 className="mb-3 text-base font-semibold">{t("nav.tenants")}</h2>
       <div className="mb-8">
-        <TenantsTable
-          labels={{
-            name: t("table.name"),
-            slug: t("table.slug"),
-            status: t("table.status"),
-            open: t("table.open"),
-            error: t("table.error"),
-            statuses: {
-              ACTIVE: t("status.ACTIVE"),
-              PENDING: t("status.PENDING"),
-              SUSPENDED: t("status.SUSPENDED"),
-              ARCHIVED: t("status.ARCHIVED"),
-            },
-          }}
-        />
+        <TenantsTable />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {stats.map((s) => (

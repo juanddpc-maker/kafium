@@ -36,5 +36,14 @@ def get_public_profile(tenant: ResolvedTenant) -> PublicTenantProfile:
                 enabled_locales=settings.enabled_locales,
                 time_zone=settings.time_zone,
             ),
-            branches=[BranchOut(code=b.code, name=b.name, time_zone=b.time_zone) for b in branches],
+            branches=[
+                BranchOut(
+                    code=b.code,
+                    name=b.name,
+                    time_zone=b.time_zone,
+                    address={k: v for k, v in (b.address or {}).items() if v not in (None, "")},
+                    phone=b.phone,
+                )
+                for b in branches
+            ],
         )

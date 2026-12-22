@@ -1,7 +1,8 @@
-import { MapPin, Stamp } from "lucide-react";
+import { Stamp } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { EmptyState } from "@/components/empty-state";
+import { BranchLocation } from "@/components/maps/branch-location";
 import { PageHeader } from "@/components/page-header";
 import { apiGet, type PublicMenu } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
@@ -165,17 +166,8 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
       <PageHeader title={t("branchesTitle")} />
       <ul className="grid gap-4 sm:grid-cols-2" data-testid="branches">
         {profile.branches.map((b) => (
-          <li
-            key={b.code}
-            className="flex items-start gap-4 rounded-xl border border-border bg-background p-5 shadow-sm"
-          >
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-tenant-accent/15 text-tenant-accent">
-              <MapPin className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-semibold">{b.name}</p>
-              <p className="text-sm text-muted-foreground">{t("timeZone", { tz: b.time_zone })}</p>
-            </div>
+          <li key={b.code} className="rounded-xl border border-border bg-background p-5 shadow-sm">
+            <BranchLocation name={b.name} address={b.address ?? {}} phone={b.phone ?? null} />
           </li>
         ))}
       </ul>
